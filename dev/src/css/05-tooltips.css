@@ -1,0 +1,17 @@
+.gist{display:grid;gap:3px}
+.gist p{margin:0}
+.gist .fu,.gist .xt{display:none}
+.gist.all .br{display:none}
+.gist.all .fu{display:inline}
+.gist.all .xt{display:block}
+.more{justify-self:start;background:none;border:0;padding:6px 14px 6px 0;margin:-2px 0 -6px;font:700 15px/1.2 'Alegreya Sans',sans-serif;color:var(--ochre);text-decoration:underline;text-underline-offset:3px;cursor:pointer;position:relative}
+.more::after{content:'';position:absolute;inset:-8px -14px -8px -10px}
+#hint span.br,#hint span.fu{display:inline;background:none;border:0;padding:0}
+#hint .gist span.fu,#hint .gist.all span.br{display:none}
+#hint .gist.all span.fu{display:inline}
+#hint>span{pointer-events:auto;cursor:pointer}
+#hint b{color:var(--ochre)}
+#hint .gist{margin-top:3px}
+.mh .nx{color:var(--ochre)}
+.nd .rl{position:absolute;right:-9px;top:-9px;width:24px;height:24px;border-radius:50%;background:var(--ink);border:2px solid var(--ochre);padding:1px;display:block}
+.nd .rl svg{width:100%;height:100%;display:block}

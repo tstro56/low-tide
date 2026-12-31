@@ -1,0 +1,32 @@
+// Rules only: no drawing in here. UI hooks are filled in by ui.js (or by the test bot).
+let G = null,
+  C = null;
+const UI = {
+  pick: async (t, l, n) => l.slice(0, n),
+  beat: async () => {},
+  fx() {},
+  note() {},
+  open: () => false,
+  feat() {},
+  award() {},
+  ghost: async l => l[0],
+  fork: async () => 1,
+  fuse: async l => l[0],
+};
+const avail = o => !o.lk || UI.open(o.lk); // locked things stay out of every reward until found
+const rnd = () => {
+  let t = (G.rng = (G.rng + 0x6d2b79f5) | 0);
+  t = Math.imul(t ^ (t >>> 15), 1 | t);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)),
+  one = a => a[Math.floor(rnd() * a.length)];
+const shuffle = a => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const has = r => G.relics.includes(r);

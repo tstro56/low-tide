@@ -1,0 +1,55 @@
+#fxc{position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
+.pic:not(.drift) img{animation:breathe 3.6s ease-in-out infinite alternate;transform-origin:50% 100%}
+.foe:nth-child(2) .pic:not(.drift) img{animation-delay:-1.3s}
+.foe:nth-child(3) .pic:not(.drift) img{animation-delay:-2.2s}
+@keyframes breathe{to{transform:scale(.994,1.018)}}
+.foe:focus-visible{outline:none}
+.foe:focus-visible .hp{outline:3px solid var(--ochre)}
+.hitf .pic{filter:brightness(2.6) contrast(1.25) saturate(.3)!important}
+.recoil .pic{animation:recoil .38s var(--out)}
+@keyframes recoil{0%{transform:translateX(var(--k)) rotate(calc(var(--k)/1px*.10deg))}45%{transform:translateX(calc(var(--k)*-.22))}100%{transform:none}}
+.nudge .pic{animation:nudge .2s}
+@keyframes nudge{40%{transform:translateX(5px)}}
+.atkR .pic{animation:atkR .42s}
+@keyframes atkR{0%{transform:none}24%{transform:translateX(-20px) scale(1.04,.96)}46%{transform:translateX(74px) scale(1.05,.98)}100%{transform:none}}
+.atkL .pic{animation:atkL .42s}
+@keyframes atkL{0%{transform:none}24%{transform:translateX(22px) scale(1.05,.95)}46%{transform:translateX(-84px) scale(1.07,.97)}100%{transform:none}}
+.puffup .pic{animation:puffup .42s}
+@keyframes puffup{40%{transform:scale(1.07)}}
+.brace .pic{animation:brace .62s linear}
+@keyframes brace{0%{transform:none}20%,44%,68%,88%{transform:translateX(-3px) scale(1.03)}32%,56%,78%{transform:translateX(3px) scale(1.05)}100%{transform:scale(1.08)}}
+.int.now{background:var(--bone);color:var(--ink);transform:scale(1.12)}
+@property --m{syntax:'<length>';inherits:false;initial-value:9px}
+.dying,.card.burn{--m:0px;-webkit-mask-image:repeating-linear-gradient(174deg,#000 0 var(--m),transparent var(--m) 9px);mask-image:repeating-linear-gradient(174deg,#000 0 var(--m),transparent var(--m) 9px);animation:melt .6s ease-in}
+.dying{pointer-events:none}
+@keyframes melt{from{--m:9px}to{--m:0px}}
+.dying .it{visibility:hidden}
+#cb.hush .bg,#cb.hush #water{filter:brightness(.28)}
+#cb .bg{transition:filter .16s}
+#cb.finale{animation:finale .9s var(--out)}
+@keyframes finale{30%{transform:scale(1.05)}60%{transform:scale(1.05)}}
+#cb::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:29;box-shadow:inset 0 0 90px 30px #c23a20;opacity:0}
+#cb.ouch::after{animation:ouch .42s}
+@keyframes ouch{20%{opacity:.85}}
+#repay{font:800 17px/1 Grenze,serif;color:var(--ink);background:var(--ochre);border:2px solid var(--bone);border-radius:7px;padding:7px 10px;min-height:44px;cursor:pointer;touch-action:manipulation;margin-left:2px}
+#repay small{display:block;font:700 12px/1.1 'Alegreya Sans',sans-serif;margin-top:2px}
+#repay:active{transform:scale(.96)}
+#repay:disabled{opacity:.45}
+#coll{position:absolute;left:0;bottom:58px;height:calc(var(--h)*1.12);z-index:-1;pointer-events:none;transform-origin:40% 100%;transform:translateX(-90%) scale(.6);opacity:0;transition:transform .8s var(--out),opacity .5s,filter .5s;filter:brightness(.3)}
+#coll img{height:100%;width:auto;max-width:none}
+#coll[data-due="5"]{transform:translateX(-34%) scale(0.64);opacity:0.5;filter:brightness(0.35)}
+#coll[data-due="4"]{transform:translateX(-31%) scale(0.71);opacity:0.72;filter:brightness(0.45)}
+#coll[data-due="3"]{transform:translateX(-28%) scale(0.78);opacity:0.9;filter:brightness(0.6)}
+#coll[data-due="2"]{transform:translateX(-25%) scale(0.85);opacity:1;filter:brightness(0.8)}
+#coll[data-due="1"]{transform:translateX(-21%) scale(0.92);opacity:1;filter:brightness(1)}
+#coll[data-due="now"]{transform:translateX(0) scale(.95);opacity:1;filter:none;z-index:3;transition-duration:.3s}
+#me.owes{isolation:isolate}
+@media(min-width:800px){
+  #me.owes{margin-left:92px;--h:min(39vh,310px)}
+}
+#gauge{transition:transform .2s var(--out)}
+#gauge.bump{transform:scale(1.12)}
+.hp s{position:absolute;inset:0;background:#f5d9a0;transform-origin:0 50%;transform:scaleX(var(--g));animation:ghost .55s .18s ease-in both}
+@keyframes ghost{from{transform:scaleX(var(--f))}to{transform:scaleX(var(--g))}}
+#ban .shout{background:none;padding:0;font-size:clamp(54px,10vw,112px);color:#ffcb55;-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;animation:shout .85s var(--out) forwards}
+@keyframes shout{0%{transform:scale(2.4) rotate(-7deg);opacity:0}16%{transform:scale(1) rotate(-4deg);opacity:1}70%{transform:scale(1.04) rotate(-4deg);opacity:1}100%{transform:scale(1.1) rotate(-4deg);opacity:0}}

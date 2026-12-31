@@ -1,0 +1,114 @@
+function finishCombat() {
+  // call after C.over==='win'
+  fire('win');
+  const k = G.kind,
+    rw = {
+      gold: Math.floor(
+        (k === 'boss' ? ri(85, 100) : k === 'elite' ? ri(32, 42) : ri(14, 22)) * (has('purse') ? 1.25 : 1),
+      ),
+      cards: G.daily ? null : rollCards(k, has('spy') ? 4 : 3),
+      notes: [],
+    };
+  if (G.daily && k !== 'boss' && G.deck.some(canUp)) rw.mend = 1;
+  if (k === 'elite') {
+    G.elites = (G.elites || 0) + 1;
+    if (!C.bled) UI.feat('clean');
+  }
+  if (k === 'boss') {
+    G.bosses = (G.bosses || 0) + 1;
+    if (!G.daily) {
+      if (G.act === 0) UI.award('crab');
+      if (G.act === 1) UI.award(outfitKey(G.char, 1));
+      if (G.enc[0] === 'thirst' && !C.pays) UI.award('crown');
+    }
+  }
+  if (C.pays >= 3) UI.feat('paid');
+  if (G.enc[0] === 'thirst' && G.relics.length <= 8) UI.feat('light');
+  if (rnd() < 0.4) rw.potion = randPotion();
+  if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
+  for (const c of [...G.deck]) {
+    const q = CARDS[c.id].quest;
+    if (!q || (q.on === 'elite' && k !== 'elite')) continue;
+    c.q = (c.q || 0) + 1;
+    if (c.q < q.n) continue;
+    G.deck.splice(G.deck.indexOf(c), 1);
+    if (c.id === 'q_bottle') {
+      const r = randRelic();
+      gainRelic(r);
+      G.gold += 60;
+      rw.notes.push(`The Sealed Bottle opens: ${r ? RELICS[r].n + ' and ' : ''}60 pearls.`);
+    } else {
+      const id = one(pool('r'));
+      addCard(id);
+      gainMax(10);
+      rw.notes.push(`The Widow's Locket opens: ${CARDS[id].n} and 10 max HP.`);
+    }
+  }
+  if (G.enc[0] === 'forest')
+    rw.notes.push('The stalks lean apart, all at once, and there is the bottom. It was a door. It was always a door.');
+  if (G.enc[0] === 'collect')
+    rw.notes.push(
+      'He sits down among the pieces and starts sorting them again, smallest first. He does not look up as you go by.',
+    );
+  if (k === 'boss' && ['captain', 'coat'].includes(G.enc[0])) {
+    rw.notes.push(
+      G.char === 'cap'
+        ? 'The coat folds itself, lies down on the deck, and lets you go. You do not put it back on.'
+        : 'Captain Fathom lowers his sword. "Ninety years I have guarded her door," he says. "If you get back up, ask for me."',
+    );
+    if (UI.unlock?.('captain')) rw.notes.push('You can now play as the Drowned Captain.');
+  }
+  C = null;
+  G.reward = rw;
+  G.screen = 'reward';
+}
+function leaveReward() {
+  G.reward = null;
+  if (G.kind === 'boss') {
+    if (G.daily) {
+      G.screen = 'won';
+      return;
+    }
+    if (G.act === ACTS.length - 1) {
+      if (G.deck.length <= 15) UI.feat('small');
+      G.screen = 'won';
+      return;
+    }
+    G.hp = deep(3) ? Math.min(G.max, G.hp + Math.floor(G.max * 0.6)) : G.max;
+    startAct(G.act + 1);
+  } else G.screen = 'map';
+}
+const restHeal = () => Math.floor(G.max * (deep(3) ? 0.25 : 0.35)) + (has('eel') ? 12 : 0);
+
+const salvage = () =>
+  Math.round(
+    (G.floor * 8 + (G.elites || 0) * 25 + (G.bosses || 0) * 80 + (G.screen === 'won' ? 200 : 0)) *
+      (1 + (G.depth || 0) * 0.1),
+  );
+function incoming() {
+  let raw = 0,
+    cov = C.crew.length ? ps('cover') : 0,
+    b = C.p.block + C.crew.filter(g => g.j === 'bos').reduce((a, g) => a + jobVal(g), 0) * (ps('twice') ? 2 : 1);
+  if (!C.p.block && has('coat')) b += 6;
+  if (inSet('deep') && C.press >= 10) b += 7;
+  if (has('net')) b += 2 * C.hand.length;
+  for (const e of alive()) {
+    if ((e.st.brine || 0) >= e.hp) continue;
+    const m = foeMove(e);
+    if (m.d)
+      for (let i = 0; i < (m.x || 1); i++) {
+        if (cov) {
+          cov--;
+          continue;
+        }
+        raw += calcHit(e, null, m.d);
+      }
+  }
+  const fall = ps('bones') === 1 ? FALL : 0;
+  raw += fall;
+  const self =
+    Math.max(0, C.press - limit()) +
+    (C.owe && C.due === 1 ? C.owe : 0) +
+    2 * C.hand.filter(c => c.id === 'leech' || c.id === 'gold').length;
+  return { raw, fall, stop: Math.min(raw, b), self, net: Math.max(0, raw - b) + self };
+}

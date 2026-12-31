@@ -1,0 +1,5 @@
+node_modules/
+out/
+art/raw/
+__pycache__/
+shots/

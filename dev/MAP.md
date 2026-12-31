@@ -1,0 +1,62 @@
+# Map of Low Tide
+
+Look here first, then open only the one or two files you need. `grep -rn "k_shift" src` finds anything by its id.
+
+- Edit only `dev/`, and pictures through `dev/art/`. In the folder above, `index.html`, `js/`, `sw.js` and `manifest.webmanifest` are built; changes there are lost.
+- After any change run `npm run check`. Every line must say `ok`.
+- This repository is public. No names, account ids or private notes in it.
+
+## Commands (in `dev/`)
+| | |
+|---|---|
+| `npm i` | once, on a new machine (browser tests also need Python with Playwright and Pillow) |
+| `npm run quick` | build and check everything except the browser, a few seconds |
+| `npm run check` | the same plus a real browser playing the game, under a minute |
+| `python3 test/browser.py fits` | one browser part: rooms fits saving moving fights menus offline |
+| `python3 test/look.py pick:debt` | pictures of a screen, phone beside desktop, in `shots/look.png`. Run it bare for the options |
+| `CH=debt N=100 OPEN=1 npm run -s sim` | a bot plays whole runs and reports how often it wins |
+| `npm run format` | tidy the code (rules, ui, tests; the data files keep one item per line on purpose) |
+
+## Where things are
+Files join in name order, so the number in front is the order. Names are shared across files, except that everything in `src/ui` is private to it.
+
+**`src/data/`: words and numbers, one card, relic or foe per line**
+01 KEYWORDS (full meaning) and SHORT (one line) of every word · 02 statuses, ghost jobs · 03 Diver `d_` · 04 Saltwife `s_` · 05 Captain `k_` · 06 found while climbing the salvage bar · 07 build cards · 08 fused `f_` · 09 Debtor `b_` · 10 clogs, curses, quests · 11 second upgrades · 12 CHARS · 13 enchantments, afflictions · 14 relics · 15 vials · 16 FOES · 17 ACTS, ALT (other places) · 18 elder gifts · 19 ? events · 20 daily dives · 21 sleeves, outfits · 22 SETS (builds), FUSE (pairs) · 23 joining two saves · 24 LEVELS, FEATS, DEPTHS
+
+**`src/rules/`: what happens, no drawing**
+01 state: `G` the run, `C` the fight, `UI` the hooks the screen fills in · 02 make, vals, cost, pool · 03 gold, HP, gaining and removing · 04 builds and fusing · 05 map, newRun, startAct, rooms · 06 damage and block sums, BURST, DUE, fire · 07 `X`, everything a card can do (`x.hit`, `x.block`, `x.borrow`) · 08 turns: startCombat, playCard, endTurn, foeAct, debt · 09 rewards, salvage, incoming damage · 10 daily
+
+**`src/ui/`: what you see**
+01 saving (store, cloud) · 02 card html, word explanations · 03 top bar · 04 overlays: pick, fork, fuse, builds · 05 menu, save codes · 06 locker, unlocks, past dives, wardrobe, notes · 07 text boxes · 08 page helpers · 09 guided first fight · 10 title, choose a diver, daily · 11 every room between fights (SCREENS), `show()` · 12 map · 13 fight effects and the queue that plays them (CARDFX, FOEFX say which effect) · 14 foes, ghosts, intents · 15 preview and undo · 16 fight screen (`sync`), and GAUGE, the box for each diver's resource · 17 hand · 18 playing cards, Repay, end turn · 19 touch, mouse, keys · 20 starting up
+
+**The rest:** `src/art.js` picture lookups, ICONS (order of the icon sheet) · `src/fx.js` effect drawing · `src/audio.js` all sound, no files · `src/css/` styles by area, screen sizes last · `src/page.html`, `src/sw.js` · `../img/` the game's pictures: `c_` card, `f_` foe, `h_` diver or outfit, `g_` ghost, `v_` vial, `bg`, `back_` sleeve, `frame_`
+
+## Adding things
+The check says what is missing, so add the data first and let it tell you.
+- **Card:** one line in its data file. `v` values, `u` upgraded values, `x` text with `{d}`, `t:1` needs a target, `r` rarity, `do(x,v,t)`. Then a picture, `CARDFX` if it attacks, and a test in `test/rules.mjs`.
+- **New word in card text:** KEYWORDS and SHORT in 01, status in 02 if it is one.
+- **Foe:** 16-foes, its place in 17-acts, `FOEFX`, picture `f_id`.
+- **Diver:** CHARS, cards, a starting relic, SETS and FUSE (three each), OUTFITS and a sleeve, daily decks, `GAUGE`, pictures, tests, and the bot in `test/sim.mjs` if there is a new resource. Unlocking comes from `lk` and `lock` in CHARS.
+
+## Pictures (`dev/art/`)
+A shape in `render.html` (scene number `S`) is rendered in four passes to `raw/`, engraved by `etch` in `cards.py`, and saved to `../img/`.
+Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. New ones start at 350.
+1. Write `if(S==350){…}`, and add its size to `render.py` if it is not a card picture.
+2. `python3 render.py 0.4 350 0,1` for a quick look, then `python3 render.py 1 350`.
+3. Add it to a list in `produce.py` or `debt.py`, then `python3 produce.py card:d_kick`. Scenes missing from `raw/` render themselves.
+4. After changing a shape, delete its files in `raw/` first.
+
+The first 55 icons, the vials and the elders came from old drawings and have no scene.
+
+## Releasing: two copies
+1. `npm run check`, all ok.
+2. Commit and push `main`: https://tstro56.github.io/low-tide/ follows in a minute or so. A phone shows the new version on the open after next.
+3. The claude.ai copy: put the seven files in `dev/out/claude/` at its top level, plus any changed `img/` files.
+
+## Easy to get wrong
+- **Old saves must load.** Never rename an id (`gull` is the Cross Puffer, `thirst` the Duchess, `gulls` the Herring Parliament). New fields on `G` need a fallback.
+- Saves are `lowtide.*`; the ones in SYNC also go to the player's account on claude.ai. Two copies join in `mergeSave`, and nothing earned may be lost.
+- Randomness in rules goes through `rnd()`, or daily dives stop being the same for everyone.
+- No text box may pop up while a card is being chosen: iPhones may cancel the tap.
+- Class names are shared by the whole page: `.tx` is card text, `.mi` a menu line.
+- `UI.*` hooks must also work when nothing fills them in, because the bot plays without a screen.

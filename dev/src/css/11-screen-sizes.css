@@ -1,0 +1,96 @@
+@media(min-width:1000px) and (min-height:720px){
+  :root{--cw:164px}
+}
+#foes.n4 .foe:nth-child(1){margin-right:-15%;z-index:0}
+#foes.n4 .foe:nth-child(n+2){margin-right:-5%;z-index:2}
+@media(max-width:640px){
+  #foes.n4 .foe:nth-child(1){flex:0 0 88%;margin-right:-86%;padding-bottom:min(20.5vh,162px);--h:min(23vh,180px)!important;height:calc(100% + 66px)}
+  #foes.n4 .foe:nth-child(n+2){flex:0 0 36%;margin-right:-6%;--h:min(12vh,94px)!important}
+  #foes.n4 .foe:nth-child(n+2) .hp{width:min(84%,78px)}
+  .fz{--cw:calc((100vw - 120px)/3.4);gap:5px;padding:10px 6px}
+  .fz .big{--cw:calc((100vw - 120px)/2.8)}
+  .fz .pl{font-size:22px}
+  .foe{--h:calc(min(30vh,240px)*var(--sc,1))!important}
+  #foes{position:relative;gap:0!important}
+  #foes.n1 .foe{flex:0 1 100%;--h:min(calc(min(34vh,280px)*var(--sc,1)),46vh)!important}
+  #foes.n2 .foe{flex:0 0 64%}
+  #foes.n2 .foe:nth-child(1){margin-right:-28%;padding-bottom:min(17vh,138px)}
+  #foes.n3 .foe{flex:0 0 56%;margin-right:-6%}
+  #foes.n3 .foe:nth-child(1){margin-right:-34%}
+  #foes.n3 .foe:nth-child(2){margin-right:-34%;padding-bottom:min(20.5vh,164px)}
+  #foes.n3 .foe:nth-child(3){margin-right:-4%}
+  .foe .hp{width:min(92%,128px)}
+  #foes.n3 .foe .hp{width:min(76%,104px)}
+  .five{flex-wrap:nowrap;gap:6px;width:100%}
+  .five .lt{min-width:0;flex:1 1 0;padding:5px 2px}
+  .five .price{font-size:15px;gap:2px}
+  .five .price i{width:14px;height:14px}
+  .cards{gap:10px;--cw:calc((100vw - 56px)/3)}
+  .cards.n4{--cw:calc((100vw - 62px)/4)}
+  .cards.shop{gap:8px 12px;--cw:min(100px,calc((100vh - 420px)/3.3))}
+  .cards .ware{gap:4px}
+  .page.one{padding:12px 14px}
+  .page.one .mid{gap:10px}
+  .page.one h2{font-size:24px}
+  .lt{min-width:62px;padding:5px 6px;font-size:14px}
+  .lt i{width:36px;height:36px}
+  #pan{min-height:118px;padding:10px 12px;font-size:16px}
+  .grid{gap:20px 12px;--cw:calc((100vw - 56px)/3)}
+  #un{padding:6px 9px;font-size:16px}
+  #rgt{gap:6px!important}
+  .fork{--cw:150px;gap:16px}
+  .int.me{font-size:20px}
+  #hint{left:8px!important;right:8px!important;max-width:none!important;top:8px;width:fit-content;margin-left:auto}
+  #hint span{font-size:16px}
+  #keep{top:auto;bottom:calc(var(--cw)*1.42 + 34px + env(safe-area-inset-bottom));white-space:nowrap;font-size:18px}
+  #crew{left:4px;bottom:calc(min(30vh,235px) + 42px);width:auto}
+  .gh,.gh:nth-child(n){width:54px;height:68px;bottom:0}
+  .gh:nth-child(2){left:50px}
+  .gh:nth-child(3){left:100px}
+  .gn{font-size:14px;right:auto;left:50%;transform:translateX(-50%);bottom:-7px;padding:0 4px 0 1px}
+  .gn i{width:14px;height:14px}
+  .depth{gap:8px;padding:8px}
+  :root{--cw:130px}
+  #field{padding:72px 6px 4px}
+  #me{--h:min(31vh,245px);width:35%;z-index:2}
+  .foe{--h:calc(min(25vh,195px)*var(--sc,1))}
+  .pile[data-k]{width:46px;height:64px}
+  .pile img{width:46px;height:64px}
+  .pile[data-k] b{margin:0 2px;font-size:17px}
+  .int{font-size:18px;padding:2px 5px;gap:2px}
+  .int i{width:20px;height:20px}
+  #bar{gap:4px 7px;padding:5px 8px}
+  #bar .v{font-size:17px;gap:3px}
+  #bar .v i{width:20px;height:20px}
+  .ch{grid-template-columns:92px 1fr}
+  .ch .sp{height:140px}
+  .pot{width:29px}
+  #bar button.ib{width:38px;padding:4px}
+  .sts{max-width:125px}
+  h2{font-size:26px}
+  #deckrow{height:calc(var(--cw)*1.42 + 96px + env(safe-area-inset-bottom))}
+  .card.h{top:72px}
+  .side{bottom:auto;top:0;flex-direction:row}
+  #en{width:54px;height:54px;font-size:22px;line-height:42px}
+  .portrait{width:120px;height:120px}
+  #ban span{font-size:34px}
+  #last .lead{font-size:16px;margin:0}
+  .ch.soon{min-height:0;padding-block:6px}
+  .ch.soon .sp{height:84px}
+  .ch.soon .sp img{max-height:84px}
+  .ch.soon p{font-size:15px}
+  #pay{left:auto;right:8px;bottom:auto;top:8px;transform:none;font-size:17px;padding:6px 12px}
+  #pay:active{transform:scale(.97)}
+  #hint{left:auto;right:10px}
+}
+@media(max-height:640px) and (min-width:641px){
+  :root{--cw:112px}
+  #field{padding-top:10px}
+  #me{--h:32vh}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition:none!important}
+  #toast div,.nd.go,.pic img,#under img,#last,.int.worst,#cb.finale,#cb.ouch::after,.bubs i,.ray,.drift img,#water i{animation:none!important}
+  #water i{opacity:.35;left:40%}
+  .bubs i{bottom:calc(var(--z)*20)}
+}

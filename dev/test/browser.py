@@ -1,0 +1,138 @@
+"""Plays the built game in a real browser. Prints ok or FAIL for each check. Run one part with: python3 test/browser.py fits"""
+import asyncio, json, sys, traceback
+from lt import *
+
+def check(name, got, want=True):
+    print(f'ok {name}' if got == want else f'FAIL {name}: got {json.dumps(got)[:300]}, wanted {json.dumps(want)[:120]}', flush=True)
+
+ALL_OPEN = "localStorage.lowtide_seed||(localStorage.lowtide_seed=1,localStorage.setItem('lowtide.unlock','[\"captain\",\"debtor\"]'))"
+
+async def answer(g):
+    """Whatever a panel asks, choose the first cards it accepts and confirm."""
+    p = g.p
+    for u in [await c.get_attribute('data-uid') for c in (await p.query_selector_all('#ov [data-pk]'))[:4]]:
+        if await p.query_selector('#ov [data-x=ok]:not([disabled])'): break
+        await p.click(f'#ov [data-uid="{u}"]')
+    k = await p.query_selector('#ov [data-x=ok]:not([disabled])') or await p.query_selector('#ov [data-x], #ov [data-fk], #ov [data-fz]')
+    if k: await k.click()
+    await p.wait_for_timeout(60)
+
+async def rooms(b, url, who, size, count=3):
+    """Every kind of screen on the way through a few rooms, by tapping what a player would tap."""
+    g = await Game.open(b, url, size, init=ALL_OPEN); p = g.p; n = 0
+    await g.tap('[data-o=new]'); await g.tap(f'[data-o=w_{who}]'); await g.tap('[data-o=dive]')
+    for _ in range(900):
+        s = await g.js("G?G.screen:'title'")
+        if await g.js("document.documentElement.scrollWidth>innerWidth"): g.errs.append(f'sideways scroll on {s}'); break
+        if await g.js("document.querySelector('#ov').classList.contains('on')"):
+            await answer(g); continue
+        if s == 'map':
+            n += 1
+            if n > count: break
+            await g.js('G.hp=G.max'); await p.click('.nd.go', force=True); await p.wait_for_timeout(60)
+            if await p.query_selector('#ndive'): await p.click('#ndive')
+        elif s == 'combat':
+            await p.wait_for_timeout(90)
+            if await p.query_selector('#crew.pick'): await g.p.click('#keep', force=True); await p.wait_for_timeout(200); continue
+            st = await g.js("C&&{over:C.over,off:document.querySelector('#et')?.disabled,k:C.hand.findIndex(canPlay)+1,t:C.turn}")
+            if not st or st['over'] or st['off']: continue
+            if st['t'] > 2: await g.js('C&&C.en.forEach(e=>e.hp=Math.min(e.hp,4))')
+            if st['k']: await p.keyboard.press(str(st['k'] % 10)); await p.wait_for_timeout(60); await p.keyboard.press('Enter'); await p.wait_for_timeout(120)
+            else: await p.click('#et'); await p.wait_for_timeout(250)
+        elif s in ('dead', 'won'): break
+        else:
+            q = {'reward': ['[data-o=take]', '.cards [data-o^=c]', '[data-o=go]'], 'hold': ['[data-o=push]' if n % 2 else '[data-o=leave]', '[data-o=leave]'], 'event': ['[data-o=go]'], 'shop': ['[data-o=go]'], 'current': ['[data-o=ride]'], 'rest': ['[data-o=up]:not([disabled])', '[data-o=heal]:not([disabled])', '[data-o=go]']}.get(s, []) + ['[data-o]:not([disabled])']
+            for x in q:
+                e = await p.query_selector(x)
+                if e: await e.click(); break
+            await p.wait_for_timeout(80)
+    check(f'{who} plays {count} rooms at {size[0]}px', [n > count, g.errs[:4]], [True, []]); await g.ctx.close()
+
+async def fits(b, url):
+    """No card's words or name may spill out of the card, and one tap must choose a card."""
+    for size in (PHONE, SMALL, BIG):
+        g = await Game.open(b, url, size); await g.js("()=>{newRun('cap',5);G.map=genMap()}")
+        over = await g.js("""()=>{const o=[],d=document.createElement('div');d.style.cssText='position:fixed;--cw:118px;width:118px;visibility:hidden';document.body.append(d);
+          for(const id in CARDS)for(const up of[0,1,2]){let h;try{h=card({uid:-3,id,up},{tag:'div'})}catch{continue}d.innerHTML=h;const t=d.querySelector('.card > .tx'),n=d.querySelector('.nm');if(t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+2)o.push(id+up);if(n.scrollWidth>n.clientWidth+1)o.push('name of '+id)}d.remove();return[...new Set(o)]}""") if await g.js("typeof card==='function'") else await words(g)
+        check(f'card words fit at {size[0]}px', over, [])
+        for i in range(3):
+            await g.js("()=>{window.got=null;UI.pick('Choose a card',['k_full','k_gun','k_ship'].map(i=>make(i)),1).then(x=>window.got=x.map(c=>c.id))}")
+            await g.tap(f'#ov .card >> nth={i}'); await g.tap('#ov [data-x=ok]'); check(f'one tap chooses card {i + 1} at {size[0]}px', await g.js('window.got'), [['k_full', 'k_gun', 'k_ship'][i]])
+        await g.ctx.close()
+
+async def words(g):
+    # the drawing code keeps its names private, so ask it for the cards through the deck view
+    return await g.js("""async()=>{const o=[];for(const c of Object.keys(CHARS)){G.char=c;for(const up of[0,1,2]){const ids=Object.keys(CARDS).filter(k=>CARDS[k].c===c||!CHARS[CARDS[k].c]);UI.pick('x',ids.map(id=>make(id,up)),2);
+      for(const el of document.querySelectorAll('#ov .card')){const t=el.querySelector('.tx'),n=el.querySelector('.nm');if(t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+2||n.scrollWidth>n.clientWidth+1)o.push(n.textContent)}}}return[...new Set(o)]}""")
+
+ACCOUNT = """(()=>{const K='ACCT',all=()=>JSON.parse(sessionStorage.getItem(K)||'{}'),mode='%s';window.__writes=0;let first=true;
+ const mk=(id,d)=>({id,exists:!!d,data:()=>Object.freeze({...d})});
+ const col={get:async()=>{await new Promise(r=>setTimeout(r,250));if(mode==='cachefirst'&&first){first=false;return{docs:[],metadata:{fromCache:true}}}return{docs:Object.entries(all()).map(([i,d])=>mk(i,d)),metadata:{fromCache:false}}},
+  doc:id=>({set:async d=>{window.__writes++;const a=all();a[id]=JSON.parse(JSON.stringify(d));sessionStorage.setItem(K,JSON.stringify(a))}})};
+ window.claude={use:async n=>mode==='none'?null:n==='db'?{collection:p=>{if(p.split('/').length%%2!==1)throw new TypeError(p);return col}}:n==='user'?{id:async()=>'u_test'}:null};
+ if(!sessionStorage.seeded){sessionStorage.seeded=1;const a=%s,l=%s;if(a)sessionStorage.setItem(K,JSON.stringify(a));for(const k in l||{})localStorage.setItem(k,JSON.stringify(l[k]))}})()"""
+
+async def saving(b, url):
+    """Progress in the player's Claude account: a wiped phone gets it back, and two copies join without losing anything."""
+    async def page(mode='ok', acct=None, local=None, ms=900):
+        g = await Game.open(b, url, init=ACCOUNT % (mode, json.dumps(acct), json.dumps(local))); await g.p.wait_for_timeout(ms); return g
+    acct = "JSON.parse(sessionStorage.getItem('ACCT')||'{}')"; shut = "document.querySelector('[data-o=w_cap]').classList.contains('shut')"; first = "document.querySelector('nav').innerText.split('\\n')[0]"
+    g = await page(acct={'unlock': {'v': '["captain"]', 't': 5}}); await g.tap('[data-o=new]'); check('a wiped phone gets the Captain back', await g.js(shut), False)
+    await g.tap('[data-o=w_cap]'); await g.tap('[data-o=dive]'); await g.tap('.opt >> nth=0', 1500)
+    for _ in range(12):
+        if await g.js("G.screen==='map'"): break
+        if await g.js("document.querySelector('#ov').classList.contains('on')"): await answer(g)
+        else: await g.p.wait_for_timeout(150)
+    await g.p.wait_for_timeout(1500)
+    await g.js('localStorage.clear()'); await g.p.reload(); await g.p.wait_for_timeout(1300); check('a wiped phone gets the run back', await g.js(first), 'Continue')
+    prog = {'sal': 30, 'lvl': 4, 'feats': ['a'], 'losses': 2}
+    g = await page(local={'lowtide.prog': prog, 'lowtide.unlock': ['captain']}, ms=2200); a = await g.js(acct); check('progress on the phone is copied to the account', [json.loads(a['prog']['v']), a['unlock']['v']], [prog, '["captain"]'])
+    g = await page(acct={'prog': {'v': '{"sal":5,"lvl":6,"feats":["b"],"losses":1}', 't': 1}, 'own': {'v': '["x"]', 't': 1}}, local={'lowtide.prog': prog, 'lowtide.own': ['y']}, ms=2200); a = await g.js(acct); v = json.loads(a['prog']['v']); check('two copies join', [v['lvl'], sorted(v['feats']), sorted(json.loads(a['own']['v']))], [6, ['a', 'b'], ['x', 'y']])
+    g = await page('cachefirst', acct={'unlock': {'v': '["captain"]', 't': 5}}, local={'lowtide.unlock': ['z']}, ms=600); w = await g.js('__writes'); await g.p.wait_for_timeout(2600); a = await g.js(acct); check('nothing is written before the real answer', [w, sorted(json.loads(a['unlock']['v']))], [0, ['captain', 'z']])
+    g = await page('none'); check('works with no account', [await g.js(first), g.errs], ['Dive', []])
+    g = await page('none', local={'lowtide.log': [{'t': 9, 'c': 'debt', 'act': 0, 'floor': 3, 'won': False, 'k': 1, 'rel': [], 'deck': []}]}); await g.tap('[data-o=new]'); check('having dived as someone keeps them open', await g.js("[...document.querySelectorAll('.wh')].map(x=>x.classList.contains('shut'))"), [False, False, True, False])
+
+async def moving(b, url):
+    a = await Game.open(b, url); await a.js("""()=>{newRun('cap',5);G.map=genMap();G.screen='map';G.deck.push(make('k_ship'));localStorage.setItem('lowtide.run',JSON.stringify(G));localStorage.setItem('lowtide.unlock','["captain"]')}"""); await a.p.reload(); await a.p.wait_for_timeout(300)
+    await a.tap('[data-o=menu]'); await a.tap('[data-x=move]', 400); await a.tap('[data-x=mvcopy]'); code = await a.js('navigator.clipboard.readText()')
+    q = await Game.open(b, url); await q.tap('[data-o=menu]'); await q.tap('[data-x=move]'); await q.p.fill('#mvt', 'LT1.nope'); await q.tap('[data-x=mvload]'); check('a bad save code is refused', 'did not work' in await q.p.inner_text('#mvs'))
+    await q.p.fill('#mvt', code[:60] + '\n' + code[60:]); await q.tap('[data-x=mvload]', 500); await q.tap('[data-o=cont]', 400); check('a save code moves the run', [await q.js("[G.char,G.screen,G.deck.length,UI.open('captain')]"), q.errs], [['cap', 'map', 11, True], []])
+
+async def fights(b, url):
+    g = await Game.open(b, url); D = '[C.owe,C.due,C.energy]'
+    await g.fight('debt', ['b_tab', 'b_double', 'b_coat', 'b_notme', 'b_card'], ['crab', 'crab'], extra='G.hp=G.max=300')
+    await g.play('b_tab'); await g.play('b_double'); check('borrowing', await g.js(D), [15, 5, 4]); await g.tap('#repay', 700); check('repay button', await g.js(D), [8, 5, 3]); await g.tap('#un', 300); check('undo', await g.js(D), [15, 5, 4])
+    await g.js("()=>{C.due=1;C.p.block=99}"); await g.end(); check('the Collector takes it through Block', await g.js('[G.hp,C.owe]'), [285, 0])
+    await g.fight('diver', ['d_bear', 'd_blow', 'd_kick', 'd_brace', 'd_kick'], ['crab']); await g.play('d_bear'); check('Pressure shows', await g.js("document.querySelector('#gauge b').textContent.startsWith(C.press+'/')"))
+    await g.fight('salt', ['s_turn', 's_hook', 's_shawl', 's_rub', 's_hook'], ['gull', 'jelly']); t = await g.js('C.tide'); await g.play('s_turn'); check('the tide turns', await g.js('C.tide') != t)
+    await g.fight('cap', ['k_muster', 'k_pipe', 'k_plank', 'k_coat', 'k_cut'], ['crab']); await g.play('k_muster'); check('a ghost comes aboard', await g.js("document.querySelectorAll('#crew .gh').length"), 1)
+    await g.p.locator('.foe .pic').tap(); await g.p.wait_for_timeout(300); check('tapping a foe explains it', await g.js("getComputedStyle(document.querySelector('#tip')).display"), 'block'); await g.p.tap('#tip p'); await g.p.wait_for_timeout(250); check('tapping the box closes it', await g.js("getComputedStyle(document.querySelector('#tip')).display"), 'none')
+    check('no errors in fights', g.errs, []); await g.ctx.close()
+
+async def menus(b, url):
+    for size in (SMALL, DESK):
+        g = await Game.open(b, url, size, init=ALL_OPEN)
+        for o in ('locker', 'menu'): await g.tap(f'[data-o={o}]'); await g.tap('#ov [data-x=close]')
+        for x in ('builds', 'wear', 'log', 'move'): await g.tap('[data-o=menu]'); await g.tap(f'#ov [data-x={x}]'); await g.tap('#ov [data-x=close]')
+        await g.tap('[data-o=day]'); await g.tap('[data-o=back]'); await g.tap('[data-o=learn]', 1800); await g.tap('#gotit'); check(f'menus and the guided fight at {size[0]}px', [await g.js('G.tut'), g.errs], [1, []]); await g.ctx.close()
+
+async def offline(b, _):
+    with Server() as s:
+        g = await Game.open(b, s.url, workers='allow'); await g.js('navigator.serviceWorker.ready')
+        for _ in range(60):
+            if await g.js("caches.keys().then(async k=>k[0]?(await(await caches.open(k[0])).keys()).length:0)") > 200: break
+            await g.p.wait_for_timeout(300)
+        s.stop(); g.errs.clear(); await g.p.reload(); await g.p.wait_for_timeout(700); await g.tap('[data-o=new]'); await g.tap('[data-o=dive]', 500); check('plays with no connection', [await g.js('G.screen'), await g.js('[...document.images].every(i=>i.naturalWidth)'), g.errs], ['bless', True, []]); await g.ctx.close()
+
+async def main(only):
+    async with async_playwright() as pw:
+        with Server() as s:
+            b = await pw.chromium.launch(); U = s.url
+            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'offline': lambda: offline(b, U)}
+            async def run(k):
+                try: await parts[k]()
+                except Exception as e: print(f'FAIL {k} stopped: {str(e).splitlines()[0]} at {traceback.extract_tb(e.__traceback__)[1].lineno}', flush=True)
+            await run('rooms') if not only or 'rooms' in only else None
+            await asyncio.gather(*[run(k) for k in parts if k != 'rooms' and (not only or k in only)])
+
+asyncio.run(main(sys.argv[1:]))

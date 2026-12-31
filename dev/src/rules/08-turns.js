@@ -1,0 +1,343 @@
+const canRepay = () => !!C && !C.over && C.phase === 'you' && C.owe > 0 && C.energy > 0;
+function payDebt() {
+  if (!canRepay()) return false;
+  C.energy--;
+  X.repay(RATE);
+  check();
+  return true;
+}
+async function collect() {
+  const n = C.owe;
+  C.due = 0;
+  UI.fx('collect', 'p', n);
+  if (ps('house')) {
+    for (const e of alive()) hurtFoe(e, n, true);
+    if (check()) return;
+  }
+  C.owe = 0;
+  X.lose(n);
+  if (!C.over) fire('cleared');
+}
+const exhaust = c => {
+  C.exh.push(c);
+  fire('exhaust', c);
+};
+const canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cost(c) <= C.energy;
+function startCombat() {
+  const n = G.enc.length;
+  const foe = (d, hp, R) => {
+    let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : [1, 1.12, 1.18][G.act]),
+      st = Math.floor(R / 3);
+    /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
+      q *= DAYQ[G.act][0];
+      st += DAYQ[G.act][1];
+    }
+    if (d.elite && deep(2)) {
+      q *= 1.2;
+      st++;
+    }
+    if (d.boss && deep(5)) {
+      q *= 1.1;
+      st++;
+    }
+    return [Math.floor(hp * q), st];
+  };
+  C = {
+    sets: setsFor().filter(k => setCount(k) >= 3),
+    crew: [],
+    gid: 0,
+    lost: 0,
+    fed: 0,
+    owe: 0,
+    due: 0,
+    turn: 0,
+    energy: 0,
+    press: 0,
+    tide: 'flow',
+    slack: 0,
+    atk: 0,
+    p: { block: 0, st: {} },
+    en: G.enc.map((id, k) => {
+      const d = FOES[id],
+        R = d.greed ? G.relics.length : 0,
+        [hp, st] = foe(d, ri(...d.hp) + R * 3, R);
+      return {
+        uid: k,
+        id,
+        hp,
+        max: hp,
+        block: 0,
+        st: { ...d.st, ...(R ? { grudge: R } : {}), ...(st ? { str: st + (d.st?.str || 0) } : {}) },
+        i:
+          d.boss || (d.elite && n === 1) || id === 'cannon'
+            ? 0
+            : n > 1
+              ? (k + ri(0, 1)) % d.m.length
+              : ri(0, 1) % d.m.length,
+        ph: 0,
+      };
+    }),
+    draw: shuffle(G.deck.map(c => ({ ...c }))),
+    hand: [],
+    disc: [],
+    exh: [],
+    phase: 'you',
+    over: null,
+  };
+  for (const e of C.en) if (e.st.bone) e.block = e.st.bone * 4;
+  if (G.rule && G.kind === 'fight') C.p.st[G.rule] = G.rule === 'bones' ? 3 : 1;
+  if (deep(1)) C.p.st.air = 10;
+  if (deep(4))
+    shuffle(C.draw.filter(c => CARDS[c.id].cost != null))
+      .slice(0, 2)
+      .forEach(c => (c.aff = 'barn'));
+  if (G.gold >= 400) UI.feat('hoard');
+  for (const c of C.draw.filter(c => p2(c, 'eager')).slice(0, 5)) {
+    C.draw.splice(C.draw.indexOf(c), 1);
+    C.draw.push(c);
+  }
+  fire('start');
+  startTurn();
+}
+function startTurn() {
+  C.turn++;
+  if (C.turn > 1 && !ps('iron') && !ps('harbor')) C.p.block = 0;
+  C.p.st.harbor = 0;
+  C.phase = 'you';
+  C.slack = 0;
+  C.atk = 0;
+  C.n = 0;
+  C.vented = 0;
+  C.p.st.cover = 0;
+  if (C.turn > 1 && C.p.st.air) {
+    C.p.st.air--;
+    if (!C.p.st.air) {
+      C.p.st.noair = 1;
+      UI.note('Your air has run out');
+    }
+  }
+  C.energy = 3 + G.relics.reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
+  C.bonusE = 0;
+  if (G.char === 'salt') X.turnTide();
+  fire('turn');
+  if (C.over) return;
+  const fed = C.fed;
+  C.fed = 0;
+  X.draw(
+    5 +
+      fed +
+      (has('t_hand') ? 3 : 0) +
+      (has('bath') && G.deck.length <= 15 ? 1 : 0) +
+      ps('songs') +
+      (has('hollow') ? 1 : 0) +
+      (C.turn === 1 && has('whistle') ? 2 : 0),
+  );
+  check();
+}
+const check = () => {
+  if (!C.over && !alive().length) C.over = 'win';
+  return C.over;
+};
+async function playCard(c, t) {
+  if (!canPlay(c)) return false;
+  const d = CARDS[c.id];
+  if (d.t && (!t || t.hp <= 0)) t = alive()[0];
+  C.energy -= cost(c);
+  C.n = (C.n || 0) + 1;
+  C.hand.splice(C.hand.indexOf(c), 1);
+  c.free = 0;
+  C.phase = 'busy';
+  UI.fx('play', c, t);
+  if (c.aff === 'stung') X.lose(2);
+  if (c.ench === 'blood') X.lose(2);
+  c.aff = null;
+  if (!C.over) {
+    C.cur = c;
+    if (d.y === 'A') C.atk++;
+    if (c.ench === 'swift' && !c.sw) {
+      c.sw = 1;
+      X.draw(1);
+    }
+    await d.do(X, vals(c), t);
+    if (p2(c, 'quick') && !C.over) X.draw(1);
+    C.cur = null;
+    if (d.y === 'A') C.whet = 1;
+    fire('played', c);
+    for (const e of alive()) if (FOES[e.id].wary) e.st.closed = d.y === 'A' ? 1 : 0;
+  }
+  if (d.y !== 'P') {
+    if (kw(c, 'exhaust')) exhaust(c);
+    else C.disc.push(c);
+  }
+  C.phase = 'you';
+  check();
+  return true;
+}
+async function usePotion(i, t) {
+  const p = POTIONS[G.potions[i]];
+  if (!p || !((C && !C.over && C.phase === 'you') || ((!C || C.over) && p.any))) return false;
+  G.potions[i] = null;
+  if (p.t && !t) t = alive()[0];
+  p.do(X, t);
+  if (C) {
+    for (const r of G.relics) RELICS[r].vial?.();
+    check();
+  }
+  return true;
+}
+async function endTurn() {
+  if (C.phase !== 'you' || C.over) return;
+  C.phase = 'foe';
+  fire('end');
+  const over = C.press - limit();
+  if (over > 0) {
+    UI.note('The suit cracks');
+    X.lose(over);
+  }
+  if (C.owe && !--C.due) {
+    await collect();
+    if (C.over) return;
+  }
+  for (const c of C.hand) if (c.id === 'leech' || c.id === 'gold') X.lose(2);
+  if (check()) return;
+  if (C.crew.length) {
+    await X.crewAct();
+    if (check()) return;
+  }
+  if (ps('bones') && !--C.p.st.bones) {
+    C.p.st.bones = 3;
+    UI.note('Bones fall');
+    X.rawAll(FALL);
+    if (check()) return;
+    hurtMe(FALL);
+    if (C.over) return;
+  }
+  const keep = [];
+  for (const c of C.hand) {
+    c.free = 0;
+    if (kw(c, 'ethereal')) exhaust(c);
+    else if (kw(c, 'retain')) keep.push(c);
+    else C.disc.push(c);
+  }
+  C.hand = keep;
+  for (const k of ['weak', 'frail']) if (C.p.st[k]) C.p.st[k]--;
+  for (const e of C.en)
+    if (e.hp <= 0 && FOES[e.id].twin && alive().some(x => FOES[x.id].twin && !x.fresh)) {
+      e.hp = Math.ceil(e.max / 2);
+      e.block = 0;
+      e.st = { ...FOES[e.id].st };
+      e.fresh = 1;
+      UI.fx('relight', e);
+    }
+  const hadV = ps('vuln');
+  UI.fx('foes');
+  UI.fx('sync');
+  await UI.beat(1);
+  for (const e of [...C.en]) {
+    if (e.hp <= 0) continue;
+    e.block = 0;
+    if (e.st.brine) {
+      UI.src = 'brine';
+      hurtFoe(e, e.st.brine, true);
+      UI.src = '';
+      if (!ps('choir')) e.st.brine--;
+      UI.fx('sync');
+      await UI.beat(0.8);
+      if (check()) return;
+      if (e.hp <= 0) continue;
+    }
+    if (e.fresh) {
+      e.fresh = 0;
+      continue;
+    }
+    await foeAct(e);
+    UI.fx('sync');
+    await UI.beat(1);
+    if (C.over) return;
+  }
+  if (check()) return;
+  if (hadV) C.p.st.vuln--;
+  for (const e of alive()) {
+    e.paid = 0;
+    for (const k of ['weak', 'vuln', 'frail']) if (e.st[k]) e.st[k]--;
+    const d = FOES[e.id];
+    if (d.m2 && !e.ph && e.hp <= e.max / 2) {
+      e.ph = 1;
+      e.i = 0;
+      UI.note(d.n + ' changes');
+    } else e.i = (e.i + 1) % (e.ph ? d.m2 : d.m).length;
+  }
+  startTurn();
+}
+async function foeAct(e) {
+  const m = foeMove(e);
+  UI.fx('act', e, m);
+  if (m.d)
+    for (let i = 0; i < (m.x || 1); i++) {
+      if (ps('cover') && C.crew.length) {
+        C.p.st.cover--;
+        UI.note('A ghost takes it for you');
+        X.drop(C.crew[0]);
+        if (check()) return;
+        if (e.hp <= 0) return;
+        continue;
+      }
+      hurtMe(calcHit(e, null, m.d));
+      if (C.over) return;
+      if (m.x) await UI.beat(0.35);
+    }
+  if (m.b) {
+    e.block += m.b;
+    UI.fx('block', e, m.b);
+  }
+  if (e.st.bone && !m.self?.bone) {
+    e.block += e.st.bone * 4;
+    UI.fx('block', e, e.st.bone * 4);
+  }
+  if (m.grow) {
+    let n = m.grow;
+    for (const o of C.en)
+      if (n && o.id === 'stalk' && o.hp <= 0) {
+        n--;
+        o.hp = o.max;
+        o.block = 0;
+        o.st = {};
+        o.fresh = 1;
+        UI.fx('relight', o);
+      }
+  }
+  if (m.h) {
+    e.hp = Math.min(e.max, e.hp + m.h);
+    UI.fx('heal', e, m.h);
+  }
+  for (const k in m.st || {}) X.me(k, m.st[k]);
+  for (const k in m.self || {}) X.st(e, k, m.self[k]);
+  if (m.self?.bone) {
+    e.block += e.st.bone * 4;
+    UI.fx('block', e, e.st.bone * 4);
+  }
+  for (const k in m.all || {}) X.all(k, m.all[k]);
+  if (m.add) for (let i = 0; i < m.add[1]; i++) C.disc.push(make(m.add[0]));
+  if (m.steal) {
+    const rk = { basic: 0, c: 1, u: 2, r: 3 },
+      l = shuffle([...C.draw, ...C.disc].filter(c => rk[CARDS[c.id].r] != null))
+        .sort((a, b) => rk[CARDS[b.id].r] - rk[CARDS[a.id].r])
+        .slice(0, m.steal);
+    for (const c of l) {
+      for (const p of [C.draw, C.disc]) if (p.includes(c)) p.splice(p.indexOf(c), 1);
+      (e.loot = e.loot || []).push(c);
+      e.st.loot = e.loot.length;
+      UI.fx('steal', e, CARDS[c.id].n);
+    }
+  }
+  if (m.aff) {
+    const l = shuffle(
+      [...C.draw, ...C.disc].filter(c => !c.aff && CARDS[c.id].cost != null && CARDS[c.id].y !== 'X'),
+    ).slice(0, m.aff[1]);
+    l.forEach(c => {
+      c.aff = m.aff[0];
+      if (c.aff === 'mis') c.cst = ri(0, 3);
+    });
+    UI.fx('aff', 'p', m.aff);
+  }
+}

@@ -1,7 +1,7 @@
 {
  "name": "Low Tide",
  "short_name": "Low Tide",
- "description": "A deckbuilding dive for sunken gold. Three divers, three acts, and something with a lot of arms.",
+ "description": "A deckbuilding dive for sunken gold. Four divers, three acts, and something with a lot of arms.",
  "id": "/low-tide/",
  "start_url": "./",
  "scope": "./",

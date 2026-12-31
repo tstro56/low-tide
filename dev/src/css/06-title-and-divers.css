@@ -1,0 +1,60 @@
+.tt,.pk{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#1d5f61 0,#164a4f 30%,#0e3037 58%,#081317 82%)}
+.tt{background:var(--ink)!important;--mh:calc(216px + env(safe-area-inset-bottom));--lw:min(84vw,41dvh,420px);--lh:calc(var(--lw)*0.8294);--u:clamp(.62px,calc((100dvh - var(--mh) - var(--lh) + 6px)/322),min(1.3px,.31vw))}
+.tt h1{position:absolute;z-index:4;top:calc(10px + env(safe-area-inset-top));left:0;right:0;margin:0;font-size:0;line-height:0}
+.tt h1 img{width:var(--lw);height:auto;margin:0 auto}
+.sc{position:absolute;z-index:1;width:calc(var(--u)*900);height:calc(var(--u)*700);left:50%;margin-left:calc(var(--u)*-450);bottom:calc(var(--mh) - var(--u)*88)}
+.sc img{width:100%;height:100%}
+.lid{position:absolute;width:3.1%;height:3.7%;margin:-1.85% 0 0 -1.55%;border-radius:50%;background:var(--ink);transform:scaleY(0);animation:blink 7s ease-in-out infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(0)}95%,97%{transform:none}}
+.tt nav{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:0 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:2px;justify-items:center}
+.mi{background:none;border:0;color:var(--bone);font:700 29px/1.05 Grenze,serif;min-height:50px;padding:4px 18px;cursor:pointer;touch-action:manipulation;white-space:nowrap;border-radius:8px;transition:transform .12s var(--out),color .12s}
+.mi:active{color:#fff;transform:scale(.96)}
+@media(hover:hover) and (pointer:fine){
+  .mi:hover{color:var(--ochre)}
+}
+.mi.go{font-size:46px;font-weight:800;line-height:.95;color:#ffcb55;min-height:66px}
+.mi.go:disabled{font-size:29px;color:var(--dim)}
+.mi small{display:block;font:500 17px/1.2 'Alegreya Sans',sans-serif;color:var(--dim);margin-top:4px}
+.sis{display:flex;justify-content:center;gap:0}
+.sis .mi{font-size:25px;padding:4px 15px}
+.tt.in h1{animation:fadein .9s var(--out) both}
+.tt.in nav{animation:fadein .5s .35s var(--out) both}
+.tt.in .sc{animation:rise 1.4s var(--out) both}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}}
+@keyframes fadein{from{opacity:0}}
+.pk{display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;padding:calc(12px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));gap:12px}
+.pk>*{position:relative;z-index:2}
+.pk .back{position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top));z-index:4;font-size:18px;min-height:44px}
+.fig{min-height:0;width:100%;padding-top:30px;display:flex;justify-content:center;align-items:flex-end}
+.fig img{height:100%;max-height:560px;width:100%;object-fit:contain;object-position:50% 100%}
+.pk.shut .fig img,.wh.shut img{filter:brightness(0) drop-shadow(0 0 2px #6f8f8c)}
+.say{display:grid;gap:7px;max-width:440px;text-align:center;font-size:17px;line-height:1.3;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain}
+.say h1{font-size:clamp(34px,10.5vw,54px);line-height:.9}
+.say p{text-wrap:pretty}
+.say em{font-style:normal;font-weight:700;color:var(--ochre)}
+.say .depth{margin:4px auto 0}
+.say summary{cursor:pointer;color:var(--ochre);padding:6px 0}
+.ft{display:grid;gap:12px;justify-items:center;width:100%}
+.whos{display:flex;gap:12px}
+.wh{width:76px;height:76px;padding:4px;border-radius:8px;border:2px solid #4a6a6b;background:rgba(8,19,23,.9);cursor:pointer;overflow:hidden;touch-action:manipulation}
+.wh img{width:100%;height:170%;object-fit:contain;object-position:50% 0}
+.wh.on{border-color:var(--ochre);box-shadow:0 0 0 2px var(--ochre)}
+.wh:active{transform:scale(.96)}
+@media(min-width:800px) and (min-aspect-ratio:1/1){
+  .tt{--u:min(calc(100vh/610),.125vw);--lw:min(33vw,58vh)}
+  .tt h1{left:6vw;right:auto;top:7vh}
+  .sc{left:68vw;bottom:calc(var(--u)*-62)}
+  .tt nav{left:6vw;right:auto;width:var(--lw);bottom:7vh;padding:0;justify-items:center}
+  .sis .mi{padding:4px 12px}
+  .pk{grid-template:minmax(0,1fr) auto minmax(0,.7fr)/1fr 1fr;column-gap:4vw;padding:5vh 7vw;justify-items:start}
+  .fig{grid-row:1/4;grid-column:1;align-self:stretch}
+  .say{grid-row:2;grid-column:2;text-align:left;font-size:20px}
+  .say h1{font-size:clamp(48px,6vw,84px)}
+  .ft{grid-row:3;grid-column:2;justify-items:start;align-content:start;max-width:440px}
+  .say .depth{margin-left:0}
+}
+@media(max-height:660px) and (max-width:640px){
+  .hang .rope{height:7vh}
+  .fig{padding-top:0}
+  .fig img{width:auto;max-width:62vw}
+}

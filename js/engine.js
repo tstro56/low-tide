@@ -1,236 +1,1306 @@
 // Rules only: no drawing in here. UI hooks are filled in by ui.js (or by the test bot).
-let G=null,C=null;
-const UI={pick:async(t,l,n)=>l.slice(0,n),beat:async()=>{},fx(){},note(){},open:()=>false,feat(){},award(){},ghost:async l=>l[0],fork:async()=>1,fuse:async l=>l[0]};
-const avail=o=>!o.lk||UI.open(o.lk); // locked things stay out of every reward until found
-const rnd=()=>{let t=G.rng=(G.rng+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)),one=a=>a[Math.floor(rnd()*a.length)];
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const has=r=>G.relics.includes(r);
-
+let G = null,
+  C = null;
+const UI = {
+  pick: async (t, l, n) => l.slice(0, n),
+  beat: async () => {},
+  fx() {},
+  note() {},
+  open: () => false,
+  feat() {},
+  award() {},
+  ghost: async l => l[0],
+  fork: async () => 1,
+  fuse: async l => l[0],
+};
+const avail = o => !o.lk || UI.open(o.lk); // locked things stay out of every reward until found
+const rnd = () => {
+  let t = (G.rng = (G.rng + 0x6d2b79f5) | 0);
+  t = Math.imul(t ^ (t >>> 15), 1 | t);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)),
+  one = a => a[Math.floor(rnd() * a.length)];
+const shuffle = a => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const has = r => G.relics.includes(r);
 /* ---------- cards ---------- */
-const make=(id,up=0,ench=null)=>({uid:++G.uid,id,up,ench});
-const p2=(c,k)=>c.up===2&&path2(c.id)===k;
-const vals=c=>({...CARDS[c.id].v,...(c.up===1?CARDS[c.id].u:{})});
-const kw=(c,k)=>{const d=CARDS[c.id],u=c.up===1&&d.u.k!=null?d.u.k:d.k||'';if(k==='exhaust'&&p2(c,'lasting'))return c.ench==='buoyant';return u.includes(k)||(k==='retain'&&p2(c,'ready'))||(k==='retain'&&c.ench==='tarred')||(k==='exhaust'&&c.ench==='buoyant')};
-const cost=c=>{const d=CARDS[c.id];if(d.cost==null)return null;if(c.free)return 0;if(c.aff==='mis')return c.cst;let n=c.up===1&&d.u.cost!=null?d.u.cost:d.cost;if(p2(c,'light'))n--;if(C&&d.costf)n=d.costf(C,n);if(c.ench==='buoyant')n--;if(C&&!C.n&&has('t_first'))return 0;if((c.aff==='barn'||c.aff==='tang'))n++;return Math.max(0,n)};
-const canUp=c=>!c.up&&'ASP'.includes(CARDS[c.id].y);
-const canEnch=(c,e)=>!c.ench&&ENCHANTS[e].on.includes(CARDS[c.id].y)&&(!ENCHANTS[e].need||ENCHANTS[e].need(c));
-const pool=(r,ch=G.char)=>Object.keys(CARDS).filter(k=>CARDS[k].c===ch&&avail(CARDS[k])&&(!r||CARDS[k].r===r)&&!'basic f'.split(' ').includes(CARDS[k].r));
-
+const make = (id, up = 0, ench = null) => ({ uid: ++G.uid, id, up, ench });
+const p2 = (c, k) => c.up === 2 && path2(c.id) === k;
+const vals = c => ({ ...CARDS[c.id].v, ...(c.up === 1 ? CARDS[c.id].u : {}) });
+const kw = (c, k) => {
+  const d = CARDS[c.id],
+    u = c.up === 1 && d.u.k != null ? d.u.k : d.k || '';
+  if (k === 'exhaust' && p2(c, 'lasting')) return c.ench === 'buoyant';
+  return (
+    u.includes(k) ||
+    (k === 'retain' && p2(c, 'ready')) ||
+    (k === 'retain' && c.ench === 'tarred') ||
+    (k === 'exhaust' && c.ench === 'buoyant')
+  );
+};
+const cost = c => {
+  const d = CARDS[c.id];
+  if (d.cost == null) return null;
+  if (c.free) return 0;
+  if (c.aff === 'mis') return c.cst;
+  let n = c.up === 1 && d.u.cost != null ? d.u.cost : d.cost;
+  if (p2(c, 'light')) n--;
+  if (C && d.costf) n = d.costf(C, n);
+  if (c.ench === 'buoyant') n--;
+  if (C && !C.n && has('t_first')) return 0;
+  if (c.aff === 'barn' || c.aff === 'tang') n++;
+  return Math.max(0, n);
+};
+const canUp = c => !c.up && 'ASP'.includes(CARDS[c.id].y);
+const canEnch = (c, e) =>
+  !c.ench && ENCHANTS[e].on.includes(CARDS[c.id].y) && (!ENCHANTS[e].need || ENCHANTS[e].need(c));
+const pool = (r, ch = G.char) =>
+  Object.keys(CARDS).filter(
+    k => CARDS[k].c === ch && avail(CARDS[k]) && (!r || CARDS[k].r === r) && !'basic f'.split(' ').includes(CARDS[k].r),
+  );
 /* ---------- run helpers (also used by gifts and events) ---------- */
-const heal=n=>{const o=G.hp;G.hp=Math.min(G.max,G.hp+n);UI.fx('heal','p',G.hp-o)};
-const gainMax=n=>{G.max+=n;G.hp+=n};
-const loseOut=n=>{G.hp=Math.max(1,G.hp-n)};
-const addCard=(id,up=0)=>{const c=make(id,up);G.deck.push(c);if(id==='omen'){G.omens=(G.omens||0)+1;if(G.omens>=3)UI.feat('omen')}UI.note('Added '+CARDS[id].n);return c};
-const gainRelic=id=>{if(!id)return;G.relics.push(id);RELICS[id].get?.();UI.note('Relic: '+RELICS[id].n)};
-const randRelic=()=>{const r=rnd(),w=r<.5?'c':r<.85?'u':'r',f=x=>Object.keys(RELICS).filter(k=>x.includes(RELICS[k].r)&&avail(RELICS[k])&&!has(k)&&!(G.shop?.relics||[]).some(s=>s.id===k));let l=f(w);if(!l.length)l=f('cur');return l.length?one(l):null};
-const randPotion=()=>one(Object.keys(POTIONS).filter(k=>avail(POTIONS[k])));
-const gainPotion=p=>{const i=G.potions.indexOf(null);if(i<0)return false;G.potions[i]=p;return true};
-const pickDeck=async(title,f,n)=>{const l=G.deck.filter(f);return l.length?UI.pick(title,l,Math.min(n,l.length)):[]};
-const removePick=async n=>{for(const c of await pickDeck(`Remove ${n>1?n+' cards':'a card'}`,c=>CARDS[c.id].y!=='Q',n))G.deck.splice(G.deck.indexOf(c),1)};
-const upgradePick=async n=>{const l=await pickDeck(`Upgrade ${n>1?n+' cards':'a card'}`,canUp,n);for(const c of l)c.up=await UI.fork(c);return l.length};
-const upgradeRandom=n=>shuffle(G.deck.filter(canUp)).slice(0,n).forEach(c=>{UI.note(CARDS[c.id].n+' upgraded. '+(UI.change?.(c)||''));c.up=1});
-const enchantPick=async(e,n)=>{(await pickDeck(`Enchant with ${ENCHANTS[e].n}: ${ENCHANTS[e].d}`,c=>canEnch(c,e),n)).forEach(c=>c.ench=e)};
-const transformPick=async n=>{for(const c of await pickDeck('Transform a card',()=>1,n)){G.deck.splice(G.deck.indexOf(c),1);addCard(one(pool()))}};
-const addPick=async r=>{const l=shuffle(pool(r)).slice(0,3).map(id=>make(id));for(const c of await UI.pick('Choose a card',l,1))G.deck.push(c)};
-const rollCards=(kind,n=3)=>{const out=[];while(out.length<n){const x=rnd()*100-(kind==='elite'?8:0),r=kind==='boss'?'r':x<5+G.pity?'r':x<40?'u':'c';const l=pool(r).filter(k=>!out.some(o=>o.id===k));if(!l.length)continue;if(r==='r')G.pity=0;else G.pity+=.7;const lead=setsFor().sort((a,b)=>setCount(b)-setCount(a))[0],fit=setCount(lead)?l.filter(k=>SETOF[k]===lead):[];/* rewards lean a little toward the build you have started */const c=make(one(fit.length&&rnd()<.25?fit:l),rnd()<[0,.2,.35][G.act]?1:0);out.push(c)}return out};
-
+const heal = n => {
+  const o = G.hp;
+  G.hp = Math.min(G.max, G.hp + n);
+  UI.fx('heal', 'p', G.hp - o);
+};
+const gainMax = n => {
+  G.max += n;
+  G.hp += n;
+};
+const loseOut = n => {
+  G.hp = Math.max(1, G.hp - n);
+};
+const addCard = (id, up = 0) => {
+  const c = make(id, up);
+  G.deck.push(c);
+  if (id === 'omen') {
+    G.omens = (G.omens || 0) + 1;
+    if (G.omens >= 3) UI.feat('omen');
+  }
+  UI.note('Added ' + CARDS[id].n);
+  return c;
+};
+const gainRelic = id => {
+  if (!id) return;
+  G.relics.push(id);
+  RELICS[id].get?.();
+  UI.note('Relic: ' + RELICS[id].n);
+};
+const randRelic = () => {
+  const r = rnd(),
+    w = r < 0.5 ? 'c' : r < 0.85 ? 'u' : 'r',
+    f = x =>
+      Object.keys(RELICS).filter(
+        k => x.includes(RELICS[k].r) && avail(RELICS[k]) && !has(k) && !(G.shop?.relics || []).some(s => s.id === k),
+      );
+  let l = f(w);
+  if (!l.length) l = f('cur');
+  return l.length ? one(l) : null;
+};
+const randPotion = () => one(Object.keys(POTIONS).filter(k => avail(POTIONS[k])));
+const gainPotion = p => {
+  const i = G.potions.indexOf(null);
+  if (i < 0) return false;
+  G.potions[i] = p;
+  return true;
+};
+const pickDeck = async (title, f, n) => {
+  const l = G.deck.filter(f);
+  return l.length ? UI.pick(title, l, Math.min(n, l.length)) : [];
+};
+const removePick = async n => {
+  for (const c of await pickDeck(`Remove ${n > 1 ? n + ' cards' : 'a card'}`, c => CARDS[c.id].y !== 'Q', n))
+    G.deck.splice(G.deck.indexOf(c), 1);
+};
+const upgradePick = async n => {
+  const l = await pickDeck(`Upgrade ${n > 1 ? n + ' cards' : 'a card'}`, canUp, n);
+  for (const c of l) c.up = await UI.fork(c);
+  return l.length;
+};
+const upgradeRandom = n =>
+  shuffle(G.deck.filter(canUp))
+    .slice(0, n)
+    .forEach(c => {
+      UI.note(CARDS[c.id].n + ' upgraded. ' + (UI.change?.(c) || ''));
+      c.up = 1;
+    });
+const enchantPick = async (e, n) => {
+  (await pickDeck(`Enchant with ${ENCHANTS[e].n}: ${ENCHANTS[e].d}`, c => canEnch(c, e), n)).forEach(c => (c.ench = e));
+};
+const transformPick = async n => {
+  for (const c of await pickDeck('Transform a card', () => 1, n)) {
+    G.deck.splice(G.deck.indexOf(c), 1);
+    addCard(one(pool()));
+  }
+};
+const addPick = async r => {
+  const l = shuffle(pool(r))
+    .slice(0, 3)
+    .map(id => make(id));
+  for (const c of await UI.pick('Choose a card', l, 1)) G.deck.push(c);
+};
+const rollCards = (kind, n = 3) => {
+  const out = [];
+  while (out.length < n) {
+    const x = rnd() * 100 - (kind === 'elite' ? 8 : 0),
+      r = kind === 'boss' ? 'r' : x < 5 + G.pity ? 'r' : x < 40 ? 'u' : 'c';
+    const l = pool(r).filter(k => !out.some(o => o.id === k));
+    if (!l.length) continue;
+    if (r === 'r') G.pity = 0;
+    else G.pity += 0.7;
+    const lead = setsFor().sort((a, b) => setCount(b) - setCount(a))[0],
+      fit = setCount(lead) ? l.filter(k => SETOF[k] === lead) : [];
+    /* rewards lean a little toward the build you have started */ const c = make(
+      one(fit.length && rnd() < 0.25 ? fit : l),
+      rnd() < [0, 0.2, 0.35][G.act] ? 1 : 0,
+    );
+    out.push(c);
+  }
+  return out;
+};
 /* ---------- builds and fusing ---------- */
-const setCount=k=>new Set(G.deck.filter(c=>SETOF[c.id]===k).map(c=>c.id)).size+new Set(G.deck.filter(c=>SETOF[c.id]===k&&CARDS[c.id].r==='f').map(c=>c.id)).size;
-const setsFor=(ch=G.char)=>Object.keys(SETS).filter(k=>SETS[k].c===ch),inSet=k=>!!C?.sets?.includes(k);
-const owns=id=>G.deck.some(c=>c.id===id),recipes=()=>FUSE.filter(f=>CARDS[f[2]].c===G.char),ready=()=>recipes().filter(f=>owns(f[0])&&owns(f[1])),canFuse=()=>ready().length>0;
-const halves=()=>recipes().flatMap(([a,b])=>owns(a)&&!owns(b)?[b]:owns(b)&&!owns(a)?[a]:[]).filter(id=>CARDS[id].r!=='basic'&&avail(CARDS[id]));
-function fuse(f){const take=id=>{const l=G.deck.filter(c=>c.id===id).sort((a,b)=>(b.up?1:0)-(a.up?1:0)||(b.ench?1:0)-(a.ench?1:0))[0];G.deck.splice(G.deck.indexOf(l),1);return l},a=take(f[0]),b=take(f[1]),c=make(f[2],a.up||b.up?1:0);const e=a.ench||b.ench;if(e&&canEnch(c,e))c.ench=e;G.deck.push(c);G.fused=(G.fused||0)+1;return c}
-const fusePick=async()=>{const f=await UI.fuse(ready());if(!f)return null;return fuse(f)};
+const setCount = k =>
+  new Set(G.deck.filter(c => SETOF[c.id] === k).map(c => c.id)).size +
+  new Set(G.deck.filter(c => SETOF[c.id] === k && CARDS[c.id].r === 'f').map(c => c.id)).size;
+const setsFor = (ch = G.char) => Object.keys(SETS).filter(k => SETS[k].c === ch),
+  inSet = k => !!C?.sets?.includes(k);
+const owns = id => G.deck.some(c => c.id === id),
+  recipes = () => FUSE.filter(f => CARDS[f[2]].c === G.char),
+  ready = () => recipes().filter(f => owns(f[0]) && owns(f[1])),
+  canFuse = () => ready().length > 0;
+const halves = () =>
+  recipes()
+    .flatMap(([a, b]) => (owns(a) && !owns(b) ? [b] : owns(b) && !owns(a) ? [a] : []))
+    .filter(id => CARDS[id].r !== 'basic' && avail(CARDS[id]));
+function fuse(f) {
+  const take = id => {
+      const l = G.deck
+        .filter(c => c.id === id)
+        .sort((a, b) => (b.up ? 1 : 0) - (a.up ? 1 : 0) || (b.ench ? 1 : 0) - (a.ench ? 1 : 0))[0];
+      G.deck.splice(G.deck.indexOf(l), 1);
+      return l;
+    },
+    a = take(f[0]),
+    b = take(f[1]),
+    c = make(f[2], a.up || b.up ? 1 : 0);
+  const e = a.ench || b.ench;
+  if (e && canEnch(c, e)) c.ench = e;
+  G.deck.push(c);
+  G.fused = (G.fused || 0) + 1;
+  return c;
+}
+const fusePick = async () => {
+  const f = await UI.fuse(ready());
+  if (!f) return null;
+  return fuse(f);
+};
 
-const placeOf=(a=G.act,g=G)=>g?.place?.[a]?ALT[a]:ACTS[a],bgOf=()=>G?placeOf().bg??G.act:0;
+const placeOf = (a = G.act, g = G) => (g?.place?.[a] ? ALT[a] : ACTS[a]),
+  bgOf = () => (G ? (placeOf().bg ?? G.act) : 0);
 /* ---------- map: goes down, 9 rows then the boss ---------- */
-const ROWS=9,COLS=5;
-function genMap(){
- const g=Array.from({length:ROWS},()=>Array(COLS).fill(null)),at=(r,c)=>g[r][c]||(g[r][c]={r,c,to:[],type:null});
- let first=-1;
- for(let p=0;p<4;p++){let c;do c=ri(0,COLS-1);while(p===1&&c===first);if(!p)first=c;
-  for(let r=0;r<ROWS;r++){const n=at(r,c);if(r===ROWS-1)break;
-   const o=[-1,0,1].filter(d=>c+d>=0&&c+d<COLS&&!(d&&g[r][c+d]?.to.includes(c)));const nc=c+one(o);if(!n.to.includes(nc))n.to.push(nc);c=nc}}
- const par=(r,c)=>r?g[r-1].filter(n=>n&&n.to.includes(c)):[],clash=(n,t)=>['elite','rest','shop','hold','current'].includes(t)&&(par(n.r,n.c).some(p=>p.type===t)||n.to.some(c=>g[n.r+1]?.[c]?.type===t));
- for(let r=0;r<ROWS;r++)for(const n of g[r])if(n){if(r===0)n.type='fight';else if(r===4)n.type='chest';else if(r===ROWS-1)n.type='rest';
-  else for(let k=0;k<30;k++){const x=rnd()*100,t=x<40?'fight':x<58?'event':x<71?'elite':x<80?'shop':x<88?'hold':x<94?'current':'rest';if(t==='current'&&(r>ROWS-3||r<1)||(t==='elite'||t==='rest')&&r<3||t==='rest'&&r===ROWS-2||clash(n,t))continue;n.type=t;break}if(!n.type)n.type='fight'}
- for(const t of['elite','shop'])if(!g.flat().some(n=>n?.type===t)){const l=g.flat().filter(n=>n&&n.r>4&&n.r<ROWS-1&&!clash(n,t));if(l.length)one(l).type=t}
- // elites show who they are and what they guard, so the hard path is a real choice
- const had=[];for(const n of g.flat())if(n?.type==='elite'){n.enc=one(placeOf().elite);let id=randRelic();for(let k=0;k<6&&had.includes(id);k++)id=randRelic();if(id&&!had.includes(id)){had.push(id);n.relic=id}}
- if(placeOf().rule)for(const n of g.flat())if(n?.type==='fight'&&n.r&&rnd()<.4)n.rule=placeOf().rule;
- return g}
-const nextNodes=()=>{if(!G.pos)return G.map[0].filter(Boolean);if(G.pos.r===ROWS-1)return[{r:ROWS,c:2,type:'boss'}];if(G.free)return G.map[G.pos.r+1].filter(Boolean);return G.map[G.pos.r][G.pos.c].to.map(c=>G.map[G.pos.r+1][c])};
-function newRun(char,seed,depth=0){const d=CHARS[char];G={v:1,depth,elites:0,bosses:0,seed,rng:seed|0,uid:0,char,hp:d.hp,max:d.hp,gold:90,deck:[],relics:[],potions:[null,null,null],pity:0,floor:0,kills:0,seen:[],removeCost:60,t0:Date.now()};G.deck=d.deck.map(i=>make(i));G.relics.push(d.relic);/* Captain Fathom has to be met once before his act can be swapped out */G.place=[rnd()<.5?1:0,UI.open?.('captain')&&rnd()<.5?1:0,0];startAct(0)}
-function startAct(a){G.act=a;G.map=genMap();G.pos=null;G.path=[];G.fights=0;G.last='';const l=GIFTS.map((g,i)=>i).filter(i=>GIFTS[i].a.includes(a)&&!(GIFTS[i].relic&&has(GIFTS[i].relic)));G.gifts=shuffle(l).slice(0,3);G.screen='bless'}
-async function takeGift(i){const g=GIFTS[i];if(g.relic)gainRelic(g.relic);else await g.do();G.screen='map'}
-const bossOf=a=>a===1&&G.char==='cap'&&!G.place?.[1]?['coat']:placeOf(a).boss,deep=n=>(G.depth||0)>=n;
-function enterNode(n){
- for(const r of G.relics)RELICS[r].enter?.(n.type);
- G.free=0;G.guard=n.relic||null;G.pos={r:n.r,c:n.c};G.path.push([n.r,n.c]);G.floor++;const a=placeOf();G.kind=n.type;G.rule=n.rule||null;
- if(n.type==='fight'){const l=(G.fights++<2?a.easy:a.hard).filter(e=>e.join()!==G.last);G.enc=one(l);G.last=G.enc.join();G.screen='combat'}
- else if(n.type==='elite'){G.enc=n.enc||one(a.elite);G.screen='combat'}
- else if(n.type==='boss'){G.enc=bossOf(G.act);G.screen='combat'}
- else if(n.type==='event'){const ev=Object.keys(EVENTS).filter(e=>avail(EVENTS[e]));let l=ev.filter(e=>!G.seen.includes(e));if(!l.length){G.seen=[];l=ev}const id=one(l);G.seen.push(id);G.ev={id,res:null};G.screen='event'}
- else if(n.type==='chest'){G.chest={id:randRelic(),open:false};G.screen='chest'}
- else if(n.type==='shop'){G.shop=null;const pr={c:50,u:75,r:140},rp={c:140,u:180,r:240};const cards=G.daily?[]:rollCards('shop',5).map(c=>({c,p:pr[CARDS[c.id].r]+ri(-6,6)}));if(cards.length){const sale=one(cards);sale.p=Math.floor(sale.p/2);sale.sale=1}
-  const s={cards,relics:[],pots:[randPotion(),randPotion()].map(id=>({id,p:ri(42,56)})),removed:0,fused:0};G.shop=s;for(let i=0;i<2;i++){const id=randRelic();if(id)s.relics.push({id,p:rp[RELICS[id].r]+ri(-10,10)})}G.screen='shop'}
- else if(n.type==='hold'){G.hold={step:0,got:[],bust:0};G.screen='hold'}
- else if(n.type==='current')G.screen='current';
- else G.screen='rest'}
+const ROWS = 9,
+  COLS = 5;
+function genMap() {
+  const g = Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+    at = (r, c) => g[r][c] || (g[r][c] = { r, c, to: [], type: null });
+  let first = -1;
+  for (let p = 0; p < 4; p++) {
+    let c;
+    do c = ri(0, COLS - 1);
+    while (p === 1 && c === first);
+    if (!p) first = c;
+    for (let r = 0; r < ROWS; r++) {
+      const n = at(r, c);
+      if (r === ROWS - 1) break;
+      const o = [-1, 0, 1].filter(d => c + d >= 0 && c + d < COLS && !(d && g[r][c + d]?.to.includes(c)));
+      const nc = c + one(o);
+      if (!n.to.includes(nc)) n.to.push(nc);
+      c = nc;
+    }
+  }
+  const par = (r, c) => (r ? g[r - 1].filter(n => n && n.to.includes(c)) : []),
+    clash = (n, t) =>
+      ['elite', 'rest', 'shop', 'hold', 'current'].includes(t) &&
+      (par(n.r, n.c).some(p => p.type === t) || n.to.some(c => g[n.r + 1]?.[c]?.type === t));
+  for (let r = 0; r < ROWS; r++)
+    for (const n of g[r])
+      if (n) {
+        if (r === 0) n.type = 'fight';
+        else if (r === 4) n.type = 'chest';
+        else if (r === ROWS - 1) n.type = 'rest';
+        else
+          for (let k = 0; k < 30; k++) {
+            const x = rnd() * 100,
+              t =
+                x < 40
+                  ? 'fight'
+                  : x < 58
+                    ? 'event'
+                    : x < 71
+                      ? 'elite'
+                      : x < 80
+                        ? 'shop'
+                        : x < 88
+                          ? 'hold'
+                          : x < 94
+                            ? 'current'
+                            : 'rest';
+            if (
+              (t === 'current' && (r > ROWS - 3 || r < 1)) ||
+              ((t === 'elite' || t === 'rest') && r < 3) ||
+              (t === 'rest' && r === ROWS - 2) ||
+              clash(n, t)
+            )
+              continue;
+            n.type = t;
+            break;
+          }
+        if (!n.type) n.type = 'fight';
+      }
+  for (const t of ['elite', 'shop'])
+    if (!g.flat().some(n => n?.type === t)) {
+      const l = g.flat().filter(n => n && n.r > 4 && n.r < ROWS - 1 && !clash(n, t));
+      if (l.length) one(l).type = t;
+    }
+  // elites show who they are and what they guard, so the hard path is a real choice
+  const had = [];
+  for (const n of g.flat())
+    if (n?.type === 'elite') {
+      n.enc = one(placeOf().elite);
+      let id = randRelic();
+      for (let k = 0; k < 6 && had.includes(id); k++) id = randRelic();
+      if (id && !had.includes(id)) {
+        had.push(id);
+        n.relic = id;
+      }
+    }
+  if (placeOf().rule) for (const n of g.flat()) if (n?.type === 'fight' && n.r && rnd() < 0.4) n.rule = placeOf().rule;
+  return g;
+}
+const nextNodes = () => {
+  if (!G.pos) return G.map[0].filter(Boolean);
+  if (G.pos.r === ROWS - 1) return [{ r: ROWS, c: 2, type: 'boss' }];
+  if (G.free) return G.map[G.pos.r + 1].filter(Boolean);
+  return G.map[G.pos.r][G.pos.c].to.map(c => G.map[G.pos.r + 1][c]);
+};
+function newRun(char, seed, depth = 0) {
+  const d = CHARS[char];
+  G = {
+    v: 1,
+    depth,
+    elites: 0,
+    bosses: 0,
+    seed,
+    rng: seed | 0,
+    uid: 0,
+    char,
+    hp: d.hp,
+    max: d.hp,
+    gold: 90,
+    deck: [],
+    relics: [],
+    potions: [null, null, null],
+    pity: 0,
+    floor: 0,
+    kills: 0,
+    seen: [],
+    removeCost: 60,
+    t0: Date.now(),
+  };
+  G.deck = d.deck.map(i => make(i));
+  G.relics.push(d.relic);
+  /* Captain Fathom has to be met once before his act can be swapped out */ G.place = [
+    rnd() < 0.5 ? 1 : 0,
+    UI.open?.('captain') && rnd() < 0.5 ? 1 : 0,
+    0,
+  ];
+  startAct(0);
+}
+function startAct(a) {
+  G.act = a;
+  G.map = genMap();
+  G.pos = null;
+  G.path = [];
+  G.fights = 0;
+  G.last = '';
+  const l = GIFTS.map((g, i) => i).filter(i => GIFTS[i].a.includes(a) && !(GIFTS[i].relic && has(GIFTS[i].relic)));
+  G.gifts = shuffle(l).slice(0, 3);
+  G.screen = 'bless';
+}
+async function takeGift(i) {
+  const g = GIFTS[i];
+  if (g.relic) gainRelic(g.relic);
+  else await g.do();
+  G.screen = 'map';
+}
+const bossOf = a => (a === 1 && G.char === 'cap' && !G.place?.[1] ? ['coat'] : placeOf(a).boss),
+  deep = n => (G.depth || 0) >= n;
+function enterNode(n) {
+  for (const r of G.relics) RELICS[r].enter?.(n.type);
+  G.free = 0;
+  G.guard = n.relic || null;
+  G.pos = { r: n.r, c: n.c };
+  G.path.push([n.r, n.c]);
+  G.floor++;
+  const a = placeOf();
+  G.kind = n.type;
+  G.rule = n.rule || null;
+  if (n.type === 'fight') {
+    const l = (G.fights++ < 2 ? a.easy : a.hard).filter(e => e.join() !== G.last);
+    G.enc = one(l);
+    G.last = G.enc.join();
+    G.screen = 'combat';
+  } else if (n.type === 'elite') {
+    G.enc = n.enc || one(a.elite);
+    G.screen = 'combat';
+  } else if (n.type === 'boss') {
+    G.enc = bossOf(G.act);
+    G.screen = 'combat';
+  } else if (n.type === 'event') {
+    const ev = Object.keys(EVENTS).filter(e => avail(EVENTS[e]));
+    let l = ev.filter(e => !G.seen.includes(e));
+    if (!l.length) {
+      G.seen = [];
+      l = ev;
+    }
+    const id = one(l);
+    G.seen.push(id);
+    G.ev = { id, res: null };
+    G.screen = 'event';
+  } else if (n.type === 'chest') {
+    G.chest = { id: randRelic(), open: false };
+    G.screen = 'chest';
+  } else if (n.type === 'shop') {
+    G.shop = null;
+    const pr = { c: 50, u: 75, r: 140 },
+      rp = { c: 140, u: 180, r: 240 };
+    const cards = G.daily ? [] : rollCards('shop', 5).map(c => ({ c, p: pr[CARDS[c.id].r] + ri(-6, 6) }));
+    if (cards.length) {
+      const sale = one(cards);
+      sale.p = Math.floor(sale.p / 2);
+      sale.sale = 1;
+    }
+    const s = {
+      cards,
+      relics: [],
+      pots: [randPotion(), randPotion()].map(id => ({ id, p: ri(42, 56) })),
+      removed: 0,
+      fused: 0,
+    };
+    G.shop = s;
+    for (let i = 0; i < 2; i++) {
+      const id = randRelic();
+      if (id) s.relics.push({ id, p: rp[RELICS[id].r] + ri(-10, 10) });
+    }
+    G.screen = 'shop';
+  } else if (n.type === 'hold') {
+    G.hold = { step: 0, got: [], bust: 0 };
+    G.screen = 'hold';
+  } else if (n.type === 'current') G.screen = 'current';
+  else G.screen = 'rest';
+}
 // Cargo hold: every swim further in is better loot and worse odds. Lose your nerve too late and you drop the lot.
-const HOLD=[{safe:92,n:'40 pearls',take:()=>{G.gold+=40}},{safe:78,n:'a vial',take:()=>{if(!gainPotion(randPotion()))G.gold+=35}},{safe:64,n:'a relic',take:()=>gainRelic(randRelic())},{safe:50,n:'a rare card, upgraded',take:()=>addCard(one(pool('r')),1)}];
-function holdPush(){const h=G.hold,s=HOLD[h.step];if(rnd()*100<s.safe){h.got.push(h.step);h.step++}else{h.bust=1;h.got=[];loseOut(9)}}
-function holdLeave(){for(const i of G.hold.got)HOLD[i].take();G.hold=null;G.screen='map'}
-
+const HOLD = [
+  {
+    safe: 92,
+    n: '40 pearls',
+    take: () => {
+      G.gold += 40;
+    },
+  },
+  {
+    safe: 78,
+    n: 'a vial',
+    take: () => {
+      if (!gainPotion(randPotion())) G.gold += 35;
+    },
+  },
+  { safe: 64, n: 'a relic', take: () => gainRelic(randRelic()) },
+  { safe: 50, n: 'a rare card, upgraded', take: () => addCard(one(pool('r')), 1) },
+];
+function holdPush() {
+  const h = G.hold,
+    s = HOLD[h.step];
+  if (rnd() * 100 < s.safe) {
+    h.got.push(h.step);
+    h.step++;
+  } else {
+    h.bust = 1;
+    h.got = [];
+    loseOut(9);
+  }
+}
+function holdLeave() {
+  for (const i of G.hold.got) HOLD[i].take();
+  G.hold = null;
+  G.screen = 'map';
+}
 /* ---------- combat ---------- */
 // The Duchess: every relic is a grudge, and pearls make her skip her worst attack. The price doubles each time.
-const payPrice=()=>40*2**(C.pays||0),wantsPay=()=>alive().find(e=>foeMove(e).worst&&!e.paid)||null;
-function payFoe(){const e=C&&C.phase==='you'&&!C.over&&wantsPay(),n=e&&payPrice();if(!e||G.gold<n)return false;G.gold-=n;C.pays=(C.pays||0)+1;e.paid=1;UI.fx('paid',e,n);return true}
-const BURST=10,burst=p=>p>=BURST?p*2:p; // a big enough Vent counts double
-const alive=()=>C.en.filter(e=>e.hp>0),ps=k=>C.p.st[k]||0;
-const limit=()=>15+ps('rated');
-const DUE=5,RATE=7; // turns to pay in, and what 1 energy pays off
-const fire=(h,a)=>{for(const r of G.relics)RELICS[r][h]?.(a);for(const k of Object.keys(C.p.st))if(C.p.st[k]>0)STATUS[k][h]?.(C.p.st[k],a);for(const k of C.sets||[])SETS[k][h]?.(a)};
-function calcHit(src,t,b,card){let d=b;
- if(src==='p'&&t?.st.rooted&&alive().some(e=>e.id==='stalk'))d*=.5;if(src==='p'&&card&&ps('thick')&&CARDS[card.id].y==='A'&&C.atk===(C.cur?1:0))d*=.5;
- if(src==='p'){d+=ps('str');if(card?.ench==='barbed')d+=4;if(card&&!C.whet&&has('whet'))d+=8;if(ps('weak'))d*=.75;if(card?.ench==='blood')d*=1.5;if(t?.st.vuln)d*=1.5}
- if(src==='p'&&card){if(inSet('allin')&&C.owe>=20)d+=4;if(inSet('side')&&X.ebb())d+=3;if(has('pteeth'))d+=Math.floor(G.gold/100);if(!C.whet&&has('lastr'))d*=2}
- else if(src==='crew'){if(t?.st.vuln)d*=1.5}
- else if(src!=='p'){d+=(src.st.str||0)+(src.st.bone||0);if(ps('thick')&&src===alive().find(e=>foeMove(e).d))d*=.5;if(src.st.weak)d*=.75;if(ps('vuln'))d*=1.5}
- if(has('t_loud'))d*=1.5;
- return Math.max(0,Math.floor(d))}
-const calcBlock=(n,card)=>{n+=ps('dex')+(card&&inSet('side')&&X.flow()?3:0)+(card?.ench==='tarred'?4:0);if(ps('frail'))n*=.75;return Math.max(0,Math.floor(n))};
-const foeMove=e=>{const d=FOES[e.id];if(e.paid)return d.pay;return(e.ph?d.m2:d.m)[e.i]};
-const loose=e=>{ // what a beaten foe lets go of
- if(e.loot?.length){UI.note(`You get back ${e.loot.map(c=>CARDS[c.id].n).join(' and ')}`);for(const c of e.loot)(C.hand.length<10?C.hand:C.disc).push(c);e.loot=null;e.st.loot=0}
- if(FOES[e.id].vine){let n=0;for(const c of[...C.draw,...C.disc,...C.hand])if(c.aff==='tang'){c.aff=null;n++}if(n)UI.note('Your cards come free')}
- if(FOES[e.id].heart)for(const o of alive()){o.hp=0;UI.fx('die',o)}
- if(e.id==='snuff')for(const c of[...C.draw,...C.disc,...C.hand])if(c.aff==='dark')c.aff=null};
-function hurtFoe(e,n,pierce){if(e.hp<=0)return;
- if(!pierce&&(e.st.closed&&UI.src==='card'||e.st.shell&&n<10)){UI.fx('blocked',e,1);return}
- if(e.st.shell&&!pierce){e.st.shell=0;UI.note('The shell cracks open')}
- const b=pierce?0:Math.min(e.block,n);e.block-=b;n-=b;if(b&&!e.block&&e.st.bone){e.st.bone=Math.max(0,e.st.bone-2);UI.note('Two bones break off')}e.hp=Math.max(0,e.hp-n);if(UI.src==='card'&&n+b>=100)UI.feat('hit');UI.fx(n?'hit':'blocked',e,n||b);if(e.hp<=0){G.kills++;UI.fx('die',e);loose(e);fire('kill',e)}}
-function hurtMe(n,pierce){if(C.over)return;const b=pierce?0:Math.min(C.p.block,n);C.p.block-=b;n-=b;if(n&&!C.bub&&has('bubble')){C.bub=1;UI.note('The bubble pops');UI.fx('blocked','p',n);return}UI.fx(n?'hit':'blocked','p',n||b);if(!n)return;G.hp-=n;C.bled=1;
- if(G.hp<=0&&has('bellr')&&!G.bellUsed){G.bellUsed=1;G.hp=Math.floor(G.max*.4);UI.note('Dead Man\'s Bell rings')}
- if(G.hp<=0){G.hp=0;C.over='lose';return}fire('hurt')}
-const FALL=12;
-const jobVal=g=>JOBS[g.j].v+(g.j==='cook'?0:ps('rank')+(inSet('crew')&&C.crew.length>=3?2:0));
-const X={
- hit(t,d,n=1){for(let i=0;i<n;i++){if(!t||t.hp<=0||C.over)break;UI.src='card';hurtFoe(t,calcHit('p',t,d,C.cur));UI.src='';if(t.st.thorns)hurtMe(t.st.thorns)}},
- hitAll(d){for(const e of alive())X.hit(e,d)},
- hitRand(d,n){for(let i=0;i<n&&alive().length;i++)X.hit(one(alive()),d)},
- raw(t,n){hurtFoe(t,n)},rawAll(n){for(const e of alive())hurtFoe(e,n)},
- block(n){X.rawBlock(calcBlock(n,C.cur))},rawBlock(n){C.p.block+=n;UI.fx('block','p',n)},
- st(t,k,n){if(!t||t.hp<=0||!n)return;if(k==='brine'&&inSet('brine'))n++;t.st[k]=(t.st[k]||0)+n;if(k==='brine'&&t.st[k]>=40)UI.feat('pickle');UI.fx('st',t,[k,n])},
- all(k,n){for(const e of alive())X.st(e,k,n)},
- me(k,n){C.p.st[k]=(C.p.st[k]||0)+n;UI.fx('st','p',[k,n])},
- press(n){if(!n)return;C.press+=n;UI.fx('press','p',n);fire('pressed',n)},
- vent(){const p=C.press;if(p){C.press=p>=BURST&&inSet('burst')?3:0;C.vented=1;C.vents=(C.vents||0)+1;UI.fx(p>=BURST?'burst':'vent','p',p);fire('vent',p)}if(p>=BURST&&ps('triple')){C.p.st.triple=0;return p*3}return burst(p)},
- // the debt: borrow, pay it off, or make it somebody else's
- borrow(n){if(!n||C.over)return;if(!C.owe)C.due=DUE;C.owe+=n;UI.fx('owe','p',n);fire('borrow',n)},
- settle(n){n=Math.min(n,C.owe);if(!n)return 0;C.owe-=n;if(!C.owe)C.due=0;return n},
- repay(n){n=X.settle(n);if(!n)return 0;UI.fx('repay','p',n);if(!C.owe)fire('cleared');return n},
- pin(t,n){if(!t||t.hp<=0)return 0;n=X.settle(n);if(!n){UI.note('You owe nothing to pin');return 0}UI.fx('pin',t,n);hurtFoe(t,inSet('blame')?Math.floor(n*1.5):n,true);if(!C.owe)fire('cleared');return n},
- stall(n){if(C.owe){C.due+=n;UI.note(`Due in ${C.due} turns`)}},
- turnTide(){C.tide=C.tide==='ebb'?'flow':'ebb';UI.fx('tide');fire('tide')},
- slack(){C.slack=1},ebb:()=>C.slack||ps('storm')||C.tide==='ebb',flow:()=>C.slack||ps('storm')||C.tide==='flow',
- energy(n){C.energy+=n},lose(n){hurtMe(n,true)},maxhp(n){gainMax(n);UI.note(`+${n} max HP`)},
- draw(n){for(let i=0;i<n;i++){if(C.hand.length>=10)return;if(!C.draw.length){if(!C.disc.length)return;C.draw=shuffle(C.disc);C.disc=[]}const c=C.draw.pop();C.hand.push(c);if(CARDS[c.id].cost==null&&has('kitten'))n++}},
- // the crew
- aboard(j){const g={uid:'g'+(++C.gid),j};if(C.crew.length>=3){UI.note(`No room for a fourth. The ${JOBS[j].n} does his job once and leaves.`);return X.work(g)}C.crew.push(g);UI.fx('aboard',g);if(ps('shanty'))X.work(g)},
- drop(g){C.crew=C.crew.filter(x=>x.uid!==g.uid);C.lost++;C.back=g.j;if(C.lost>=6)UI.feat('crew');UI.fx('over',g);fire('over',g)},
- async over(){if(!C.crew.length||C.over)return null;const g=await UI.ghost(C.crew);if(!g)return null;X.drop(g);return g},
- work(g){if(!alive().length)return;if(g.j==='gun'){const t=alive().reduce((a,b)=>b.hp<a.hp?b:a);UI.src='crew';UI.fx('order',g);hurtFoe(t,calcHit('crew',t,jobVal(g)));UI.src=''}
-  else{UI.fx('order',g);if(g.j==='bos')X.rawBlock(jobVal(g));else C.fed++}},
- async crewAct(){for(let i=0;i<(ps('twice')?2:1);i++)for(const g of[...C.crew]){if(C.over||!alive().length||!C.crew.includes(g))continue;
-  X.work(g);await UI.beat(.18)}},
- async exhaustPick(){if(!C.hand.length)return;const[c]=await UI.pick('Exhaust a card',C.hand,1);if(c){C.hand.splice(C.hand.indexOf(c),1);exhaust(c)}},
- async recover(){if(!C.disc.length)return;const[c]=await UI.pick('Return a card to your hand',C.disc,1);if(c){C.disc.splice(C.disc.indexOf(c),1);C.hand.push(c)}},
- async freePick(){const l=C.hand.filter(c=>cost(c)>0);if(!l.length)return;const[c]=await UI.pick('This card costs 0 this turn',l,1);if(c)c.free=1}};
-const canRepay=()=>!!C&&!C.over&&C.phase==='you'&&C.owe>0&&C.energy>0;
-function payDebt(){if(!canRepay())return false;C.energy--;X.repay(RATE);check();return true}
-async function collect(){const n=C.owe;C.due=0;UI.fx('collect','p',n);if(ps('house')){for(const e of alive())hurtFoe(e,n,true);if(check())return}C.owe=0;X.lose(n);if(!C.over)fire('cleared')}
-const exhaust=c=>{C.exh.push(c);fire('exhaust',c)};
-const canPlay=c=>C&&!C.over&&C.phase==='you'&&cost(c)!=null&&cost(c)<=C.energy;
-function startCombat(){
- const n=G.enc.length;
- const foe=(d,hp,R)=>{let q=(has('t_big')?1.35:1)*(G.daily?1:[1,1.12,1.18][G.act]),st=Math.floor(R/3);/* deeper acts are tougher, to match decks with a build bonus */if(G.daily){q*=DAYQ[G.act][0];st+=DAYQ[G.act][1]}if(d.elite&&deep(2)){q*=1.2;st++}if(d.boss&&deep(5)){q*=1.1;st++}return[Math.floor(hp*q),st]};
- C={sets:setsFor().filter(k=>setCount(k)>=3),crew:[],gid:0,lost:0,fed:0,owe:0,due:0,turn:0,energy:0,press:0,tide:'flow',slack:0,atk:0,p:{block:0,st:{}},en:G.enc.map((id,k)=>{const d=FOES[id],R=d.greed?G.relics.length:0,[hp,st]=foe(d,ri(...d.hp)+R*3,R);return{uid:k,id,hp,max:hp,block:0,st:{...d.st,...(R?{grudge:R}:{}),...(st?{str:st+(d.st?.str||0)}:{})},i:d.boss||d.elite&&n===1||id==='cannon'?0:n>1?(k+ri(0,1))%d.m.length:ri(0,1)%d.m.length,ph:0}}),draw:shuffle(G.deck.map(c=>({...c}))),hand:[],disc:[],exh:[],phase:'you',over:null};
- for(const e of C.en)if(e.st.bone)e.block=e.st.bone*4;if(G.rule&&G.kind==='fight')C.p.st[G.rule]=G.rule==='bones'?3:1;
- if(deep(1))C.p.st.air=10;if(deep(4))shuffle(C.draw.filter(c=>CARDS[c.id].cost!=null)).slice(0,2).forEach(c=>c.aff='barn');if(G.gold>=400)UI.feat('hoard');
- for(const c of C.draw.filter(c=>p2(c,'eager')).slice(0,5)){C.draw.splice(C.draw.indexOf(c),1);C.draw.push(c)}
- fire('start');startTurn()}
-function startTurn(){
- C.turn++;if(C.turn>1&&!ps('iron')&&!ps('harbor'))C.p.block=0;C.p.st.harbor=0;C.phase='you';C.slack=0;C.atk=0;C.n=0;C.vented=0;C.p.st.cover=0;if(C.turn>1&&C.p.st.air){C.p.st.air--;if(!C.p.st.air){C.p.st.noair=1;UI.note('Your air has run out')}}
- C.energy=3+G.relics.reduce((s,r)=>s+(RELICS[r].e||0),0)+(C.bonusE||0);C.bonusE=0;
- if(G.char==='salt')X.turnTide();
- fire('turn');if(C.over)return;const fed=C.fed;C.fed=0;X.draw(5+fed+(has('t_hand')?3:0)+(has('bath')&&G.deck.length<=15?1:0)+ps('songs')+(has('hollow')?1:0)+(C.turn===1&&has('whistle')?2:0));check()}
-const check=()=>{if(!C.over&&!alive().length)C.over='win';return C.over};
-async function playCard(c,t){
- if(!canPlay(c))return false;const d=CARDS[c.id];if(d.t&&(!t||t.hp<=0))t=alive()[0];
- C.energy-=cost(c);C.n=(C.n||0)+1;C.hand.splice(C.hand.indexOf(c),1);c.free=0;C.phase='busy';UI.fx('play',c,t);
- if(c.aff==='stung')X.lose(2);if(c.ench==='blood')X.lose(2);c.aff=null;
- if(!C.over){C.cur=c;if(d.y==='A')C.atk++;if(c.ench==='swift'&&!c.sw){c.sw=1;X.draw(1)}await d.do(X,vals(c),t);if(p2(c,'quick')&&!C.over)X.draw(1);C.cur=null;if(d.y==='A')C.whet=1;fire('played',c);for(const e of alive())if(FOES[e.id].wary)e.st.closed=d.y==='A'?1:0}
- if(d.y!=='P'){if(kw(c,'exhaust'))exhaust(c);else C.disc.push(c)}
- C.phase='you';check();return true}
-async function usePotion(i,t){const p=POTIONS[G.potions[i]];if(!p||!(C&&!C.over&&C.phase==='you'||(!C||C.over)&&p.any))return false;G.potions[i]=null;if(p.t&&!t)t=alive()[0];p.do(X,t);if(C){for(const r of G.relics)RELICS[r].vial?.();check()}return true}
-async function endTurn(){
- if(C.phase!=='you'||C.over)return;C.phase='foe';fire('end');
- const over=C.press-limit();if(over>0){UI.note('The suit cracks');X.lose(over)}
- if(C.owe&&!--C.due){await collect();if(C.over)return}
- for(const c of C.hand)if(c.id==='leech'||c.id==='gold')X.lose(2);
- if(check())return;
- if(C.crew.length){await X.crewAct();if(check())return}
- if(ps('bones')&&!--C.p.st.bones){C.p.st.bones=3;UI.note('Bones fall');X.rawAll(FALL);if(check())return;hurtMe(FALL);if(C.over)return}
- const keep=[];for(const c of C.hand){c.free=0;if(kw(c,'ethereal'))exhaust(c);else if(kw(c,'retain'))keep.push(c);else C.disc.push(c)}C.hand=keep;
- for(const k of['weak','frail'])if(C.p.st[k])C.p.st[k]--;
- for(const e of C.en)if(e.hp<=0&&FOES[e.id].twin&&alive().some(x=>FOES[x.id].twin&&!x.fresh)){e.hp=Math.ceil(e.max/2);e.block=0;e.st={...FOES[e.id].st};e.fresh=1;UI.fx('relight',e)}
- const hadV=ps('vuln');UI.fx('foes');UI.fx('sync');await UI.beat(1);
- for(const e of [...C.en]){if(e.hp<=0)continue;e.block=0;
-  if(e.st.brine){UI.src='brine';hurtFoe(e,e.st.brine,true);UI.src='';if(!ps('choir'))e.st.brine--;UI.fx('sync');await UI.beat(.8);if(check())return;if(e.hp<=0)continue}
-  if(e.fresh){e.fresh=0;continue}
-  await foeAct(e);UI.fx('sync');await UI.beat(1);if(C.over)return}
- if(check())return;
- if(hadV)C.p.st.vuln--;
- for(const e of alive()){e.paid=0;for(const k of['weak','vuln','frail'])if(e.st[k])e.st[k]--;const d=FOES[e.id];if(d.m2&&!e.ph&&e.hp<=e.max/2){e.ph=1;e.i=0;UI.note(d.n+' changes')}else e.i=(e.i+1)%(e.ph?d.m2:d.m).length}
- startTurn()}
-async function foeAct(e){const m=foeMove(e);UI.fx('act',e,m);
- if(m.d)for(let i=0;i<(m.x||1);i++){if(ps('cover')&&C.crew.length){C.p.st.cover--;UI.note('A ghost takes it for you');X.drop(C.crew[0]);if(check())return;if(e.hp<=0)return;continue}hurtMe(calcHit(e,null,m.d));if(C.over)return;if(m.x)await UI.beat(.35)}
- if(m.b){e.block+=m.b;UI.fx('block',e,m.b)}
- if(e.st.bone&&!m.self?.bone){e.block+=e.st.bone*4;UI.fx('block',e,e.st.bone*4)}
- if(m.grow){let n=m.grow;for(const o of C.en)if(n&&o.id==='stalk'&&o.hp<=0){n--;o.hp=o.max;o.block=0;o.st={};o.fresh=1;UI.fx('relight',o)}}
- if(m.h){e.hp=Math.min(e.max,e.hp+m.h);UI.fx('heal',e,m.h)}
- for(const k in m.st||{})X.me(k,m.st[k]);
- for(const k in m.self||{})X.st(e,k,m.self[k]);if(m.self?.bone){e.block+=e.st.bone*4;UI.fx('block',e,e.st.bone*4)}
- for(const k in m.all||{})X.all(k,m.all[k]);
- if(m.add)for(let i=0;i<m.add[1];i++)C.disc.push(make(m.add[0]));
- if(m.steal){const rk={basic:0,c:1,u:2,r:3},l=shuffle([...C.draw,...C.disc].filter(c=>rk[CARDS[c.id].r]!=null)).sort((a,b)=>rk[CARDS[b.id].r]-rk[CARDS[a.id].r]).slice(0,m.steal);for(const c of l){for(const p of[C.draw,C.disc])if(p.includes(c))p.splice(p.indexOf(c),1);(e.loot=e.loot||[]).push(c);e.st.loot=e.loot.length;UI.fx('steal',e,CARDS[c.id].n)}}
- if(m.aff){const l=shuffle([...C.draw,...C.disc].filter(c=>!c.aff&&CARDS[c.id].cost!=null&&CARDS[c.id].y!=='X')).slice(0,m.aff[1]);l.forEach(c=>{c.aff=m.aff[0];if(c.aff==='mis')c.cst=ri(0,3)});UI.fx('aff','p',m.aff)}}
-function finishCombat(){ // call after C.over==='win'
- fire('win');const k=G.kind,rw={gold:Math.floor((k==='boss'?ri(85,100):k==='elite'?ri(32,42):ri(14,22))*(has('purse')?1.25:1)),cards:G.daily?null:rollCards(k,has('spy')?4:3),notes:[]};if(G.daily&&k!=='boss'&&G.deck.some(canUp))rw.mend=1;
- if(k==='elite'){G.elites=(G.elites||0)+1;if(!C.bled)UI.feat('clean')}if(k==='boss'){G.bosses=(G.bosses||0)+1;if(!G.daily){if(G.act===0)UI.award('crab');if(G.act===1)UI.award({diver:'diver_iron',salt:'salt_storm',cap:'cap_navy',debt:'debt_velvet'}[G.char]);if(G.enc[0]==='thirst'&&!C.pays)UI.award('crown')}}if(C.pays>=3)UI.feat('paid');if(G.enc[0]==='thirst'&&G.relics.length<=8)UI.feat('light')
- if(rnd()<.4)rw.potion=randPotion();if(k==='elite')rw.relic=G.guard&&!has(G.guard)?G.guard:randRelic();
- for(const c of[...G.deck]){const q=CARDS[c.id].quest;if(!q||q.on==='elite'&&k!=='elite')continue;c.q=(c.q||0)+1;if(c.q<q.n)continue;G.deck.splice(G.deck.indexOf(c),1);
-  if(c.id==='q_bottle'){const r=randRelic();gainRelic(r);G.gold+=60;rw.notes.push(`The Sealed Bottle opens: ${r?RELICS[r].n+' and ':''}60 pearls.`)}
-  else{const id=one(pool('r'));addCard(id);gainMax(10);rw.notes.push(`The Widow's Locket opens: ${CARDS[id].n} and 10 max HP.`)}}
- if(G.enc[0]==='forest')rw.notes.push('The stalks lean apart, all at once, and there is the bottom. It was a door. It was always a door.');if(G.enc[0]==='collect')rw.notes.push('He sits down among the pieces and starts sorting them again, smallest first. He does not look up as you go by.');
- if(k==='boss'&&['captain','coat'].includes(G.enc[0])){rw.notes.push(G.char==='cap'?'The coat folds itself, lies down on the deck, and lets you go. You do not put it back on.':'Captain Fathom lowers his sword. "Ninety years I have guarded her door," he says. "If you get back up, ask for me."');if(UI.unlock?.('captain'))rw.notes.push('You can now play as the Drowned Captain.')}
- C=null;G.reward=rw;G.screen='reward'}
-function leaveReward(){G.reward=null;if(G.kind==='boss'){if(G.daily){G.screen='won';return}if(G.act===ACTS.length-1){if(G.deck.length<=15)UI.feat('small');G.screen='won';return}G.hp=deep(3)?Math.min(G.max,G.hp+Math.floor(G.max*.6)):G.max;startAct(G.act+1)}else G.screen='map'}
-const restHeal=()=>Math.floor(G.max*(deep(3)?.25:.35))+(has('eel')?12:0);
+const payPrice = () => 40 * 2 ** (C.pays || 0),
+  wantsPay = () => alive().find(e => foeMove(e).worst && !e.paid) || null;
+function payFoe() {
+  const e = C && C.phase === 'you' && !C.over && wantsPay(),
+    n = e && payPrice();
+  if (!e || G.gold < n) return false;
+  G.gold -= n;
+  C.pays = (C.pays || 0) + 1;
+  e.paid = 1;
+  UI.fx('paid', e, n);
+  return true;
+}
+const BURST = 10,
+  burst = p => (p >= BURST ? p * 2 : p); // a big enough Vent counts double
+const alive = () => C.en.filter(e => e.hp > 0),
+  ps = k => C.p.st[k] || 0;
+const limit = () => 15 + ps('rated');
+const DUE = 5,
+  RATE = 7; // turns to pay in, and what 1 energy pays off
+const fire = (h, a) => {
+  for (const r of G.relics) RELICS[r][h]?.(a);
+  for (const k of Object.keys(C.p.st)) if (C.p.st[k] > 0) STATUS[k][h]?.(C.p.st[k], a);
+  for (const k of C.sets || []) SETS[k][h]?.(a);
+};
+function calcHit(src, t, b, card) {
+  let d = b;
+  if (src === 'p' && t?.st.rooted && alive().some(e => e.id === 'stalk')) d *= 0.5;
+  if (src === 'p' && card && ps('thick') && CARDS[card.id].y === 'A' && C.atk === (C.cur ? 1 : 0)) d *= 0.5;
+  if (src === 'p') {
+    d += ps('str');
+    if (card?.ench === 'barbed') d += 4;
+    if (card && !C.whet && has('whet')) d += 8;
+    if (ps('weak')) d *= 0.75;
+    if (card?.ench === 'blood') d *= 1.5;
+    if (t?.st.vuln) d *= 1.5;
+  }
+  if (src === 'p' && card) {
+    if (inSet('allin') && C.owe >= 20) d += 4;
+    if (inSet('side') && X.ebb()) d += 3;
+    if (has('pteeth')) d += Math.floor(G.gold / 100);
+    if (!C.whet && has('lastr')) d *= 2;
+  } else if (src === 'crew') {
+    if (t?.st.vuln) d *= 1.5;
+  } else if (src !== 'p') {
+    d += (src.st.str || 0) + (src.st.bone || 0);
+    if (ps('thick') && src === alive().find(e => foeMove(e).d)) d *= 0.5;
+    if (src.st.weak) d *= 0.75;
+    if (ps('vuln')) d *= 1.5;
+  }
+  if (has('t_loud')) d *= 1.5;
+  return Math.max(0, Math.floor(d));
+}
+const calcBlock = (n, card) => {
+  n += ps('dex') + (card && inSet('side') && X.flow() ? 3 : 0) + (card?.ench === 'tarred' ? 4 : 0);
+  if (ps('frail')) n *= 0.75;
+  return Math.max(0, Math.floor(n));
+};
+const foeMove = e => {
+  const d = FOES[e.id];
+  if (e.paid) return d.pay;
+  return (e.ph ? d.m2 : d.m)[e.i];
+};
+const loose = e => {
+  // what a beaten foe lets go of
+  if (e.loot?.length) {
+    UI.note(`You get back ${e.loot.map(c => CARDS[c.id].n).join(' and ')}`);
+    for (const c of e.loot) (C.hand.length < 10 ? C.hand : C.disc).push(c);
+    e.loot = null;
+    e.st.loot = 0;
+  }
+  if (FOES[e.id].vine) {
+    let n = 0;
+    for (const c of [...C.draw, ...C.disc, ...C.hand])
+      if (c.aff === 'tang') {
+        c.aff = null;
+        n++;
+      }
+    if (n) UI.note('Your cards come free');
+  }
+  if (FOES[e.id].heart)
+    for (const o of alive()) {
+      o.hp = 0;
+      UI.fx('die', o);
+    }
+  if (e.id === 'snuff') for (const c of [...C.draw, ...C.disc, ...C.hand]) if (c.aff === 'dark') c.aff = null;
+};
+function hurtFoe(e, n, pierce) {
+  if (e.hp <= 0) return;
+  if (!pierce && ((e.st.closed && UI.src === 'card') || (e.st.shell && n < 10))) {
+    UI.fx('blocked', e, 1);
+    return;
+  }
+  if (e.st.shell && !pierce) {
+    e.st.shell = 0;
+    UI.note('The shell cracks open');
+  }
+  const b = pierce ? 0 : Math.min(e.block, n);
+  e.block -= b;
+  n -= b;
+  if (b && !e.block && e.st.bone) {
+    e.st.bone = Math.max(0, e.st.bone - 2);
+    UI.note('Two bones break off');
+  }
+  e.hp = Math.max(0, e.hp - n);
+  if (UI.src === 'card' && n + b >= 100) UI.feat('hit');
+  UI.fx(n ? 'hit' : 'blocked', e, n || b);
+  if (e.hp <= 0) {
+    G.kills++;
+    UI.fx('die', e);
+    loose(e);
+    fire('kill', e);
+  }
+}
+function hurtMe(n, pierce) {
+  if (C.over) return;
+  const b = pierce ? 0 : Math.min(C.p.block, n);
+  C.p.block -= b;
+  n -= b;
+  if (n && !C.bub && has('bubble')) {
+    C.bub = 1;
+    UI.note('The bubble pops');
+    UI.fx('blocked', 'p', n);
+    return;
+  }
+  UI.fx(n ? 'hit' : 'blocked', 'p', n || b);
+  if (!n) return;
+  G.hp -= n;
+  C.bled = 1;
+  if (G.hp <= 0 && has('bellr') && !G.bellUsed) {
+    G.bellUsed = 1;
+    G.hp = Math.floor(G.max * 0.4);
+    UI.note("Dead Man's Bell rings");
+  }
+  if (G.hp <= 0) {
+    G.hp = 0;
+    C.over = 'lose';
+    return;
+  }
+  fire('hurt');
+}
+const FALL = 12;
+const jobVal = g => JOBS[g.j].v + (g.j === 'cook' ? 0 : ps('rank') + (inSet('crew') && C.crew.length >= 3 ? 2 : 0));
+const X = {
+  hit(t, d, n = 1) {
+    for (let i = 0; i < n; i++) {
+      if (!t || t.hp <= 0 || C.over) break;
+      UI.src = 'card';
+      hurtFoe(t, calcHit('p', t, d, C.cur));
+      UI.src = '';
+      if (t.st.thorns) hurtMe(t.st.thorns);
+    }
+  },
+  hitAll(d) {
+    for (const e of alive()) X.hit(e, d);
+  },
+  hitRand(d, n) {
+    for (let i = 0; i < n && alive().length; i++) X.hit(one(alive()), d);
+  },
+  raw(t, n) {
+    hurtFoe(t, n);
+  },
+  rawAll(n) {
+    for (const e of alive()) hurtFoe(e, n);
+  },
+  block(n) {
+    X.rawBlock(calcBlock(n, C.cur));
+  },
+  rawBlock(n) {
+    C.p.block += n;
+    UI.fx('block', 'p', n);
+  },
+  st(t, k, n) {
+    if (!t || t.hp <= 0 || !n) return;
+    if (k === 'brine' && inSet('brine')) n++;
+    t.st[k] = (t.st[k] || 0) + n;
+    if (k === 'brine' && t.st[k] >= 40) UI.feat('pickle');
+    UI.fx('st', t, [k, n]);
+  },
+  all(k, n) {
+    for (const e of alive()) X.st(e, k, n);
+  },
+  me(k, n) {
+    C.p.st[k] = (C.p.st[k] || 0) + n;
+    UI.fx('st', 'p', [k, n]);
+  },
+  press(n) {
+    if (!n) return;
+    C.press += n;
+    UI.fx('press', 'p', n);
+    fire('pressed', n);
+  },
+  vent() {
+    const p = C.press;
+    if (p) {
+      C.press = p >= BURST && inSet('burst') ? 3 : 0;
+      C.vented = 1;
+      C.vents = (C.vents || 0) + 1;
+      UI.fx(p >= BURST ? 'burst' : 'vent', 'p', p);
+      fire('vent', p);
+    }
+    if (p >= BURST && ps('triple')) {
+      C.p.st.triple = 0;
+      return p * 3;
+    }
+    return burst(p);
+  },
+  // the debt: borrow, pay it off, or make it somebody else's
+  borrow(n) {
+    if (!n || C.over) return;
+    if (!C.owe) C.due = DUE;
+    C.owe += n;
+    UI.fx('owe', 'p', n);
+    fire('borrow', n);
+  },
+  settle(n) {
+    n = Math.min(n, C.owe);
+    if (!n) return 0;
+    C.owe -= n;
+    if (!C.owe) C.due = 0;
+    return n;
+  },
+  repay(n) {
+    n = X.settle(n);
+    if (!n) return 0;
+    UI.fx('repay', 'p', n);
+    if (!C.owe) fire('cleared');
+    return n;
+  },
+  pin(t, n) {
+    if (!t || t.hp <= 0) return 0;
+    n = X.settle(n);
+    if (!n) {
+      UI.note('You owe nothing to pin');
+      return 0;
+    }
+    UI.fx('pin', t, n);
+    hurtFoe(t, inSet('blame') ? Math.floor(n * 1.5) : n, true);
+    if (!C.owe) fire('cleared');
+    return n;
+  },
+  stall(n) {
+    if (C.owe) {
+      C.due += n;
+      UI.note(`Due in ${C.due} turns`);
+    }
+  },
+  turnTide() {
+    C.tide = C.tide === 'ebb' ? 'flow' : 'ebb';
+    UI.fx('tide');
+    fire('tide');
+  },
+  slack() {
+    C.slack = 1;
+  },
+  ebb: () => C.slack || ps('storm') || C.tide === 'ebb',
+  flow: () => C.slack || ps('storm') || C.tide === 'flow',
+  energy(n) {
+    C.energy += n;
+  },
+  lose(n) {
+    hurtMe(n, true);
+  },
+  maxhp(n) {
+    gainMax(n);
+    UI.note(`+${n} max HP`);
+  },
+  draw(n) {
+    for (let i = 0; i < n; i++) {
+      if (C.hand.length >= 10) return;
+      if (!C.draw.length) {
+        if (!C.disc.length) return;
+        C.draw = shuffle(C.disc);
+        C.disc = [];
+      }
+      const c = C.draw.pop();
+      C.hand.push(c);
+      if (CARDS[c.id].cost == null && has('kitten')) n++;
+    }
+  },
+  // the crew
+  aboard(j) {
+    const g = { uid: 'g' + ++C.gid, j };
+    if (C.crew.length >= 3) {
+      UI.note(`No room for a fourth. The ${JOBS[j].n} does his job once and leaves.`);
+      return X.work(g);
+    }
+    C.crew.push(g);
+    UI.fx('aboard', g);
+    if (ps('shanty')) X.work(g);
+  },
+  drop(g) {
+    C.crew = C.crew.filter(x => x.uid !== g.uid);
+    C.lost++;
+    C.back = g.j;
+    if (C.lost >= 6) UI.feat('crew');
+    UI.fx('over', g);
+    fire('over', g);
+  },
+  async over() {
+    if (!C.crew.length || C.over) return null;
+    const g = await UI.ghost(C.crew);
+    if (!g) return null;
+    X.drop(g);
+    return g;
+  },
+  work(g) {
+    if (!alive().length) return;
+    if (g.j === 'gun') {
+      const t = alive().reduce((a, b) => (b.hp < a.hp ? b : a));
+      UI.src = 'crew';
+      UI.fx('order', g);
+      hurtFoe(t, calcHit('crew', t, jobVal(g)));
+      UI.src = '';
+    } else {
+      UI.fx('order', g);
+      if (g.j === 'bos') X.rawBlock(jobVal(g));
+      else C.fed++;
+    }
+  },
+  async crewAct() {
+    for (let i = 0; i < (ps('twice') ? 2 : 1); i++)
+      for (const g of [...C.crew]) {
+        if (C.over || !alive().length || !C.crew.includes(g)) continue;
+        X.work(g);
+        await UI.beat(0.18);
+      }
+  },
+  async exhaustPick() {
+    if (!C.hand.length) return;
+    const [c] = await UI.pick('Exhaust a card', C.hand, 1);
+    if (c) {
+      C.hand.splice(C.hand.indexOf(c), 1);
+      exhaust(c);
+    }
+  },
+  async recover() {
+    if (!C.disc.length) return;
+    const [c] = await UI.pick('Return a card to your hand', C.disc, 1);
+    if (c) {
+      C.disc.splice(C.disc.indexOf(c), 1);
+      C.hand.push(c);
+    }
+  },
+  async freePick() {
+    const l = C.hand.filter(c => cost(c) > 0);
+    if (!l.length) return;
+    const [c] = await UI.pick('This card costs 0 this turn', l, 1);
+    if (c) c.free = 1;
+  },
+};
+const canRepay = () => !!C && !C.over && C.phase === 'you' && C.owe > 0 && C.energy > 0;
+function payDebt() {
+  if (!canRepay()) return false;
+  C.energy--;
+  X.repay(RATE);
+  check();
+  return true;
+}
+async function collect() {
+  const n = C.owe;
+  C.due = 0;
+  UI.fx('collect', 'p', n);
+  if (ps('house')) {
+    for (const e of alive()) hurtFoe(e, n, true);
+    if (check()) return;
+  }
+  C.owe = 0;
+  X.lose(n);
+  if (!C.over) fire('cleared');
+}
+const exhaust = c => {
+  C.exh.push(c);
+  fire('exhaust', c);
+};
+const canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cost(c) <= C.energy;
+function startCombat() {
+  const n = G.enc.length;
+  const foe = (d, hp, R) => {
+    let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : [1, 1.12, 1.18][G.act]),
+      st = Math.floor(R / 3);
+    /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
+      q *= DAYQ[G.act][0];
+      st += DAYQ[G.act][1];
+    }
+    if (d.elite && deep(2)) {
+      q *= 1.2;
+      st++;
+    }
+    if (d.boss && deep(5)) {
+      q *= 1.1;
+      st++;
+    }
+    return [Math.floor(hp * q), st];
+  };
+  C = {
+    sets: setsFor().filter(k => setCount(k) >= 3),
+    crew: [],
+    gid: 0,
+    lost: 0,
+    fed: 0,
+    owe: 0,
+    due: 0,
+    turn: 0,
+    energy: 0,
+    press: 0,
+    tide: 'flow',
+    slack: 0,
+    atk: 0,
+    p: { block: 0, st: {} },
+    en: G.enc.map((id, k) => {
+      const d = FOES[id],
+        R = d.greed ? G.relics.length : 0,
+        [hp, st] = foe(d, ri(...d.hp) + R * 3, R);
+      return {
+        uid: k,
+        id,
+        hp,
+        max: hp,
+        block: 0,
+        st: { ...d.st, ...(R ? { grudge: R } : {}), ...(st ? { str: st + (d.st?.str || 0) } : {}) },
+        i:
+          d.boss || (d.elite && n === 1) || id === 'cannon'
+            ? 0
+            : n > 1
+              ? (k + ri(0, 1)) % d.m.length
+              : ri(0, 1) % d.m.length,
+        ph: 0,
+      };
+    }),
+    draw: shuffle(G.deck.map(c => ({ ...c }))),
+    hand: [],
+    disc: [],
+    exh: [],
+    phase: 'you',
+    over: null,
+  };
+  for (const e of C.en) if (e.st.bone) e.block = e.st.bone * 4;
+  if (G.rule && G.kind === 'fight') C.p.st[G.rule] = G.rule === 'bones' ? 3 : 1;
+  if (deep(1)) C.p.st.air = 10;
+  if (deep(4))
+    shuffle(C.draw.filter(c => CARDS[c.id].cost != null))
+      .slice(0, 2)
+      .forEach(c => (c.aff = 'barn'));
+  if (G.gold >= 400) UI.feat('hoard');
+  for (const c of C.draw.filter(c => p2(c, 'eager')).slice(0, 5)) {
+    C.draw.splice(C.draw.indexOf(c), 1);
+    C.draw.push(c);
+  }
+  fire('start');
+  startTurn();
+}
+function startTurn() {
+  C.turn++;
+  if (C.turn > 1 && !ps('iron') && !ps('harbor')) C.p.block = 0;
+  C.p.st.harbor = 0;
+  C.phase = 'you';
+  C.slack = 0;
+  C.atk = 0;
+  C.n = 0;
+  C.vented = 0;
+  C.p.st.cover = 0;
+  if (C.turn > 1 && C.p.st.air) {
+    C.p.st.air--;
+    if (!C.p.st.air) {
+      C.p.st.noair = 1;
+      UI.note('Your air has run out');
+    }
+  }
+  C.energy = 3 + G.relics.reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
+  C.bonusE = 0;
+  if (G.char === 'salt') X.turnTide();
+  fire('turn');
+  if (C.over) return;
+  const fed = C.fed;
+  C.fed = 0;
+  X.draw(
+    5 +
+      fed +
+      (has('t_hand') ? 3 : 0) +
+      (has('bath') && G.deck.length <= 15 ? 1 : 0) +
+      ps('songs') +
+      (has('hollow') ? 1 : 0) +
+      (C.turn === 1 && has('whistle') ? 2 : 0),
+  );
+  check();
+}
+const check = () => {
+  if (!C.over && !alive().length) C.over = 'win';
+  return C.over;
+};
+async function playCard(c, t) {
+  if (!canPlay(c)) return false;
+  const d = CARDS[c.id];
+  if (d.t && (!t || t.hp <= 0)) t = alive()[0];
+  C.energy -= cost(c);
+  C.n = (C.n || 0) + 1;
+  C.hand.splice(C.hand.indexOf(c), 1);
+  c.free = 0;
+  C.phase = 'busy';
+  UI.fx('play', c, t);
+  if (c.aff === 'stung') X.lose(2);
+  if (c.ench === 'blood') X.lose(2);
+  c.aff = null;
+  if (!C.over) {
+    C.cur = c;
+    if (d.y === 'A') C.atk++;
+    if (c.ench === 'swift' && !c.sw) {
+      c.sw = 1;
+      X.draw(1);
+    }
+    await d.do(X, vals(c), t);
+    if (p2(c, 'quick') && !C.over) X.draw(1);
+    C.cur = null;
+    if (d.y === 'A') C.whet = 1;
+    fire('played', c);
+    for (const e of alive()) if (FOES[e.id].wary) e.st.closed = d.y === 'A' ? 1 : 0;
+  }
+  if (d.y !== 'P') {
+    if (kw(c, 'exhaust')) exhaust(c);
+    else C.disc.push(c);
+  }
+  C.phase = 'you';
+  check();
+  return true;
+}
+async function usePotion(i, t) {
+  const p = POTIONS[G.potions[i]];
+  if (!p || !((C && !C.over && C.phase === 'you') || ((!C || C.over) && p.any))) return false;
+  G.potions[i] = null;
+  if (p.t && !t) t = alive()[0];
+  p.do(X, t);
+  if (C) {
+    for (const r of G.relics) RELICS[r].vial?.();
+    check();
+  }
+  return true;
+}
+async function endTurn() {
+  if (C.phase !== 'you' || C.over) return;
+  C.phase = 'foe';
+  fire('end');
+  const over = C.press - limit();
+  if (over > 0) {
+    UI.note('The suit cracks');
+    X.lose(over);
+  }
+  if (C.owe && !--C.due) {
+    await collect();
+    if (C.over) return;
+  }
+  for (const c of C.hand) if (c.id === 'leech' || c.id === 'gold') X.lose(2);
+  if (check()) return;
+  if (C.crew.length) {
+    await X.crewAct();
+    if (check()) return;
+  }
+  if (ps('bones') && !--C.p.st.bones) {
+    C.p.st.bones = 3;
+    UI.note('Bones fall');
+    X.rawAll(FALL);
+    if (check()) return;
+    hurtMe(FALL);
+    if (C.over) return;
+  }
+  const keep = [];
+  for (const c of C.hand) {
+    c.free = 0;
+    if (kw(c, 'ethereal')) exhaust(c);
+    else if (kw(c, 'retain')) keep.push(c);
+    else C.disc.push(c);
+  }
+  C.hand = keep;
+  for (const k of ['weak', 'frail']) if (C.p.st[k]) C.p.st[k]--;
+  for (const e of C.en)
+    if (e.hp <= 0 && FOES[e.id].twin && alive().some(x => FOES[x.id].twin && !x.fresh)) {
+      e.hp = Math.ceil(e.max / 2);
+      e.block = 0;
+      e.st = { ...FOES[e.id].st };
+      e.fresh = 1;
+      UI.fx('relight', e);
+    }
+  const hadV = ps('vuln');
+  UI.fx('foes');
+  UI.fx('sync');
+  await UI.beat(1);
+  for (const e of [...C.en]) {
+    if (e.hp <= 0) continue;
+    e.block = 0;
+    if (e.st.brine) {
+      UI.src = 'brine';
+      hurtFoe(e, e.st.brine, true);
+      UI.src = '';
+      if (!ps('choir')) e.st.brine--;
+      UI.fx('sync');
+      await UI.beat(0.8);
+      if (check()) return;
+      if (e.hp <= 0) continue;
+    }
+    if (e.fresh) {
+      e.fresh = 0;
+      continue;
+    }
+    await foeAct(e);
+    UI.fx('sync');
+    await UI.beat(1);
+    if (C.over) return;
+  }
+  if (check()) return;
+  if (hadV) C.p.st.vuln--;
+  for (const e of alive()) {
+    e.paid = 0;
+    for (const k of ['weak', 'vuln', 'frail']) if (e.st[k]) e.st[k]--;
+    const d = FOES[e.id];
+    if (d.m2 && !e.ph && e.hp <= e.max / 2) {
+      e.ph = 1;
+      e.i = 0;
+      UI.note(d.n + ' changes');
+    } else e.i = (e.i + 1) % (e.ph ? d.m2 : d.m).length;
+  }
+  startTurn();
+}
+async function foeAct(e) {
+  const m = foeMove(e);
+  UI.fx('act', e, m);
+  if (m.d)
+    for (let i = 0; i < (m.x || 1); i++) {
+      if (ps('cover') && C.crew.length) {
+        C.p.st.cover--;
+        UI.note('A ghost takes it for you');
+        X.drop(C.crew[0]);
+        if (check()) return;
+        if (e.hp <= 0) return;
+        continue;
+      }
+      hurtMe(calcHit(e, null, m.d));
+      if (C.over) return;
+      if (m.x) await UI.beat(0.35);
+    }
+  if (m.b) {
+    e.block += m.b;
+    UI.fx('block', e, m.b);
+  }
+  if (e.st.bone && !m.self?.bone) {
+    e.block += e.st.bone * 4;
+    UI.fx('block', e, e.st.bone * 4);
+  }
+  if (m.grow) {
+    let n = m.grow;
+    for (const o of C.en)
+      if (n && o.id === 'stalk' && o.hp <= 0) {
+        n--;
+        o.hp = o.max;
+        o.block = 0;
+        o.st = {};
+        o.fresh = 1;
+        UI.fx('relight', o);
+      }
+  }
+  if (m.h) {
+    e.hp = Math.min(e.max, e.hp + m.h);
+    UI.fx('heal', e, m.h);
+  }
+  for (const k in m.st || {}) X.me(k, m.st[k]);
+  for (const k in m.self || {}) X.st(e, k, m.self[k]);
+  if (m.self?.bone) {
+    e.block += e.st.bone * 4;
+    UI.fx('block', e, e.st.bone * 4);
+  }
+  for (const k in m.all || {}) X.all(k, m.all[k]);
+  if (m.add) for (let i = 0; i < m.add[1]; i++) C.disc.push(make(m.add[0]));
+  if (m.steal) {
+    const rk = { basic: 0, c: 1, u: 2, r: 3 },
+      l = shuffle([...C.draw, ...C.disc].filter(c => rk[CARDS[c.id].r] != null))
+        .sort((a, b) => rk[CARDS[b.id].r] - rk[CARDS[a.id].r])
+        .slice(0, m.steal);
+    for (const c of l) {
+      for (const p of [C.draw, C.disc]) if (p.includes(c)) p.splice(p.indexOf(c), 1);
+      (e.loot = e.loot || []).push(c);
+      e.st.loot = e.loot.length;
+      UI.fx('steal', e, CARDS[c.id].n);
+    }
+  }
+  if (m.aff) {
+    const l = shuffle(
+      [...C.draw, ...C.disc].filter(c => !c.aff && CARDS[c.id].cost != null && CARDS[c.id].y !== 'X'),
+    ).slice(0, m.aff[1]);
+    l.forEach(c => {
+      c.aff = m.aff[0];
+      if (c.aff === 'mis') c.cst = ri(0, 3);
+    });
+    UI.fx('aff', 'p', m.aff);
+  }
+}
+function finishCombat() {
+  // call after C.over==='win'
+  fire('win');
+  const k = G.kind,
+    rw = {
+      gold: Math.floor(
+        (k === 'boss' ? ri(85, 100) : k === 'elite' ? ri(32, 42) : ri(14, 22)) * (has('purse') ? 1.25 : 1),
+      ),
+      cards: G.daily ? null : rollCards(k, has('spy') ? 4 : 3),
+      notes: [],
+    };
+  if (G.daily && k !== 'boss' && G.deck.some(canUp)) rw.mend = 1;
+  if (k === 'elite') {
+    G.elites = (G.elites || 0) + 1;
+    if (!C.bled) UI.feat('clean');
+  }
+  if (k === 'boss') {
+    G.bosses = (G.bosses || 0) + 1;
+    if (!G.daily) {
+      if (G.act === 0) UI.award('crab');
+      if (G.act === 1) UI.award(outfitKey(G.char, 1));
+      if (G.enc[0] === 'thirst' && !C.pays) UI.award('crown');
+    }
+  }
+  if (C.pays >= 3) UI.feat('paid');
+  if (G.enc[0] === 'thirst' && G.relics.length <= 8) UI.feat('light');
+  if (rnd() < 0.4) rw.potion = randPotion();
+  if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
+  for (const c of [...G.deck]) {
+    const q = CARDS[c.id].quest;
+    if (!q || (q.on === 'elite' && k !== 'elite')) continue;
+    c.q = (c.q || 0) + 1;
+    if (c.q < q.n) continue;
+    G.deck.splice(G.deck.indexOf(c), 1);
+    if (c.id === 'q_bottle') {
+      const r = randRelic();
+      gainRelic(r);
+      G.gold += 60;
+      rw.notes.push(`The Sealed Bottle opens: ${r ? RELICS[r].n + ' and ' : ''}60 pearls.`);
+    } else {
+      const id = one(pool('r'));
+      addCard(id);
+      gainMax(10);
+      rw.notes.push(`The Widow's Locket opens: ${CARDS[id].n} and 10 max HP.`);
+    }
+  }
+  if (G.enc[0] === 'forest')
+    rw.notes.push('The stalks lean apart, all at once, and there is the bottom. It was a door. It was always a door.');
+  if (G.enc[0] === 'collect')
+    rw.notes.push(
+      'He sits down among the pieces and starts sorting them again, smallest first. He does not look up as you go by.',
+    );
+  if (k === 'boss' && ['captain', 'coat'].includes(G.enc[0])) {
+    rw.notes.push(
+      G.char === 'cap'
+        ? 'The coat folds itself, lies down on the deck, and lets you go. You do not put it back on.'
+        : 'Captain Fathom lowers his sword. "Ninety years I have guarded her door," he says. "If you get back up, ask for me."',
+    );
+    if (UI.unlock?.('captain')) rw.notes.push('You can now play as the Drowned Captain.');
+  }
+  C = null;
+  G.reward = rw;
+  G.screen = 'reward';
+}
+function leaveReward() {
+  G.reward = null;
+  if (G.kind === 'boss') {
+    if (G.daily) {
+      G.screen = 'won';
+      return;
+    }
+    if (G.act === ACTS.length - 1) {
+      if (G.deck.length <= 15) UI.feat('small');
+      G.screen = 'won';
+      return;
+    }
+    G.hp = deep(3) ? Math.min(G.max, G.hp + Math.floor(G.max * 0.6)) : G.max;
+    startAct(G.act + 1);
+  } else G.screen = 'map';
+}
+const restHeal = () => Math.floor(G.max * (deep(3) ? 0.25 : 0.35)) + (has('eel') ? 12 : 0);
 
-const salvage=()=>Math.round((G.floor*8+(G.elites||0)*25+(G.bosses||0)*80+(G.screen==='won'?200:0))*(1+(G.depth||0)*.1));
-function incoming(){let raw=0,cov=C.crew.length?ps('cover'):0,b=C.p.block+C.crew.filter(g=>g.j==='bos').reduce((a,g)=>a+jobVal(g),0)*(ps('twice')?2:1);
- if(!C.p.block&&has('coat'))b+=6;if(inSet('deep')&&C.press>=10)b+=7;if(has('net'))b+=2*C.hand.length;
- for(const e of alive()){if((e.st.brine||0)>=e.hp)continue;const m=foeMove(e);if(m.d)for(let i=0;i<(m.x||1);i++){if(cov){cov--;continue}raw+=calcHit(e,null,m.d)}}
- const fall=ps('bones')===1?FALL:0;raw+=fall;const self=Math.max(0,C.press-limit())+(C.owe&&C.due===1?C.owe:0)+2*C.hand.filter(c=>c.id==='leech'||c.id==='gold').length;return{raw,fall,stop:Math.min(raw,b),self,net:Math.max(0,raw-b)+self}}
-
+const salvage = () =>
+  Math.round(
+    (G.floor * 8 + (G.elites || 0) * 25 + (G.bosses || 0) * 80 + (G.screen === 'won' ? 200 : 0)) *
+      (1 + (G.depth || 0) * 0.1),
+  );
+function incoming() {
+  let raw = 0,
+    cov = C.crew.length ? ps('cover') : 0,
+    b = C.p.block + C.crew.filter(g => g.j === 'bos').reduce((a, g) => a + jobVal(g), 0) * (ps('twice') ? 2 : 1);
+  if (!C.p.block && has('coat')) b += 6;
+  if (inSet('deep') && C.press >= 10) b += 7;
+  if (has('net')) b += 2 * C.hand.length;
+  for (const e of alive()) {
+    if ((e.st.brine || 0) >= e.hp) continue;
+    const m = foeMove(e);
+    if (m.d)
+      for (let i = 0; i < (m.x || 1); i++) {
+        if (cov) {
+          cov--;
+          continue;
+        }
+        raw += calcHit(e, null, m.d);
+      }
+  }
+  const fall = ps('bones') === 1 ? FALL : 0;
+  raw += fall;
+  const self =
+    Math.max(0, C.press - limit()) +
+    (C.owe && C.due === 1 ? C.owe : 0) +
+    2 * C.hand.filter(c => c.id === 'leech' || c.id === 'gold').length;
+  return { raw, fall, stop: Math.min(raw, b), self, net: Math.max(0, raw - b) + self };
+}
 // Daily foes are tougher, because your deck already works: HP multiplier and extra Strength
-const DAYQ=[[1.6,2],[1.4,2],[1.2,1]];
+const DAYQ = [
+  [1.6, 2],
+  [1.4, 2],
+  [1.2, 1],
+];
 // Same day, same dive: everything about it comes from the day number
-function dailyPlan(day){let h=day*2654435761>>>0;const r=n=>{h=Math.imul(h^h>>>15,2246822519)>>>0;h=(h^h>>>13)>>>0;return h%n};r(2);const k=DAILY[day*5%DAILY.length];return{day,...k,act:r(3),twist:TWISTS[r(TWISTS.length)],seed:r(2**31)}}
-function newDaily(day){const p=dailyPlan(day);newRun(p.c,p.seed);G.daily={day,n:p.n,twist:p.twist};G.deck=p.d.split(' ').flatMap(x=>{const[id,n]=x.split('*');return Array.from({length:+n||1},()=>make(id))});
- shuffle(G.deck.filter(canUp)).slice(0,[0,3,8][p.act]).forEach(c=>c.up=1);G.act=p.act;G.relics.push(p.twist);for(let i=0;i<[0,1,5][p.act];i++){const id=randRelic();if(id){G.relics.push(id);RELICS[id].get?.()}}
- G.place=null;G.gold=[90,160,220][p.act];G.map=genMap();G.pos=null;G.path=[];G.screen='map'}
-const diveScore=()=>G.floor*10+(G.elites||0)*40+(G.bosses||0)*150+G.kills*5+Math.floor(G.gold/10)+(G.screen==='won'?G.hp*2:0);
+function dailyPlan(day) {
+  let h = (day * 2654435761) >>> 0;
+  const r = n => {
+    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+    h = (h ^ (h >>> 13)) >>> 0;
+    return h % n;
+  };
+  r(2);
+  const k = DAILY[(day * 5) % DAILY.length];
+  return { day, ...k, act: r(3), twist: TWISTS[r(TWISTS.length)], seed: r(2 ** 31) };
+}
+function newDaily(day) {
+  const p = dailyPlan(day);
+  newRun(p.c, p.seed);
+  G.daily = { day, n: p.n, twist: p.twist };
+  G.deck = p.d.split(' ').flatMap(x => {
+    const [id, n] = x.split('*');
+    return Array.from({ length: +n || 1 }, () => make(id));
+  });
+  shuffle(G.deck.filter(canUp))
+    .slice(0, [0, 3, 8][p.act])
+    .forEach(c => (c.up = 1));
+  G.act = p.act;
+  G.relics.push(p.twist);
+  for (let i = 0; i < [0, 1, 5][p.act]; i++) {
+    const id = randRelic();
+    if (id) {
+      G.relics.push(id);
+      RELICS[id].get?.();
+    }
+  }
+  G.place = null;
+  G.gold = [90, 160, 220][p.act];
+  G.map = genMap();
+  G.pos = null;
+  G.path = [];
+  G.screen = 'map';
+}
+const diveScore = () =>
+  G.floor * 10 +
+  (G.elites || 0) * 40 +
+  (G.bosses || 0) * 150 +
+  G.kills * 5 +
+  Math.floor(G.gold / 10) +
+  (G.screen === 'won' ? G.hp * 2 : 0);
