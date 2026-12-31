@@ -90,11 +90,12 @@ function payFoe(){const e=C&&C.phase==='you'&&!C.over&&wantsPay(),n=e&&payPrice(
 const BURST=10,burst=p=>p>=BURST?p*2:p; // a big enough Vent counts double
 const alive=()=>C.en.filter(e=>e.hp>0),ps=k=>C.p.st[k]||0;
 const limit=()=>15+ps('rated');
+const DUE=5,RATE=7; // turns to pay in, and what 1 energy pays off
 const fire=(h,a)=>{for(const r of G.relics)RELICS[r][h]?.(a);for(const k of Object.keys(C.p.st))if(C.p.st[k]>0)STATUS[k][h]?.(C.p.st[k],a);for(const k of C.sets||[])SETS[k][h]?.(a)};
 function calcHit(src,t,b,card){let d=b;
  if(src==='p'&&t?.st.rooted&&alive().some(e=>e.id==='stalk'))d*=.5;if(src==='p'&&card&&ps('thick')&&CARDS[card.id].y==='A'&&C.atk===(C.cur?1:0))d*=.5;
  if(src==='p'){d+=ps('str');if(card?.ench==='barbed')d+=4;if(card&&!C.whet&&has('whet'))d+=8;if(ps('weak'))d*=.75;if(card?.ench==='blood')d*=1.5;if(t?.st.vuln)d*=1.5}
- if(src==='p'&&card){if(inSet('side')&&X.ebb())d+=3;if(has('pteeth'))d+=Math.floor(G.gold/100);if(!C.whet&&has('lastr'))d*=2}
+ if(src==='p'&&card){if(inSet('allin')&&C.owe>=20)d+=4;if(inSet('side')&&X.ebb())d+=3;if(has('pteeth'))d+=Math.floor(G.gold/100);if(!C.whet&&has('lastr'))d*=2}
  else if(src==='crew'){if(t?.st.vuln)d*=1.5}
  else if(src!=='p'){d+=(src.st.str||0)+(src.st.bone||0);if(ps('thick')&&src===alive().find(e=>foeMove(e).d))d*=.5;if(src.st.weak)d*=.75;if(ps('vuln'))d*=1.5}
  if(has('t_loud'))d*=1.5;
@@ -126,6 +127,12 @@ const X={
  me(k,n){C.p.st[k]=(C.p.st[k]||0)+n;UI.fx('st','p',[k,n])},
  press(n){if(!n)return;C.press+=n;UI.fx('press','p',n);fire('pressed',n)},
  vent(){const p=C.press;if(p){C.press=p>=BURST&&inSet('burst')?3:0;C.vented=1;C.vents=(C.vents||0)+1;UI.fx(p>=BURST?'burst':'vent','p',p);fire('vent',p)}if(p>=BURST&&ps('triple')){C.p.st.triple=0;return p*3}return burst(p)},
+ // the debt: borrow, pay it off, or make it somebody else's
+ borrow(n){if(!n||C.over)return;if(!C.owe)C.due=DUE;C.owe+=n;UI.fx('owe','p',n);fire('borrow',n)},
+ settle(n){n=Math.min(n,C.owe);if(!n)return 0;C.owe-=n;if(!C.owe)C.due=0;return n},
+ repay(n){n=X.settle(n);if(!n)return 0;UI.fx('repay','p',n);if(!C.owe)fire('cleared');return n},
+ pin(t,n){if(!t||t.hp<=0)return 0;n=X.settle(n);if(!n){UI.note('You owe nothing to pin');return 0}UI.fx('pin',t,n);hurtFoe(t,inSet('blame')?Math.floor(n*1.5):n,true);if(!C.owe)fire('cleared');return n},
+ stall(n){if(C.owe){C.due+=n;UI.note(`Due in ${C.due} turns`)}},
  turnTide(){C.tide=C.tide==='ebb'?'flow':'ebb';UI.fx('tide');fire('tide')},
  slack(){C.slack=1},ebb:()=>C.slack||ps('storm')||C.tide==='ebb',flow:()=>C.slack||ps('storm')||C.tide==='flow',
  energy(n){C.energy+=n},lose(n){hurtMe(n,true)},maxhp(n){gainMax(n);UI.note(`+${n} max HP`)},
@@ -141,12 +148,15 @@ const X={
  async exhaustPick(){if(!C.hand.length)return;const[c]=await UI.pick('Exhaust a card',C.hand,1);if(c){C.hand.splice(C.hand.indexOf(c),1);exhaust(c)}},
  async recover(){if(!C.disc.length)return;const[c]=await UI.pick('Return a card to your hand',C.disc,1);if(c){C.disc.splice(C.disc.indexOf(c),1);C.hand.push(c)}},
  async freePick(){const l=C.hand.filter(c=>cost(c)>0);if(!l.length)return;const[c]=await UI.pick('This card costs 0 this turn',l,1);if(c)c.free=1}};
+const canRepay=()=>!!C&&!C.over&&C.phase==='you'&&C.owe>0&&C.energy>0;
+function payDebt(){if(!canRepay())return false;C.energy--;X.repay(RATE);check();return true}
+async function collect(){const n=C.owe;C.due=0;UI.fx('collect','p',n);if(ps('house')){for(const e of alive())hurtFoe(e,n,true);if(check())return}C.owe=0;X.lose(n);if(!C.over)fire('cleared')}
 const exhaust=c=>{C.exh.push(c);fire('exhaust',c)};
 const canPlay=c=>C&&!C.over&&C.phase==='you'&&cost(c)!=null&&cost(c)<=C.energy;
 function startCombat(){
  const n=G.enc.length;
  const foe=(d,hp,R)=>{let q=(has('t_big')?1.35:1)*(G.daily?1:[1,1.12,1.18][G.act]),st=Math.floor(R/3);/* deeper acts are tougher, to match decks with a build bonus */if(G.daily){q*=DAYQ[G.act][0];st+=DAYQ[G.act][1]}if(d.elite&&deep(2)){q*=1.2;st++}if(d.boss&&deep(5)){q*=1.1;st++}return[Math.floor(hp*q),st]};
- C={sets:setsFor().filter(k=>setCount(k)>=3),crew:[],gid:0,lost:0,fed:0,turn:0,energy:0,press:0,tide:'flow',slack:0,atk:0,p:{block:0,st:{}},en:G.enc.map((id,k)=>{const d=FOES[id],R=d.greed?G.relics.length:0,[hp,st]=foe(d,ri(...d.hp)+R*3,R);return{uid:k,id,hp,max:hp,block:0,st:{...d.st,...(R?{grudge:R}:{}),...(st?{str:st+(d.st?.str||0)}:{})},i:d.boss||d.elite&&n===1||id==='cannon'?0:n>1?(k+ri(0,1))%d.m.length:ri(0,1)%d.m.length,ph:0}}),draw:shuffle(G.deck.map(c=>({...c}))),hand:[],disc:[],exh:[],phase:'you',over:null};
+ C={sets:setsFor().filter(k=>setCount(k)>=3),crew:[],gid:0,lost:0,fed:0,owe:0,due:0,turn:0,energy:0,press:0,tide:'flow',slack:0,atk:0,p:{block:0,st:{}},en:G.enc.map((id,k)=>{const d=FOES[id],R=d.greed?G.relics.length:0,[hp,st]=foe(d,ri(...d.hp)+R*3,R);return{uid:k,id,hp,max:hp,block:0,st:{...d.st,...(R?{grudge:R}:{}),...(st?{str:st+(d.st?.str||0)}:{})},i:d.boss||d.elite&&n===1||id==='cannon'?0:n>1?(k+ri(0,1))%d.m.length:ri(0,1)%d.m.length,ph:0}}),draw:shuffle(G.deck.map(c=>({...c}))),hand:[],disc:[],exh:[],phase:'you',over:null};
  for(const e of C.en)if(e.st.bone)e.block=e.st.bone*4;if(G.rule&&G.kind==='fight')C.p.st[G.rule]=G.rule==='bones'?3:1;
  if(deep(1))C.p.st.air=10;if(deep(4))shuffle(C.draw.filter(c=>CARDS[c.id].cost!=null)).slice(0,2).forEach(c=>c.aff='barn');if(G.gold>=400)UI.feat('hoard');
  for(const c of C.draw.filter(c=>p2(c,'eager')).slice(0,5)){C.draw.splice(C.draw.indexOf(c),1);C.draw.push(c)}
@@ -168,6 +178,7 @@ async function usePotion(i,t){const p=POTIONS[G.potions[i]];if(!p||!(C&&!C.over&
 async function endTurn(){
  if(C.phase!=='you'||C.over)return;C.phase='foe';fire('end');
  const over=C.press-limit();if(over>0){UI.note('The suit cracks');X.lose(over)}
+ if(C.owe&&!--C.due){await collect();if(C.over)return}
  for(const c of C.hand)if(c.id==='leech'||c.id==='gold')X.lose(2);
  if(check())return;
  if(C.crew.length){await X.crewAct();if(check())return}
@@ -198,7 +209,7 @@ async function foeAct(e){const m=foeMove(e);UI.fx('act',e,m);
  if(m.aff){const l=shuffle([...C.draw,...C.disc].filter(c=>!c.aff&&CARDS[c.id].cost!=null&&CARDS[c.id].y!=='X')).slice(0,m.aff[1]);l.forEach(c=>{c.aff=m.aff[0];if(c.aff==='mis')c.cst=ri(0,3)});UI.fx('aff','p',m.aff)}}
 function finishCombat(){ // call after C.over==='win'
  fire('win');const k=G.kind,rw={gold:Math.floor((k==='boss'?ri(85,100):k==='elite'?ri(32,42):ri(14,22))*(has('purse')?1.25:1)),cards:G.daily?null:rollCards(k,has('spy')?4:3),notes:[]};if(G.daily&&k!=='boss'&&G.deck.some(canUp))rw.mend=1;
- if(k==='elite'){G.elites=(G.elites||0)+1;if(!C.bled)UI.feat('clean')}if(k==='boss'){G.bosses=(G.bosses||0)+1;if(!G.daily){if(G.act===0)UI.award('crab');if(G.act===1)UI.award({diver:'diver_iron',salt:'salt_storm',cap:'cap_navy'}[G.char]);if(G.enc[0]==='thirst'&&!C.pays)UI.award('crown')}}if(C.pays>=3)UI.feat('paid');if(G.enc[0]==='thirst'&&G.relics.length<=8)UI.feat('light')
+ if(k==='elite'){G.elites=(G.elites||0)+1;if(!C.bled)UI.feat('clean')}if(k==='boss'){G.bosses=(G.bosses||0)+1;if(!G.daily){if(G.act===0)UI.award('crab');if(G.act===1)UI.award({diver:'diver_iron',salt:'salt_storm',cap:'cap_navy',debt:'debt_velvet'}[G.char]);if(G.enc[0]==='thirst'&&!C.pays)UI.award('crown')}}if(C.pays>=3)UI.feat('paid');if(G.enc[0]==='thirst'&&G.relics.length<=8)UI.feat('light')
  if(rnd()<.4)rw.potion=randPotion();if(k==='elite')rw.relic=G.guard&&!has(G.guard)?G.guard:randRelic();
  for(const c of[...G.deck]){const q=CARDS[c.id].quest;if(!q||q.on==='elite'&&k!=='elite')continue;c.q=(c.q||0)+1;if(c.q<q.n)continue;G.deck.splice(G.deck.indexOf(c),1);
   if(c.id==='q_bottle'){const r=randRelic();gainRelic(r);G.gold+=60;rw.notes.push(`The Sealed Bottle opens: ${r?RELICS[r].n+' and ':''}60 pearls.`)}
@@ -213,12 +224,12 @@ const salvage=()=>Math.round((G.floor*8+(G.elites||0)*25+(G.bosses||0)*80+(G.scr
 function incoming(){let raw=0,cov=C.crew.length?ps('cover'):0,b=C.p.block+C.crew.filter(g=>g.j==='bos').reduce((a,g)=>a+jobVal(g),0)*(ps('twice')?2:1);
  if(!C.p.block&&has('coat'))b+=6;if(inSet('deep')&&C.press>=10)b+=7;if(has('net'))b+=2*C.hand.length;
  for(const e of alive()){if((e.st.brine||0)>=e.hp)continue;const m=foeMove(e);if(m.d)for(let i=0;i<(m.x||1);i++){if(cov){cov--;continue}raw+=calcHit(e,null,m.d)}}
- const fall=ps('bones')===1?FALL:0;raw+=fall;const self=Math.max(0,C.press-limit())+2*C.hand.filter(c=>c.id==='leech'||c.id==='gold').length;return{raw,fall,stop:Math.min(raw,b),self,net:Math.max(0,raw-b)+self}}
+ const fall=ps('bones')===1?FALL:0;raw+=fall;const self=Math.max(0,C.press-limit())+(C.owe&&C.due===1?C.owe:0)+2*C.hand.filter(c=>c.id==='leech'||c.id==='gold').length;return{raw,fall,stop:Math.min(raw,b),self,net:Math.max(0,raw-b)+self}}
 
 // Daily foes are tougher, because your deck already works: HP multiplier and extra Strength
 const DAYQ=[[1.6,2],[1.4,2],[1.2,1]];
 // Same day, same dive: everything about it comes from the day number
-function dailyPlan(day){let h=day*2654435761>>>0;const r=n=>{h=Math.imul(h^h>>>15,2246822519)>>>0;h=(h^h>>>13)>>>0;return h%n};r(2);const k=DAILY[day*4%9];return{day,...k,act:r(3),twist:TWISTS[r(TWISTS.length)],seed:r(2**31)}}
+function dailyPlan(day){let h=day*2654435761>>>0;const r=n=>{h=Math.imul(h^h>>>15,2246822519)>>>0;h=(h^h>>>13)>>>0;return h%n};r(2);const k=DAILY[day*5%DAILY.length];return{day,...k,act:r(3),twist:TWISTS[r(TWISTS.length)],seed:r(2**31)}}
 function newDaily(day){const p=dailyPlan(day);newRun(p.c,p.seed);G.daily={day,n:p.n,twist:p.twist};G.deck=p.d.split(' ').flatMap(x=>{const[id,n]=x.split('*');return Array.from({length:+n||1},()=>make(id))});
  shuffle(G.deck.filter(canUp)).slice(0,[0,3,8][p.act]).forEach(c=>c.up=1);G.act=p.act;G.relics.push(p.twist);for(let i=0;i<[0,1,5][p.act];i++){const id=randRelic();if(id){G.relics.push(id);RELICS[id].get?.()}}
  G.place=null;G.gold=[90,160,220][p.act];G.map=genMap();G.pos=null;G.path=[];G.screen='map'}

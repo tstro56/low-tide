@@ -19,11 +19,14 @@ const KEYWORDS={
  Cook:'A ghost. At the end of your turn he puts something on, and you draw 1 more next turn.',
  Overboard:'You may send one of your ghosts over the side for the bigger effect. You pick which one. He is gone for this fight, and so is his work.',
  Rank:'Your Gunners hit for this much more and your Bosuns Block this much more.',
- Cover:'The next attack that would hit you takes a ghost instead.'};
+ Cover:'The next attack that would hit you takes a ghost instead.',
+ Borrow:'You owe this much more. Everything you owe is due 5 turns after you first borrow. Then the Collector takes it out of you as damage, and Block does not help. Win the fight and the debt is gone.',
+ Repay:'You owe this much less. You can also tap Repay by the ledger: 1 energy pays off 7.',
+ Pin:'Move this much of your debt onto an enemy, and the Collector makes them pay it now. Ignores Block. You can only pin what you owe.'};
 // One short line for each word. The full text above is behind the More button.
 const SHORT={Eager:'Always in your first hand.',Pressure:'Vent cards spend it. Going over your limit hurts.',Vent:'Spends all your Pressure.',Burst:'At 10 or more Pressure, it counts double.',Tide:'Switches between Ebb and Flow each turn.',Ebb:'Works while the tide goes out.',Flow:'Works while the tide comes in.',
  Block:'Stops damage until your next turn.',Brine:'Loses this much HP each turn, then it drops by 1.',Strength:'Hits deal this much more.',Dexterity:'Cards give this much more Block.',Vulnerable:'Takes 50% more damage.',Weak:'Deals 25% less damage.',Frail:'Gets 25% less Block.',
- Exhaust:'Gone for the rest of the fight.',Retain:'Stays in your hand.',Ethereal:'Gone if you don\'t play it.',Thorns:'Hits you back.',Gunner:'Hits the weakest enemy for 4 each turn.',Bosun:'Gives you 3 Block each turn.',Cook:'You draw 1 more each turn.',Overboard:'Give up a ghost for the bigger effect.',Rank:'Gunners and Bosuns do this much more.',Cover:'A ghost takes the next hit.'};
+ Exhaust:'Gone for the rest of the fight.',Retain:'Stays in your hand.',Ethereal:'Gone if you don\'t play it.',Thorns:'Hits you back.',Gunner:'Hits the weakest enemy for 4 each turn.',Bosun:'Gives you 3 Block each turn.',Cook:'You draw 1 more each turn.',Overboard:'Give up a ghost for the bigger effect.',Rank:'Gunners and Bosuns do this much more.',Cover:'A ghost takes the next hit.',Borrow:'Pay it back within 5 turns or it hits you.',Repay:'You owe this much less.',Pin:'An enemy pays this much of your debt.'};
 // The Drowned Captain's crew. Up to three aboard; a fourth has no room, so he does his job once and leaves.
 const JOBS={gun:{n:'Gunner',v:4,i:'bomb'},bos:{n:'Bosun',v:3,i:'plate'},cook:{n:'Cook',v:1,i:'jar'}};
 const STATUS={
@@ -44,6 +47,10 @@ const STATUS={
  // player powers
  rank:{n:'Rank',i:'crown'},cover:{n:'Cover',i:'crate'},
  wake:{n:'The Wake',i:'wave',d:n=>`Whenever a ghost goes overboard, deal ${n} damage to ALL enemies.`,over:n=>X.rawAll(n)},
+ crook:{n:'Crooked Table',i:'crate',d:n=>`Whenever you Borrow, gain ${n} Block.`,borrow:n=>X.rawBlock(n)},
+ high:{n:'High Roller',i:'doub',d:n=>`Whenever you Borrow, deal ${n} damage to ALL enemies.`,borrow:n=>X.rawAll(n)},
+ credit:{n:'Good Credit',i:'coin',d:n=>`At the start of each turn, gain ${n} energy and Borrow ${n*3}.`,turn:n=>{X.energy(n);X.borrow(n*3)}},
+ house:{n:'The House Wins',i:'crown',flag:1,d:()=>'When the debt comes due, ALL enemies take it first. If that finishes them, you walk away.'},
  gang:{n:'Press Gang',i:'rope',flag:1,d:()=>'At the start of each turn, a random ghost comes aboard if there is room.',turn:()=>{if(C.crew.length<3)X.aboard(one(['gun','bos','cook']))}},
  haul:{n:'The Long Haul',i:'compass',d:n=>`Gain ${n} Rank at the start of each turn.`,turn:n=>X.me('rank',n)},
  twice:{n:'The Ship Herself',i:'anchor',flag:1,d:()=>'Your ghosts act twice.'},
@@ -208,6 +215,41 @@ f_ninth:{c:'salt',n:'The Ninth Wave',y:'A',cost:1,r:'f',t:1,v:{d:9,b:9},u:{d:12,
 f_party:{c:'cap',n:'Boarding Party',y:'S',cost:1,r:'f',v:{b:4},u:{b:8},i:'skull',x:'A Gunner and a Bosun come aboard. Gain {b} Block. Your ghosts act now.',do:async(x,v)=>{x.aboard('gun');x.aboard('bos');x.block(v.b);await x.crewAct()}},
 f_long:{c:'cap',n:'The Long Plank',y:'A',cost:1,r:'f',t:1,v:{d:8,b:6,m:14},u:{d:10,b:8,m:19},i:'crate',x:'Deal {d} damage and gain {b} Block. Overboard: {m} more of each.',do:async(x,v,t)=>{const g=await x.over(),m=g?v.m:0;x.hit(t,v.d+m);x.block(v.b+m)}},
 f_one:{c:'cap',n:'One Man Crew',y:'A',cost:1,r:'f',t:1,v:{d:13,b:10},u:{d:18,b:14},i:'compass',x:'Deal {d} damage. With no ghosts aboard, deal double and gain {b} Block.',do:(x,v,t)=>{const a=!C.crew.length;x.hit(t,v.d*(a?2:1));if(a)x.block(v.b)}},
+/* ---------- The Debtor: borrow now, and be somewhere else when it comes due ---------- */
+b_card:{c:'debt',n:'Marked Card',y:'A',cost:1,r:'basic',t:1,v:{d:6},u:{d:9},i:'fist',x:'Deal {d} damage.',do:(x,v,t)=>x.hit(t,v.d)},
+b_bluff:{c:'debt',n:'Straight Face',y:'S',cost:1,r:'basic',v:{b:5},u:{b:8},i:'plate',x:'Gain {b} Block.',do:(x,v)=>x.block(v.b)},
+b_tab:{c:'debt',n:'On the Tab',y:'S',cost:0,r:'basic',v:{e:2,o:7},u:{e:2,o:4},i:'coin',x:'Gain {e} energy. Borrow {o}.',do:(x,v)=>{x.energy(v.e);x.borrow(v.o)}},
+b_double:{c:'debt',n:'Double or Nothing',y:'A',cost:1,r:'basic',t:1,v:{d:15,o:8},u:{d:20,o:8},i:'coin',x:'Deal {d} damage. Borrow {o}.',do:(x,v,t)=>{x.hit(t,v.d);x.borrow(v.o)}},
+b_fist:{c:'debt',n:'Loaded Knuckles',y:'A',cost:1,r:'c',t:1,v:{d:8,m:5},u:{d:10,m:7},i:'fist',x:'Deal {d} damage. If you owe anything, deal {m} more.',do:(x,v,t)=>x.hit(t,v.d+(C.owe?v.m:0))},
+b_ante:{c:'debt',n:'Ante Up',y:'A',cost:0,r:'c',t:1,v:{d:9,o:4},u:{d:13,o:4},i:'coin',x:'Deal {d} damage. Borrow {o}.',do:(x,v,t)=>{x.hit(t,v.d);x.borrow(v.o)}},
+b_coat:{c:'debt',n:'Borrowed Coat',y:'S',cost:1,r:'c',v:{b:12,o:6},u:{b:16,o:6},i:'plate',x:'Gain {b} Block. Borrow {o}.',do:(x,v)=>{x.block(v.b);x.borrow(v.o)}},
+b_slip:{c:'debt',n:'Give Him the Slip',y:'S',cost:1,r:'c',v:{b:7,w:1},u:{b:10,w:1},i:'boot',x:'Gain {b} Block. The debt is due {w} turn later.',do:(x,v)=>{x.block(v.b);x.stall(v.w)}},
+b_change:{c:'debt',n:'Loose Change',y:'S',cost:1,r:'c',v:{p:7,n:2},u:{p:11,n:2},i:'pocket',x:'Repay {p}. Draw {n}.',do:(x,v)=>{x.repay(v.p);x.draw(v.n)}},
+b_dice:{c:'debt',n:'Bad Dice',y:'A',cost:1,r:'c',t:1,v:{lo:5,hi:17},u:{lo:9,hi:20},i:'crate',x:'Roll the dice. Deal {lo} to {hi} damage.',do:(x,v,t)=>x.hit(t,ri(v.lo,v.hi))},
+b_bill:{c:'debt',n:'Send Them the Bill',y:'A',cost:1,r:'c',t:1,v:{d:5,p:7},u:{d:7,p:10},i:'book',x:'Deal {d} damage. Pin {p}.',do:(x,v,t)=>{x.hit(t,v.d);x.pin(t,v.p)}},
+b_pawn:{c:'debt',n:'Pawn It',y:'S',cost:0,r:'c',v:{p:12},u:{p:18},i:'pocket',x:'Exhaust a card in your hand. Repay {p}.',do:async(x,v)=>{await x.exhaustPick();x.repay(v.p)}},
+b_split:{c:'debt',n:'Flip the Table',y:'A',cost:1,r:'c',v:{d:10,o:5},u:{d:14,o:5},i:'crate',x:'Deal {d} damage to ALL enemies. Borrow {o}.',do:(x,v)=>{x.hitAll(v.d);x.borrow(v.o)}},
+b_shark:{c:'debt',n:'Loan Shark',y:'A',cost:2,r:'u',t:1,v:{d:10},u:{d:18},i:'tooth',x:'Deal {d} damage, plus what you owe.',do:(x,v,t)=>x.hit(t,v.d+C.owe)},
+b_ace:{c:'debt',n:'Ace Up the Sleeve',y:'S',cost:0,r:'u',k:'retain exhaust',v:{e:1,n:2},u:{e:2,n:2},i:'feather',x:'Gain {e} energy. Draw {n}.',do:(x,v)=>{x.energy(v.e);x.draw(v.n)}},
+b_round:{c:'debt',n:'This Round\'s on Me',y:'S',cost:0,r:'u',v:{n:3,o:7},u:{n:4,o:7},i:'bottle',x:'Draw {n}. Borrow {o}.',do:(x,v)=>{x.draw(v.n);x.borrow(v.o)}},
+b_notme:{c:'debt',n:'It Was Him',y:'S',cost:1,r:'u',t:1,v:{p:15},u:{p:22},i:'eye',x:'Pin {p}.',do:(x,v,t)=>x.pin(t,v.p)},
+b_crook:{c:'debt',n:'Crooked Table',y:'P',cost:1,r:'u',v:{n:4},u:{n:6},i:'crate',x:'Whenever you Borrow, gain {n} Block.',do:(x,v)=>x.me('crook',v.n)},
+b_smoke:{c:'debt',n:'Smoke Break',y:'S',cost:1,r:'u',v:{b:8,s:1},u:{b:11,s:2},i:'feather',x:'Gain {b} Block. Apply {s} Weak to ALL enemies.',do:(x,v)=>{x.block(v.b);x.all('weak',v.s)}},
+b_high:{c:'debt',n:'High Roller',y:'P',cost:1,r:'u',v:{n:5},u:{n:7},i:'doub',x:'Whenever you Borrow, deal {n} damage to ALL enemies.',do:(x,v)=>x.me('high',v.n)},
+b_interest:{c:'debt',n:'Good Credit',y:'P',cost:2,r:'u',v:{},u:{cost:1},i:'coin',x:'At the start of each turn, gain 1 energy and Borrow 3.',do:x=>x.me('credit',1)},
+b_call:{c:'debt',n:'Call It In',y:'A',cost:1,r:'u',v:{p:10,m:4},u:{p:15,m:5},i:'bell',x:'Repay up to {p}. Deal that much damage, plus {m}, to ALL enemies.',do:(x,v)=>{const n=x.repay(v.p);x.hitAll(n+v.m)}},
+b_teeth:{c:'debt',n:'Gold Tooth',y:'S',cost:0,r:'u',k:'exhaust',v:{g:14,o:10},u:{g:20,o:8},i:'tooth',x:'Gain {g} pearls. Borrow {o}.',do:(x,v)=>{G.gold+=v.g;UI.note(`${v.g} pearls`);x.borrow(v.o)}},
+b_coin:{c:'debt',n:'Heads I Win',y:'A',cost:1,r:'u',t:1,v:{d:24,m:8,o:6},u:{d:32,m:12,o:6},i:'doub',x:'Flip a coin. Heads: deal {d} damage. Tails: deal {m} and Borrow {o}.',do:(x,v,t)=>{const h=rnd()<.5;UI.note(h?'Heads':'Tails');x.hit(t,h?v.d:v.m);if(!h)x.borrow(v.o)}},
+b_bones:{c:'debt',n:'Cold Hands',y:'A',cost:1,r:'u',t:1,v:{d:9,s:2},u:{d:12,s:3},i:'skull',x:'Deal {d} damage. Apply {s} Vulnerable.',do:(x,v,t)=>{x.hit(t,v.d);x.st(t,'vuln',v.s)}},
+b_allin:{c:'debt',n:'All In',y:'A',cost:2,r:'r',k:'exhaust',t:1,v:{d:42,o:22},u:{d:56,o:22},i:'doub',x:'Deal {d} damage. Borrow {o}.',do:(x,v,t)=>{x.hit(t,v.d);x.borrow(v.o)}},
+b_run:{c:'debt',n:'Skip Town',y:'S',cost:1,r:'r',k:'exhaust',v:{b:12,w:3},u:{b:18,w:3},i:'ferry',x:'Gain {b} Block. The debt is due {w} turns later.',do:(x,v)=>{x.block(v.b);x.stall(v.w)}},
+b_house:{c:'debt',n:'The House Wins',y:'P',cost:2,r:'r',v:{},u:{cost:1},i:'crown',x:'When the debt comes due, ALL enemies take it first.',do:x=>x.me('house',1)},
+b_sign:{c:'debt',n:'Sign Here',y:'S',cost:2,r:'r',k:'exhaust',t:1,v:{},u:{cost:1},i:'book',x:'Pin everything you owe.',do:(x,v,t)=>x.pin(t,C.owe)},
+b_luck:{c:'debt',n:'One Last Hand',y:'S',cost:0,r:'r',k:'exhaust',v:{n:5,o:12},u:{n:6,o:8},i:'feather',x:'Draw {n}. Borrow {o}.',do:(x,v)=>{x.draw(v.n);x.borrow(v.o)}},
+b_dead:{c:'debt',n:'Dead Man\'s Hand',y:'A',cost:1,r:'r',t:1,v:{d:6,n:4,o:12},u:{d:8,n:4,o:12},i:'skull',x:'Deal {d} damage {n} times. Borrow {o}.',do:(x,v,t)=>{x.hit(t,v.d,v.n);x.borrow(v.o)}},
+f_rob:{c:'debt',n:'Rob the Bank',y:'A',cost:1,r:'f',v:{d:24,o:12},u:{d:32,o:12},i:'door',x:'Deal {d} damage to ALL enemies. Borrow {o}.',do:(x,v)=>{x.hitAll(v.d);x.borrow(v.o)}},
+f_frame:{c:'debt',n:'Framed',y:'A',cost:1,r:'f',t:1,v:{d:10,p:20},u:{d:14,p:28},i:'eye',x:'Deal {d} damage. Pin {p}.',do:(x,v,t)=>{x.hit(t,v.d);x.pin(t,v.p)}},
+f_square:{c:'debt',n:'All Square',y:'S',cost:1,r:'f',v:{p:20,b:10,n:2},u:{p:30,b:14,n:2},i:'pocket',x:'Repay {p}. Gain {b} Block. Draw {n}.',do:(x,v)=>{x.repay(v.p);x.block(v.b);x.draw(v.n)}},
 /* ---------- Clogs, curses, quests ---------- */
 silt:{n:'Silt',y:'X',cost:null,r:'status',v:{},u:{},k:'ethereal',i:'stone',x:'Unplayable.'},
 leech:{n:'Leech',y:'X',cost:1,r:'status',v:{},u:{},k:'exhaust',i:'worm',x:'Lose 2 HP if this is in your hand at end of turn.',do(){}},
@@ -227,7 +269,9 @@ const CHARS={
  salt:{n:'The Saltwife',hp:76,relic:'penny',deck:['s_hook','s_hook','s_hook','s_hook','s_shawl','s_shawl','s_shawl','s_shawl','s_rub','s_turn'],
   d:'Married the sea. Now he is keeping a Duchess at the bottom, and she would like a word. Plays the turning tide and lets Brine do the killing.',mech:'Tide and Brine'},
  cap:{n:'The Drowned Captain',lk:'captain',hp:66,relic:'call',deck:['k_cut','k_cut','k_cut','k_cut','k_coat','k_coat','k_coat','k_coat','k_muster','k_plank'],
-  d:'Guarded the Duchess\'s door for ninety years. He would like his ship back. Commands a ghost crew that fights beside him, right up until he needs something to throw.',mech:'Ghosts and Overboard'}};
+  d:'Guarded the Duchess\'s door for ninety years. He would like his ship back. Commands a ghost crew that fights beside him, right up until he needs something to throw.',mech:'Ghosts and Overboard'},
+ debt:{n:'The Debtor',lk:'debtor',hp:66,relic:'iou',deck:['b_card','b_card','b_card','b_card','b_bluff','b_bluff','b_bluff','b_bluff','b_tab','b_double'],
+  d:'Lost his boat, his good name and one of his hands, in that order. He would like to bet the other one. Hits far too hard on borrowed money, and has five turns to win, pay up, or blame somebody else.',mech:'Debt and the Collector'}};
 
 const ENCHANTS={ // permanent changes to one card
  barbed:{n:'Barbed',i:'urchin',on:'A',d:'+4 damage on every hit.'},
@@ -246,6 +290,7 @@ const RELICS={
  gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 5 Pressure.',start:()=>X.press(5)},
  penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 3 Brine to ALL enemies.',start:()=>X.all('brine',3)},
  call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 4 Block.',over:()=>X.rawBlock(4)},
+ iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Win a fight while you owe money to heal 3 HP.',win:()=>{if(C.owe)heal(3)}},
  flask:{n:'Warm Flask',r:'c',i:'bottle',d:'Heal 4 HP after each combat.',win:()=>heal(4)},
  plate:{n:'Barnacle Plate',r:'c',i:'plate',d:'Start each combat with 8 Block.',start:()=>X.rawBlock(8)},
  hookear:{n:'Fishhook Earring',r:'c',i:'hook',d:'Start each combat with 1 Strength.',start:()=>X.me('str',1)},
@@ -439,7 +484,10 @@ const DAILY=[
  {c:'salt',n:'Bird Problem',d:'s_gull*4 s_ward s_shawl*3 s_kelp s_mael s_rope*2 s_pool*2 s_keep'},
  {c:'cap',n:'Overbooked',d:'k_muster*2 k_pipe*2 k_biscuit k_all k_plank*2 k_burial k_wake k_feed k_coat*3 k_shift'},
  {c:'cap',n:'Last One Aboard',d:'k_alone*3 k_pistol*2 k_watch*2 k_coat*4 k_drag k_hook*2 k_calm k_gun'},
- {c:'cap',n:'Gun Deck',d:'k_muster*3 k_powder*2 k_medal*2 k_fire*2 k_ship k_broad*2 k_rail*2 k_coat*2'}];
+ {c:'cap',n:'Gun Deck',d:'k_muster*3 k_powder*2 k_medal*2 k_fire*2 k_ship k_broad*2 k_rail*2 k_coat*2'},
+ {c:'debt',n:'Maxed Out',d:'b_tab*2 b_double*2 b_ante*2 b_split b_shark*2 b_high b_coat*3 b_allin b_change'},
+ {c:'debt',n:'Wasn\'t Me',d:'b_notme*2 b_bill*3 b_ante*2 b_round b_slip*2 b_sign b_bones b_coat*3'},
+ {c:'debt',n:'Exact Change',d:'b_change*2 b_pawn b_call*2 b_coat*3 b_double*2 b_crook b_ace b_smoke b_card*2'}];
 // Twists sit in the relic row like any relic, so they explain themselves there
 const TWISTS=['t_loud','t_first','t_brine','t_spines','t_crew','t_big','t_hand','t_glass'];
 Object.assign(RELICS,{
@@ -455,11 +503,13 @@ Object.assign(RELICS,{
 /* ---------- things to wear: sleeves and outfits change looks, never rules ---------- */
 const SLEEVES=[{id:'',n:'Anchor',edge:'#a99f86'},
  {id:'crab',n:'Pinchpenny',d:'Beat the boss of the Shallows.',edge:'#e2694a'},{id:'helmet',n:'Bolted Down',d:'Win as the Diver.',edge:'#f0a04e'},{id:'moon',n:'High Water',d:'Win as the Saltwife.',edge:'#a987bd'},{id:'skull',n:'Below Decks',d:'Win as the Drowned Captain.',edge:'#5fa8a0'},
+ {id:'dice',n:'Loaded',d:'Win as the Debtor.',edge:'#8fae6a'},
  {id:'duck',n:'Bath Time',d:'Beat a daily dive.',edge:'#5fb5d0'},{id:'crown',n:'Not One Pearl',d:'Beat the Duchess without ever paying her.',edge:'#b9577a'},{id:'octo',n:'Sticky Fingers',d:'Beat 150 foes in all.',edge:'#c98f30'},{id:'charm',n:'Warded',d:'Win at Depth 2 or deeper.',edge:'#8fd6cc'}];
 const OUTFITS={
  diver:[{id:'',n:'Brass and Canvas'},{id:'iron',n:'Black Iron',d:'Beat the Wreckyard boss as the Diver.'},{id:'bowl',n:'Goldfish Bowl',d:'Win as the Diver.'},{id:'reef',n:'Reef Suit',d:'Win as the Diver at Depth 1 or deeper.'}],
  salt:[{id:'',n:'Sea Witch'},{id:'storm',n:'Storm Warning',d:'Beat the Wreckyard boss as the Saltwife.'},{id:'bride',n:'The Bride She Was',d:'Win as the Saltwife.'},{id:'ember',n:'Vent Witch',d:'Win as the Saltwife at Depth 1 or deeper.'}],
- cap:[{id:'',n:'Captain Fathom'},{id:'navy',n:'Dress Blues',d:'Beat the Wreckyard boss as the Captain.'},{id:'shore',n:'Shore Leave',d:'Win as the Captain.'},{id:'ghost',n:'Properly Dead',d:'Win as the Captain at Depth 1 or deeper.'}]};
+ cap:[{id:'',n:'Captain Fathom'},{id:'navy',n:'Dress Blues',d:'Beat the Wreckyard boss as the Captain.'},{id:'shore',n:'Shore Leave',d:'Win as the Captain.'},{id:'ghost',n:'Properly Dead',d:'Win as the Captain at Depth 1 or deeper.'}],
+ debt:[{id:'',n:'Down on His Luck'},{id:'velvet',n:'Lucky Streak',d:'Beat the Wreckyard boss as the Debtor.'},{id:'gold',n:'Paid in Full',d:'Win as the Debtor.'},{id:'mourn',n:'Dressed for It',d:'Win as the Debtor at Depth 1 or deeper.'}]};
 
 /* ---------- builds: three ways to play each character's one trick ---------- */
 // Own 3 different cards of a build and its bonus is on for the rest of the run. A fused card counts as 2.
@@ -472,12 +522,16 @@ const SETS={
  side:{c:'salt',n:'High and Low',i:'wave',how:'Hit on the Ebb, hold on the Flow.',d:'Ebb: your hits deal 3 more. Flow: your cards give 3 more Block.',l:'s_under s_stone s_break s_rope s_pool s_glass s_letter s_slack s_surge s_haven s_storm f_ninth'},
  crew:{c:'cap',n:'Full Crew',i:'skull',how:'Keep three ghosts aboard and make them better.',d:'With 3 ghosts aboard, they have 2 more Rank.',l:'k_broad k_rail k_medal k_gang k_ship k_full k_fire k_haul k_grape k_parrot k_shanty k_together k_mates f_party'},
  over:{c:'cap',n:'Man Overboard',i:'rope',how:'Bring them aboard to throw them off again.',d:'Start each fight with a Bosun aboard. Whenever a ghost goes overboard, draw 1.',start:()=>X.aboard('bos'),over:()=>X.draw(1),l:'k_drag k_feed k_burial k_wake k_shift k_all k_names k_gun k_chum k_climb k_mutiny f_long'},
- alone:{c:'cap',n:'Nobody Else Aboard',i:'compass',how:'Send them all away and do it yourself.',d:'Start your turn with no ghosts aboard to gain 1 energy.',turn:()=>{if(!C.crew.length)X.energy(1)},l:'k_alone k_watch k_calm k_duel k_dread k_ninety k_pistol k_hook f_one'}};
+ alone:{c:'cap',n:'Nobody Else Aboard',i:'compass',how:'Send them all away and do it yourself.',d:'Start your turn with no ghosts aboard to gain 1 energy.',turn:()=>{if(!C.crew.length)X.energy(1)},l:'k_alone k_watch k_calm k_duel k_dread k_ninety k_pistol k_hook f_one'},
+ allin:{c:'debt',n:'All In',i:'doub',how:'Owe a fortune and hit with it.',d:'While you owe 20 or more, your hits deal 4 more.',l:'b_ante b_split b_shark b_high b_interest b_allin b_dead b_round b_coin b_luck f_rob'},
+ blame:{c:'debt',n:'Wasn\'t Me',i:'eye',how:'Make somebody else pay for it.',d:'Debt you Pin hits 50% harder.',l:'b_bill b_notme b_sign b_house b_slip b_run b_dice b_bones f_frame'},
+ clean:{c:'debt',n:'Good for It',i:'pocket',how:'Borrow a little, pay it all back, do it again.',d:'Whenever you pay off everything, gain 8 Block and draw 1.',cleared:()=>{X.rawBlock(8);X.draw(1)},l:'b_change b_pawn b_call b_coat b_crook b_teeth b_ace b_smoke b_fist f_square'}};
 const SETOF={};for(const k in SETS)for(const id of SETS[k].l.split(' '))SETOF[id]=k;
 // Two cards that belong together make one that does the idea properly
 const FUSE=[['d_blow','d_torp','f_big'],['d_steam','d_quick','f_safety'],['d_weight','d_breath','f_rock'],
  ['s_pickle','s_spray','f_barrel'],['s_turn','s_twist','f_moon'],['s_under','s_break','f_ninth'],
- ['k_muster','k_pipe','f_party'],['k_plank','k_burial','f_long'],['k_alone','k_duel','f_one']];
+ ['k_muster','k_pipe','f_party'],['k_plank','k_burial','f_long'],['k_alone','k_duel','f_one'],
+ ['b_double','b_ante','f_rob'],['b_bill','b_notme','f_frame'],['b_change','b_pawn','f_square']];
 
 /* ---------- joining two copies of a save: nothing earned is ever lost ---------- */
 function mergeSave(k,a,b,ta,tb){const newer=tb>ta?b:a;if(k==='run'||k==='day')return newer??null;if(a==null)return b;if(b==null)return a;
