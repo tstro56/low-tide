@@ -128,3 +128,16 @@
   #foes.n3 .foe:nth-child(2){padding-bottom:62px}
   #keep{bottom:220px}
 }
+/* the Captain's crew stands in a row between the counter and his hat */
+@media(max-width:640px){
+  #cb:has(.gh) #me{--h:min(22vh,178px)}
+  #crew{left:2px;bottom:calc(min(22vh,178px) + 60px)}
+  .gh,.gh:nth-child(n){width:56px;height:74px}
+  .gh:nth-child(2){left:52px}
+  .gh:nth-child(3){left:104px}
+}
+@media(max-width:640px) and (max-height:690px){
+  #cb:has(.gh) #me{--h:112px}
+  #crew{bottom:160px}
+  .gh,.gh:nth-child(n){height:60px}
+}

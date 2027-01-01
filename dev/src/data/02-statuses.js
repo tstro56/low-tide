@@ -22,6 +22,11 @@ const STATUS={
  egg:{n:'Hatching',i:'shell',d:n=>`${n>1?`Hatches in ${n} turns`:'Hatches at the end of this turn'} into something much worse. Break it first.`},
  pot2:{n:'Teapot',i:'jar',flag:1,d:()=>'At half HP the teapot breaks. Without it, it is Vulnerable and very upset.'},
  coats:{n:'Suspiciously Tall',i:'rope',flag:1,d:()=>'Beat him and you find out who was in the coat.'},
+ // what the bosses do to you
+ parry:{n:'En Garde',i:'hook',d:n=>`The next ${n} hit${n>1?'s do':' does'} half damage. Get through them all and he is Vulnerable for 2 turns. Use up your small hits first.`},
+ netted:{n:'Netted',i:'net',bad:1,flag:1,d:()=>'This turn, every card after your 4th costs you 3 HP.'},
+ brittle:{n:'Hold Still',i:'skull',bad:1,flag:1,d:()=>'Until his next turn is over, every hit that gets through your Block gives him another piece of Bone Armor.'},
+ dance:{n:'Her Dance',i:'crown',bad:1,flag:1,d:()=>'This turn, take turns: an Attack, then anything else, then an Attack. Play two of a kind in a row and lose 4 HP.'},
  // player powers
  tether:{n:'Tether',i:'rope',d:n=>`Next turn, gain ${n} Pressure.`,turn:n=>{C.p.st.tether=0;X.press(n)}},
  shard:{n:'Cracked Glass',i:'glass',d:n=>`End your turn over your Pressure limit to deal ${n} times the excess to ALL enemies.`},

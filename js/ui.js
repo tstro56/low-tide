@@ -2427,6 +2427,20 @@ async function perform(e) {
     await wait(420);
     return;
   }
+  if (k === 'rage') {
+    cb.classList.add('hush');
+    AU.sfx('charge');
+    windUp(u);
+    await wait(420);
+    cb.classList.remove('hush');
+    AU.sfx('burst');
+    lunge(u);
+    quake(1);
+    shout(BOSS[u.id]?.rage || 'Enough');
+    units();
+    await wait(620);
+    return;
+  }
   if (k === 'flee') {
     AU.sfx('splash', 0.5);
     el?.classList.add('flee');
@@ -2473,6 +2487,7 @@ const shout = t => {
 };
 const ghostTip = g =>
   tips([
+    ['Orders', 'Once a turn, tap a ghost and he does his job right away as well.'],
     [
       `${JOBS[g.j].n}`,
       g.j === 'gun'
@@ -2506,6 +2521,7 @@ const addGhost = g => {
 const crewView = () => {
   const w = $('#crew');
   if (!w) return;
+  w.classList.toggle('can', canOrder());
   for (const b of [...w.children]) if (!C.crew.some(g => g.uid === b.dataset.g)) b.remove();
   for (const g of C.crew) {
     addGhost(g);
@@ -2680,8 +2696,9 @@ function fight() {
   setTimeout(() => $('#cb')?.classList.remove('enter'), 1100);
   AU.sfx('deal');
   sync();
-  banner(G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n);
-  if (FOES[G.enc[0]].greed) setTimeout(() => UI.note(`"${G.relics.length} of my things," she says. "I counted."`), 900);
+  const boss = G.kind === 'boss' && BOSS[G.enc[0]];
+  if (boss) entrance(G.enc[0]);
+  else banner(G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n);
 }
 const banner = t => {
   const b = $('#ban');
@@ -2864,6 +2881,41 @@ function alivePics() {
     for (const s of live.values()) if (s.w) drawBody(s, now / 1000, dt);
   };
   requestAnimationFrame(go);
+}
+// A boss gets a proper introduction: the lights drop, a shape walks in, then the name. A tap skips it
+async function entrance(id) {
+  const cb = $('#cb'),
+    b = BOSS[id],
+    say = typeof b.say === 'function' ? b.say() : b.say,
+    d = document.createElement('div');
+  let skip = null;
+  const until = ms => Promise.race([wait(ms), new Promise(r => (skip = r)).then(() => 'skip')]);
+  d.id = 'intro';
+  d.innerHTML = `<div class="nm3"><small>${b.sub}</small><h2>${FOES[id].n}</h2><p>${say}</p></div>`;
+  d.onclick = e => {
+    e.stopPropagation();
+    d.skipped = 1;
+    skip?.();
+  };
+  busy = true;
+  cb.classList.remove('enter');
+  cb.classList.add('arrive');
+  cb.append(d);
+  AU.sfx('charge');
+  await until(calm ? 200 : 950);
+  if (!d.skipped && cb.isConnected) {
+    cb.classList.add('seen');
+    AU.sfx('burst');
+    quake(0.9);
+    lunge(C.en[0]);
+    await until(calm ? 1200 : 2300);
+  }
+  if (!cb.isConnected) return;
+  d.classList.add('out');
+  cb.classList.remove('arrive', 'seen');
+  setTimeout(() => d.remove(), 300);
+  busy = false;
+  sync();
 }
 // Try a card on a copy of the fight, with the screen switched off, to see what it would do
 let pv = null,
@@ -3132,7 +3184,7 @@ const GAUGE = {
   cap(g) {
     g.innerHTML =
       motif('skull') +
-      `<span ${tipAttr('Crew', 'Up to three ghosts work for you at the end of your turn, from left to right. A fourth has no room, so he does his job once and leaves.')}><b>${C.crew.length}/3</b>${C.crew.length ? 'Ghosts aboard' : 'Nobody aboard'}</span>`;
+      `<span ${tipAttr('Crew', 'Up to three ghosts work for you at the end of your turn, from left to right. A fourth has no room, so he does his job once and leaves. Orders: once a turn, tap a ghost and he does his job right away as well.')}><b>${C.crew.length}/3</b>${canOrder() ? 'Tap one to order' : C.crew.length ? (C.ordered === C.turn ? 'Order given' : 'Ghosts aboard') : 'Nobody aboard'}</span>`;
   },
   debt(g) {
     const o = C.owe,
@@ -3367,6 +3419,21 @@ async function doRepay() {
   busy = false;
   await after();
 }
+async function doOrder(g) {
+  if (busy || !canOrder()) return;
+  const b4 = snap(),
+    rg = G.rng,
+    dl = C.draw.length;
+  busy = true;
+  sel = pot = null;
+  hideTip();
+  giveOrder(g);
+  sync();
+  await drain();
+  mark(b4, rg, dl);
+  busy = false;
+  await after();
+}
 async function doPay() {
   past.length = 0;
   if (busy || !C || C.phase !== 'you' || !payFoe()) return UI.note('Not enough pearls');
@@ -3530,6 +3597,8 @@ main.addEventListener('click', e => {
   if (e.target.closest('#et')) return doEnd();
   if (e.target.closest('#pay')) return doPay();
   if (e.target.closest('#repay')) return doRepay();
+  const gh = !gres && e.target.closest('.gh');
+  if (gh && canOrder()) return doOrder(C.crew.find(g => g.uid === gh.dataset.g));
   const pl = e.target.closest('.pile')?.dataset.a;
   if (pl)
     return showCards(

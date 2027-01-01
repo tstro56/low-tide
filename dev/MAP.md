@@ -12,7 +12,7 @@ Look here first, then open only the one or two files you need. `grep -rn "k_shif
 | `npm i` | once, on a new machine (browser tests also need Python with Playwright and Pillow) |
 | `npm run quick` | build and check everything except the browser, a few seconds |
 | `npm run check` | the same plus a real browser playing the game, under a minute |
-| `python3 test/browser.py fits` | one browser part: rooms fits pockle hands saving moving fights menus offline |
+| `python3 test/browser.py fits` | one browser part: rooms fits pockle hands bosses saving moving fights menus offline |
 | `python3 test/look.py pick:debt` | pictures of a screen, phone beside desktop, in `shots/look.png`. Run it bare for the options |
 | `CH=debt KIT=1 N=100 OPEN=1 npm run -s sim` | a bot plays whole runs and reports how often it wins |
 | `npm run format` | tidy the code (rules, ui, tests; the data files keep one item per line on purpose) |
@@ -38,6 +38,8 @@ The check says what is missing, so add the data first and let it tell you.
 - **Foe:** 16-foes, its place in 17-acts, `FOEFX`, picture `f_id`.
 - **? room:** `19-` or `19a-events`. Options: `when` hides one, `if` greys it out, `ic` an icon; `x` and `o` may be functions; a `do` that returns no text stays in the room. Keep one option that costs nothing. Picture `e_<id>` (or `pic`), listed in ROOMS in `art/produce.py`. `solo` rooms only come up when called.
 - **Foe's body:** every foe is listed once in BODY (`16a-bodies`): float, swim, sway, crawl, stand, heavy or hang. `ui/14a-alive.js` bends the still picture (idle, wind-up, blows); `08-motion.css` has the entrance, lunge and death for each. `python3 test/frames.py diver crab,octo "X.rawAll(99)"` shows motion as a strip.
+- **Boss:** also words in `16b-boss-words` (`sub`, `say`, `rage`); the entrance is `ui/14b-boss-entrance.js`. Signature moves are statuses or move fields: `parry`, `netted`, `brittle`, `dance`, `echo`, the `seed` card. Give a new boss one like these, not bigger numbers.
+- **The Captain's orders:** `canOrder` and `giveOrder` in `08-turns`, once a turn, free.
 - **Strange relics:** `14b`. `r:'b'` are bargains, two offered after a boss and optional. Growing ones use `grown(id)` and `growR(id)`.
 - **Balance knobs:** ODDS (card rarity) in 03-run, TOUGH (enemy HP by act) in 01-state, KITS in 14a.
 - **Phones:** upright sizes in `11-screen-sizes.css`, on its side in `12-phone-sideways.css` (`sideways()` in code). More than 6 cards upright become two rows. `LAND=1 python3 test/look.py ...` shows two phones on their side.
@@ -48,7 +50,7 @@ The check says what is missing, so add the data first and let it tell you.
 
 ## Pictures (`dev/art/`)
 A shape in `render.html` (scene number `S`) is rendered in four passes to `raw/`, engraved by `etch` in `cards.py`, and saved to `../img/`.
-Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. 65–68 the divers' scenes · 350–413 second batch of cards · 420–433 shape changers, thieves, teams · 440 Lookout. New ones start at 450 · 450 Mr. Pockle, 451–468 ? rooms, 470–472 his relic icons, 473–482 strange relics
+Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. 65–68 the divers' scenes · 350–413 second batch of cards · 420–433 shape changers, thieves, teams · 440 Lookout. New ones start at 450 · 450 Mr. Pockle, 451–468 ? rooms, 470–472 his relic icons, 473–482 strange relics, 483–494 the redrawn Act 2 and 3 enemies, 495 Forest Seed
 1. Write `if(S==350){…}`, and add its size to `render.py` if it is not a card picture.
 2. `python3 render.py 0.4 350 0,1` for a quick look, then `python3 render.py 1 350`.
 3. Add it to a list in `produce.py` or `debt.py`, then `python3 produce.py card:d_kick`. Scenes missing from `raw/` render themselves.

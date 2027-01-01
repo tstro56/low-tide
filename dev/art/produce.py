@@ -1,4 +1,4 @@
-# Makes the game's pictures in img/ from scenes: python3 produce.py <function> ... (cards buildcards capcards saltcards sprites foes2 foes3 witch skins sleeves frames scenes homes under newicons morecards foes4 lookout rooms pockle)
+# Makes the game's pictures in img/ from scenes: python3 produce.py <function> ... (cards buildcards capcards saltcards sprites foes2 foes3 witch skins sleeves frames scenes homes under newicons morecards foes4 lookout rooms pockle foes5 seed)
 # One card only: python3 produce.py card:d_kick
 import sys, numpy as np, cv2
 from paths import IMG as OUT
@@ -115,8 +115,13 @@ ROOMS=dict(pock=(451,Q,'rays',450,300),pock1=(452,S,'wave'),welder=(453,S,'burst
 def rooms():
     for k,v in ROOMS.items(): cardart(k,*(v+(450,370))[:5],pre='e_',size=620)
     cardart('q_egg',464,Q,'rays'); cardart('q_parcel',467,Q,'burst')
+def seed(): cardart('seed',495,X,'implode')
 def pockle():
     g=G(450); g['eye']=True; L,col,rim,T=etch(g,{8:'#9cbf9a',18:'#d9573f',17:'#f3ebd6',7:'#b98a5c',24:'#a987bd',6:'#7f8f9a'}); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],'f_pockle')
+def foes5():
+    for n,s,c in(('hand',483,{4:'#5f8f9a',17:'#efe6cd',8:'#7fb58c',10:'#dfe0c6'}),('rat',484,{7:'#a5855f',18:'#e07a66',4:'#5fb5a8'}),('cannon',485,{4:'#8fd6cc',6:'#8b98a3',13:'#a9835a'}),('figure',486,{2:'#e6b85a',4:'#6fb5b0',13:'#a9835a',18:'#d9573f'}),('ghoul',487,{3:'#d9c79a',7:'#b0804f'}),
+      ('quarter',488,{24:'#8a6fa8',7:'#a97a5a',17:'#efe6cd'}),('siren',489,{8:'#9cc9a8',24:'#a987bd',18:'#e2694a'}),('squid',490,{4:'#8fd6cc',10:'#f3ebd6',17:'#f3ebd6'}),('worm',491,{18:'#e25a42',24:'#a987bd'}),('eyes',492,{24:'#a987bd',10:'#f3ebd6',4:'#5fb5a8'}),('saint',493,{5:'#b9c2c0',10:'#dfe0d2',15:'#7f9a98'}),('mimic',494,{7:'#b5794a',18:'#e25a42'})):
+        g=G(s); g['eye']=True; L,col,rim,T=etch(g,c); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],'f_'+n)
 def capcards():
     for k,v in CAP.items(): cardart(k,*v)
 def crew():

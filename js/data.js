@@ -53,6 +53,11 @@ const STATUS={
  egg:{n:'Hatching',i:'shell',d:n=>`${n>1?`Hatches in ${n} turns`:'Hatches at the end of this turn'} into something much worse. Break it first.`},
  pot2:{n:'Teapot',i:'jar',flag:1,d:()=>'At half HP the teapot breaks. Without it, it is Vulnerable and very upset.'},
  coats:{n:'Suspiciously Tall',i:'rope',flag:1,d:()=>'Beat him and you find out who was in the coat.'},
+ // what the bosses do to you
+ parry:{n:'En Garde',i:'hook',d:n=>`The next ${n} hit${n>1?'s do':' does'} half damage. Get through them all and he is Vulnerable for 2 turns. Use up your small hits first.`},
+ netted:{n:'Netted',i:'net',bad:1,flag:1,d:()=>'This turn, every card after your 4th costs you 3 HP.'},
+ brittle:{n:'Hold Still',i:'skull',bad:1,flag:1,d:()=>'Until his next turn is over, every hit that gets through your Block gives him another piece of Bone Armor.'},
+ dance:{n:'Her Dance',i:'crown',bad:1,flag:1,d:()=>'This turn, take turns: an Attack, then anything else, then an Attack. Play two of a kind in a row and lose 4 HP.'},
  // player powers
  tether:{n:'Tether',i:'rope',d:n=>`Next turn, gain ${n} Pressure.`,turn:n=>{C.p.st.tether=0;X.press(n)}},
  shard:{n:'Cracked Glass',i:'glass',d:n=>`End your turn over your Pressure limit to deal ${n} times the excess to ALL enemies.`},
@@ -291,7 +296,8 @@ f_square:{c:'debt',n:'All Square',y:'S',cost:1,r:'f',v:{p:20,b:10,n:2},u:{p:30,b
 Object.assign(CARDS,{
 /* ---------- Clogs, curses, quests ---------- */
 silt:{n:'Silt',y:'X',cost:null,r:'status',v:{},u:{},k:'ethereal',i:'stone',x:'Unplayable.'},
-leech:{n:'Leech',y:'X',cost:1,r:'status',v:{},u:{},k:'exhaust',i:'worm',x:'Lose 2 HP if this is in your hand at end of turn.',do(){}},
+seed:{n:'Forest Seed',y:'X',cost:1,r:'status',v:{},u:{},k:'exhaust',i:'kelp',x:'If this is in your hand at end of turn, a Stalk grows back. If all stand, the Forest heals 10.',do(){}},
+ leech:{n:'Leech',y:'X',cost:1,r:'status',v:{},u:{},k:'exhaust',i:'worm',x:'Lose 2 HP if this is in your hand at end of turn.',do(){}},
 gold:{n:'Cursed Gold',y:'X',cost:1,r:'status',v:{g:6},u:{},k:'exhaust',i:'doub',x:'Gain {g} pearls. Lose 2 HP if this is in your hand at end of turn.',do:(x,v)=>{G.gold+=v.g}},
 omen:{n:'Bad Omen',y:'X',cost:null,r:'curse',v:{},u:{},i:'eye',x:'Unplayable. A curse in your deck.'},
 q_bottle:{n:'Sealed Bottle',y:'Q',cost:null,r:'quest',v:{},u:{},i:'bottle',quest:{on:'win',n:3,done:()=>{const r=randRelic();gainRelic(r);G.gold+=60;return`The Sealed Bottle opens: ${r?RELICS[r].n+' and ':''}60 pearls.`}},x:'Quest: win 3 fights with this in your deck. Then it opens: a relic and 60 pearls.'},
@@ -379,8 +385,8 @@ const CHARS={
  salt:{n:'The Saltwife',sleeve:'moon',hp:72,relic:'penny',deck:['s_hook','s_hook','s_hook','s_hook','s_shawl','s_shawl','s_shawl','s_shawl','s_rub','s_turn'],
   d:'Married the sea. Now he is keeping a Duchess at the bottom, and she would like a word. Plays the turning tide and lets Brine do the killing.',mech:'Tide and Brine'},
  cap:{n:'The Drowned Captain',lk:'captain',lock:'Beat Captain Fathom, the boss of the Wreckyard, to find out who.',sleeve:'skull',hp:66,relic:'call',deck:['k_cut','k_cut','k_cut','k_cut','k_coat','k_coat','k_coat','k_coat','k_muster','k_plank'],
-  d:'Guarded the Duchess\'s door for ninety years. He would like his ship back. Commands a ghost crew that fights beside him, right up until he needs something to throw.',mech:'Ghosts and Overboard'},
- debt:{n:'The Debtor',lk:'debtor',lock:'Beat the Duchess with anyone to find out who.',sleeve:'dice',hp:66,relic:'iou',deck:['b_card','b_card','b_card','b_card','b_bluff','b_bluff','b_bluff','b_bluff','b_tab','b_double'],
+  d:'Guarded the Duchess\'s door for ninety years. He would like his ship back. Commands a ghost crew that fights beside him, right up until he needs something to throw. Once a turn, tap a ghost to give an order.',mech:'Ghosts and Overboard'},
+ debt:{n:'The Debtor',lk:'debtor',lock:'Beat the Duchess with anyone to find out who.',sleeve:'dice',hp:71,relic:'iou',deck:['b_card','b_card','b_card','b_card','b_bluff','b_bluff','b_bluff','b_bluff','b_tab','b_double'],
   d:'Lost his boat, his good name and one of his hands, in that order. He would like to bet the other one. Hits far too hard on borrowed money, and has five turns to win, pay up, or blame somebody else.',mech:'Debt and the Collector'}};
 const ENCHANTS={ // permanent changes to one card
  barbed:{n:'Barbed',i:'urchin',on:'A',d:'+4 damage on every hit.'},
@@ -500,14 +506,14 @@ const FOES={
  clam:{n:'Stubborn Clam',hp:[24,28],s:.85,st:{shell:1},m:[{n:'Snap',d:10},{n:'Sit There',b:6},{n:'Spit',d:4,x:2}]},
  warden:{n:'Bell Warden',hp:[86,92],elite:1,s:1.25,m:[{n:'Toll',st:{frail:2,vuln:2}},{n:'Ram',d:16},{n:'Clapper',d:7,x:2},{n:'Withdraw',b:12,self:{str:2}}]},
  moray:{n:'Twin Moray',hp:[42,46],elite:1,m:[{n:'Lunge',d:12},{n:'Coil',b:8,all:{str:1}},{n:'Gnash',d:5,x:2}]},
- mender:{n:'The Net-Mender',hp:[136,136],boss:1,s:1.5,m:[{n:'Cast Net',d:6,aff:['barn',3]},{n:'Two Hooks',d:8,x:2},{n:'Knot',b:14,self:{str:2}},{n:'Haul',d:17}]},
+ mender:{n:'The Net-Mender',hp:[136,136],boss:1,s:1.5,m:[{n:'Cast Net',d:6,aff:['barn',3]},{n:'Two Hooks',d:8,x:2},{n:'Knot',b:14,self:{str:2}},{n:'Over You Go',d:10,st:{netted:1}}]},
  // The Kelp Forest (the other Act 1)
  pike:{n:'Kelp Pike',hp:[36,40],s:1.05,m:[{n:'Lurk',b:10},{n:'Strike',d:14},{n:'Snap',d:8}]},
  dragon:{n:'Weedy Dragon',hp:[27,31],s:.88,m:[{n:'Sway',d:5,b:5},{n:'Shimmer',d:3,aff:['mis',2]},{n:'Dart',d:8}]},
  otter:{n:'Otter with a Rock',hp:[34,38],s:.95,m:[{n:'Crack It Open',d:4,x:2},{n:'The Rock',d:11},{n:'Float',b:6,h:6}]},
  weed:{n:'Tangleweed',hp:[24,28],s:.8,vine:1,m:[{n:'Tangle',d:3,aff:['tang',2]},{n:'Squeeze',d:8}]},
  stayed:{n:'The One Who Stayed',hp:[86,92],elite:1,s:1.25,m:[{n:'Hold Breath',b:10,self:{str:2}},{n:'Harpoon',d:15},{n:'Take Root',b:8,aff:['tang',3]},{n:'Let Go',d:7,x:2}]},
- forest:{n:'The Forest Itself',hp:[92,92],boss:1,heart:1,s:1.45,st:{rooted:1},m:[{n:'Sway',d:4,x:2},{n:'Choke',d:4,aff:['tang',3]},{n:'Grow Back',b:6,grow:2},{n:'Lean on You',d:12}],
+ forest:{n:'The Forest Itself',hp:[92,92],boss:1,heart:1,s:1.45,st:{rooted:1},m:[{n:'Sway',d:4,x:2},{n:'Choke',d:4,aff:['tang',3]},{n:'Grow Back',b:6,grow:2},{n:'Drop Seeds',b:8,add:['seed',2]},{n:'Lean on You',d:12}],
   m2:[{n:'Overgrow',grow:3,self:{str:1}},{n:'Thrash',d:3,x:4},{n:'Shut Out the Light',d:15}]},
  stalk:{n:'Stalk',hp:[10,12],s:.72,vine:1,m:[{n:'Lash',d:3},{n:'Reach',d:2,aff:['tang',1]}]},
  // The Whale Graveyard (the other Act 2)
@@ -516,7 +522,7 @@ const FOES={
  pod:{n:'Giant Isopod',hp:[44,48],s:.95,m:[{n:'Curl Up',b:14},{n:'Scuttle',d:7,x:2},{n:'Nibble',d:10,st:{frail:1}}]},
  boneworm:{n:'Bone Worms',hp:[25,29],s:.74,m:[{n:'Burrow',b:6,self:{str:1}},{n:'Bore',d:7}]},
  whaler:{n:'The Last Whaler',hp:[128,136],elite:1,s:1.25,m:[{n:'Harpoon',d:13,aff:['barn',2]},{n:'Boil the Pot',b:12,self:{str:2}},{n:'Flense',d:6,x:3},{n:'Haul In',d:19}]},
- collect:{n:'The Bone Collector',hp:[180,180],boss:1,s:1.55,st:{bone:3},m:[{n:'Bone Club',d:13},{n:'Collect',self:{bone:2}},{n:'Rattle',d:4,x:3},{n:'Sort Through You',d:8,aff:['barn',3]}],
+ collect:{n:'The Bone Collector',hp:[180,180],boss:1,s:1.55,st:{bone:3},m:[{n:'Bone Club',d:13},{n:'Collect',self:{bone:2}},{n:'Hold Still',d:6,st:{brittle:2}},{n:'Rattle',d:4,x:3},{n:'Sort Through You',d:8,aff:['barn',3]}],
   m2:[{n:'Take the Big Ones',self:{bone:3}},{n:'Rib Cage',d:12,st:{frail:2}},{n:'Falling Skeleton',d:4,x:4},{n:'Skull Throw',d:20}]},
  hand:{n:'Drowned Deckhand',hp:[48,54],m:[{n:'Cutlass',d:12},{n:'Guard',d:8,b:8},{n:'Cough',d:4,st:{frail:2}}]},
  figure:{n:'Figurehead',hp:[54,60],m:[{n:'Splinters',d:5,x:3},{n:'Stare',b:10,st:{vuln:2}},{n:'Headlong',d:15}]},
@@ -528,10 +534,10 @@ const FOES={
  star:{n:'Starboard Lamp',hp:[30,32],s:.78,twin:1,st:{bond:1},m:[{n:'Dazzle',d:4,st:{weak:1}},{n:'Signal',d:8}]},
  quarter:{n:'The Quartermaster',hp:[130,138],elite:1,s:1.25,m:[{n:'Inspection',b:12,self:{str:3}},{n:'Short Rations',d:10,add:['silt',3]},{n:'Both Barrels',d:9,x:2},{n:'Flogging',d:20}]},
  siren:{n:'Hoarse Siren',hp:[118,126],elite:1,s:1.2,m:[{n:'Croak',st:{vuln:2,weak:2}},{n:'Wrong Note',d:9,aff:['stung',4]},{n:'Chorus',d:6,x:3},{n:'Breathe',b:14,h:10}]},
- captain:{n:'Captain Fathom',hp:[170,170],boss:1,s:1.5,m:[{n:'Orders',b:12,self:{str:1}},{n:'Sabre',d:9,x:2},{n:'Keelhaul',d:18,st:{frail:2}},{n:'Bribe',d:10,add:['gold',2]}],
+ captain:{n:'Captain Fathom',hp:[170,170],boss:1,s:1.5,m:[{n:'En Garde',b:6,self:{parry:4}},{n:'Sabre',d:9,x:2},{n:'Keelhaul',d:16,st:{frail:2}},{n:'Bribe',d:10,add:['gold',2]}],
   m2:[{n:'Abandon Ship',b:16,self:{str:2},st:{vuln:2}},{n:'Broadside',d:4,x:4},{n:'Go Down With Me',d:22}]},
  // Waits in Act 2 when you ARE Captain Fathom
- coat:{n:'Your Empty Coat',hp:[170,170],boss:1,s:1.5,m:[{n:'Salute',b:12,self:{str:1}},{n:'Your Own Sabre',d:9,x:2},{n:'Sleeves',d:18,st:{frail:2}},{n:'Turn Out Your Pockets',d:10,add:['gold',2]}],
+ coat:{n:'Your Empty Coat',hp:[170,170],boss:1,s:1.5,m:[{n:'Salute',b:12,self:{str:1}},{n:'Your Own Sabre',d:9,x:2},{n:'Your Own Trick',d:6,echo:1},{n:'Turn Out Your Pockets',d:10,add:['gold',2]}],
   m2:[{n:'Come Unstitched',b:16,self:{str:2},st:{vuln:2}},{n:'Buttons',d:4,x:4},{n:'Put Me Back On',d:22}]},
  // They change shape. shed: switches to m2 (and to picture f_<id>2) the moment it drops to half HP. spill: who climbs out when it dies. hatch: what it becomes when its egg runs out.
  hermit:{n:'Crab in a Teapot',hp:[37,41],s:.95,shed:{vuln:9},st:{pot2:1},m:[{n:'Lid Down',b:9},{n:'Clatter',d:7,b:4},{n:'Spout',d:10}],m2:[{n:'Where Is My Pot',d:6,x:2},{n:'Indecent',d:12}]},
@@ -559,7 +565,7 @@ const FOES={
  snuff:{n:'The Snuffer',hp:[70,76],s:1.1,m:[{n:'Snuff',d:6,aff:['dark',4]},{n:'Cold Hands',d:17},{n:'Drip',d:6,x:3}]},
  saint:{n:'The Crushed Saint',hp:[180,190],elite:1,s:1.3,m:[{n:'Weigh Down',d:10,aff:['barn',4]},{n:'Penance',d:8,x:3},{n:'Absolve',b:18,h:12,self:{str:2}},{n:'Fall',d:28}]},
  mimic:{n:'Hungry Chest',hp:[165,175],elite:1,s:1.1,m:[{n:'Creak',b:20,self:{str:4}},{n:'Chomp',d:21},{n:'Spit Coins',d:9,x:2,add:['gold',2]}]},
- thirst:{n:'The Duchess',hp:[250,250],boss:1,greed:1,s:1.6,pay:{n:'Count the Coins',b:10},m:[{n:'Good Evening',d:12,add:['gold',2]},{n:'Look at Me',st:{weak:2,frail:2},b:14,self:{str:1}},{n:'Her Many Hands',d:5,x:4},{n:'Join the Collection',d:34,worst:1}],
+ thirst:{n:'The Duchess',hp:[250,250],boss:1,greed:1,s:1.6,pay:{n:'Count the Coins',b:10},m:[{n:'Good Evening',d:12,add:['gold',2]},{n:'Look at Me',st:{weak:2,frail:2},b:14,self:{str:1}},{n:'Her Many Hands',d:5,x:4},{n:'May I Have This Dance',b:10,st:{dance:1}},{n:'Join the Collection',d:34,worst:1}],
   m2:[{n:'Thief!',b:20,self:{str:2},add:['gold',3]},{n:'Mine, Mine',d:12,x:2,h:8},{n:'Weigh Him Down',st:{vuln:2},aff:['barn',4],b:10},{n:'Drag Him Under',d:40,worst:1}]}};
 // How each creature's body moves. ui/14a-alive.js bends the pictures, 08-motion.css has the entrances, lunges and deaths
 const BODY={
@@ -571,6 +577,14 @@ const BODY={
  heavy:'collect thirst saint warden mimic clam pearl',
  hang:'port star cannon'};
 const BODYOF=Object.fromEntries(Object.entries(BODY).flatMap(([b,l])=>l.split(' ').map(k=>[k,b])));
+// What each boss's name card says. sub: under the name. say: the first line (may be a function). rage: shouted at half health
+const BOSS={
+ mender:{sub:'Mends nets. Fills them, too.',say:'"Hold still, pet. This won\'t take a stitch."'},
+ forest:{sub:'Every stalk is a finger',say:'It leans down to see what you are.',rage:'Lights out'},
+ collect:{sub:'He has room for one more',say:'"Oh, lovely," he says. "A full set."',rage:'The big ones, then'},
+ captain:{sub:'Ninety years on the same watch',say:'"State your business. No? Good. I was bored."',rage:'Abandon ship!'},
+ coat:{sub:'It kept your shape',say:'It salutes. You feel your own arm go up.',rage:'Unstitched'},
+ thirst:{sub:'Everything down here is hers',say:()=>`"${G.relics.length} of my things," she says. "I counted."`,rage:'Thief!'}};
 const ACTS=[
  {n:'The Shallows',sub:'Warm water, bright coral, bad tempers',elder:0,easy:[['crab'],['gull','gull'],['slug'],['jelly','gull'],['octo'],['hermit'],['cutp']],hard:[['octo','gull'],['clam','jelly'],['clam','octo'],['gull','gull','gull'],['crab','urchin'],['jelly','slug'],['urchin','urchin','gull'],['jelly','jelly'],['nurse','crab'],['gull','lob','gull'],['nurse','lob'],['hermit','gull'],['cutp','urchin']],elite:[['warden'],['moray','moray']],boss:['mender']},
  {n:'The Wreckyard',sub:'Everyone else who came for the gold',elder:1,easy:[['hand'],['rat','rat'],['figure'],['cannon','rat'],['port','star'],['gent'],['porter'],['pup']],hard:[['purser','rat'],['purser','cannon'],['port','star','rat'],['hand','cannon'],['rat','rat','rat'],['ghoul','rat'],['figure','rat'],['ghoul','cannon'],['drum','hand'],['drum','rat','rat'],['porter','rat'],['porter','cannon'],['drum','figure']],elite:[['quarter'],['siren']],boss:['captain']},

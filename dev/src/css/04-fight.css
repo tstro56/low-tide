@@ -91,3 +91,8 @@
 @keyframes made{0%{transform:scale(.3);filter:brightness(4)}60%{transform:scale(1.12);filter:brightness(1.7)}100%{transform:none;filter:none}}
 #ov .mid{margin-inline:auto}
 .card[data-flag]::after{content:attr(data-flag);position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);z-index:3;white-space:nowrap;background:var(--ochre);color:var(--ink);font:700 14px/1.2 'Alegreya Sans',sans-serif;padding:2px 9px;border-radius:5px;pointer-events:none}
+/* the Captain's orders */
+#crew.can .gh{cursor:pointer}
+#crew.can .gh .pic{filter:drop-shadow(0 0 2px var(--ochre)) drop-shadow(0 0 5px rgba(242,189,98,.6))}
+#crew.can .gn{border-color:var(--ochre);box-shadow:0 0 0 1px var(--ochre)}
+.gh:active{transform:scale(.94)}

@@ -11,6 +11,7 @@ function score(){let s=0;if(C.over==='win')return 1e5+G.hp;if(C.over==='lose')re
  const bl=C.p.block+C.crew.filter(g=>g.j==='bos').reduce((a,g)=>a+jobVal(g),0);if(C.owe){const o=C.owe,near=o>=G.hp?60:0;s-=(o+near)*({5:.30,4:.42,3:.6,2:.85,1:1.25}[Math.min(5,C.due)]||.3)}s+=C.crew.length*(+process.env.GV||9);s-=Math.max(0,inc-bl)*1.6;s+=Math.min(bl,inc)*.1;s+=G.hp*1.2;{const p=Math.min(C.press,limit());s+=G.char==='diver'?(p>=10?p*3.2:p*2.6)-(C.press-p)*2:0}
  for(const k in C.p.st)if(!STATUS[k].bad&&k!=='cover')s+=(STATUS[k].flag?14:C.p.st[k]*(k==='rated'?.5:k==='songs'||k==='relief'||k==='haul'?9:k==='wake'?.8:3));s+=C.hand.length*.6+C.energy*.8;return s}
 async function bot(){let n=0;while(!C.over&&C.turn<60){
+ if(canOrder()){const o=j=>C.crew.find(g=>g.j===j);giveOrder(o('look')||o('cook')||o('gun')||o('bos'));continue}
  if(n++>3000)throw Error('loop');
  let best=score(),bm=null;
  for(const c of C.hand.filter(canPlay))for(const t of CARDS[c.id].t?alive():[null]){const g=clone(G),k=clone(C),i=C.hand.indexOf(c),ti=t?t.uid:-1;const sg=G,sc=C;G=g;C=k;await playCard(C.hand[i],ti<0?null:C.en.find(e=>e.uid===ti));const s=score();G=sg;C=sc;if(s>best+.01){best=s;bm=[c,t]}}

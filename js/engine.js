@@ -666,6 +666,7 @@ const foeMove = e => {
   const d = FOES[e.id];
   if (e.paid) return d.pay;
   const m = (e.ph ? d.m2 : d.m)[e.i];
+  if (m.echo) return { ...m, d: Math.max(m.d, Math.min(30, C.big || 0)) }; // your own biggest hit this turn
   return m.flee && G.cornered ? d.m.reduce((a, b) => ((b.d || 0) > (a.d || 0) ? b : a)) : m; // nowhere left to run
 };
 const loose = e => {
@@ -731,6 +732,14 @@ function hurtFoe(e, n, pierce) {
     e.st.shell = 0;
     UI.note('The shell cracks open');
   }
+  if (e.st.parry && !pierce && UI.src === 'card') {
+    n = Math.floor(n / 2);
+    if (!--e.st.parry) {
+      UI.note('His guard is down');
+      X.st(e, 'vuln', 2);
+    }
+  }
+  if (UI.src === 'card') C.big = Math.max(C.big || 0, n);
   const b = pierce ? 0 : Math.min(e.block, n);
   e.block -= b;
   n -= b;
@@ -770,6 +779,7 @@ function hurtMe(n, pierce) {
   if (!n) return;
   G.hp -= n;
   C.bled = 1;
+  if (!pierce && ps('brittle')) for (const e of alive()) if (FOES[e.id].m.some(m => m.st?.brittle)) X.st(e, 'bone', 1);
   if (G.hp <= 0 && has('bellr') && !G.bellUsed) {
     G.bellUsed = 1;
     G.hp = Math.floor(G.max * 0.4);
@@ -973,7 +983,7 @@ const X = {
     X.drop(g);
     return g;
   },
-  work(g) {
+  work(g, now) {
     if (!alive().length) return;
     if (g.j === 'gun') {
       const t = alive().reduce((a, b) => (b.hp < a.hp ? b : a));
@@ -990,6 +1000,7 @@ const X = {
           'vuln',
           2,
         );
+      else if (now) X.draw(1);
       else C.fed++;
     }
   },
@@ -1031,6 +1042,15 @@ function payDebt() {
   if (!canRepay()) return false;
   C.energy--;
   X.repay(RATE);
+  check();
+  return true;
+}
+// The Captain's orders: once a turn, one ghost does his job right now, for nothing
+const canOrder = () => !!(C && !C.over && C.phase === 'you' && C.crew.length && C.ordered !== C.turn && alive().length);
+function giveOrder(g) {
+  if (!canOrder() || !C.crew.includes(g)) return false;
+  C.ordered = C.turn;
+  X.work(g, true);
   check();
   return true;
 }
@@ -1149,6 +1169,8 @@ function startTurn() {
   C.slack = 0;
   C.atk = 0;
   C.n = 0;
+  C.big = 0;
+  C.step = null;
   C.vented = 0;
   C.tides = 0;
   C.p.st.cover = 0;
@@ -1196,6 +1218,10 @@ async function playCard(c, t) {
   C.phase = 'busy';
   UI.fx('play', c, t);
   if (c.aff === 'stung') X.lose(2);
+  if (ps('netted') && C.n > 4) X.lose(3);
+  const step = d.y === 'A' ? 'A' : 'B';
+  if (ps('dance') && C.step === step) X.lose(4);
+  C.step = step;
   if (c.ench === 'blood') X.lose(2);
   c.aff = null;
   if (!C.over) {
@@ -1248,6 +1274,17 @@ async function endTurn() {
     if (C.over) return;
   }
   for (const c of C.hand) if (c.id === 'leech' || c.id === 'gold') X.lose(2);
+  for (const c of C.hand)
+    if (c.id === 'seed') {
+      const s = C.en.find(e => FOES[e.id].vine && e.hp <= 0 && !e.fresh),
+        f = alive().find(e => FOES[e.id].heart);
+      if (s) regrow(s);
+      else if (f) {
+        const n = Math.min(10, f.max - f.hp);
+        f.hp += n;
+        UI.fx('heal', f, n);
+      }
+    }
   if (check()) return;
   if (C.crew.length) {
     await X.crewAct();
@@ -1272,6 +1309,7 @@ async function endTurn() {
   }
   C.hand = keep;
   for (const k of ['weak', 'frail']) if (C.p.st[k]) C.p.st[k]--;
+  C.p.st.netted = C.p.st.dance = 0;
   for (const e of C.en)
     if (e.hp <= 0 && FOES[e.id].twin && alive().some(x => FOES[x.id].twin && !x.fresh)) {
       e.hp = Math.ceil(e.max / 2);
@@ -1308,6 +1346,7 @@ async function endTurn() {
   }
   if (check()) return;
   if (hadV) C.p.st.vuln--;
+  if (ps('brittle')) C.p.st.brittle--;
   for (const e of alive()) {
     e.paid = 0;
     for (const k of ['weak', 'vuln', 'frail']) if (e.st[k]) e.st[k]--;
@@ -1325,10 +1364,18 @@ async function endTurn() {
     if (d.m2 && !e.ph && e.hp <= e.max / 2) {
       e.ph = 1;
       e.i = 0;
-      UI.note(d.n + ' changes');
+      if (d.boss) UI.fx('rage', e);
+      else UI.note(d.n + ' changes');
     } else e.i = (e.i + 1) % (e.ph ? d.m2 : d.m).length;
   }
   startTurn();
+}
+function regrow(o) {
+  o.hp = o.max;
+  o.block = 0;
+  o.st = {};
+  o.fresh = 1;
+  UI.fx('relight', o);
 }
 function filch(e, n) {
   n = Math.min(n, G.gold);
@@ -1398,11 +1445,7 @@ async function foeAct(e) {
     for (const o of C.en)
       if (n && o.id === 'stalk' && o.hp <= 0) {
         n--;
-        o.hp = o.max;
-        o.block = 0;
-        o.st = {};
-        o.fresh = 1;
-        UI.fx('relight', o);
+        regrow(o);
       }
   }
   if (m.h) {

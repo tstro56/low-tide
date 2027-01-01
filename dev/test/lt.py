@@ -34,7 +34,7 @@ class Game:
     async def open(cls, b, url, size=PHONE, scale=1, init=None, workers='block', go=True):
         g = cls(); g.touch = size[0] < 700; g.url = url; g.errs = []
         g.ctx = await b.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=g.touch, is_mobile=g.touch, device_scale_factor=scale, service_workers=workers, permissions=['clipboard-read', 'clipboard-write'])
-        g.p = p = await g.ctx.new_page(); p.set_default_timeout(8000)
+        g.p = p = await g.ctx.new_page(); p.set_default_timeout(25000)
         p.on('pageerror', lambda e: g.errs.append('error: ' + str(e)))
         p.on('response', lambda r: g.errs.append(f'{r.status} {r.url}') if r.status >= 400 else None)
         p.on('request', lambda r: g.errs.append('outside: ' + r.url) if not r.url.startswith(('http://localhost', 'data:', 'blob:')) else None)

@@ -8,14 +8,14 @@ const FOES={
  clam:{n:'Stubborn Clam',hp:[24,28],s:.85,st:{shell:1},m:[{n:'Snap',d:10},{n:'Sit There',b:6},{n:'Spit',d:4,x:2}]},
  warden:{n:'Bell Warden',hp:[86,92],elite:1,s:1.25,m:[{n:'Toll',st:{frail:2,vuln:2}},{n:'Ram',d:16},{n:'Clapper',d:7,x:2},{n:'Withdraw',b:12,self:{str:2}}]},
  moray:{n:'Twin Moray',hp:[42,46],elite:1,m:[{n:'Lunge',d:12},{n:'Coil',b:8,all:{str:1}},{n:'Gnash',d:5,x:2}]},
- mender:{n:'The Net-Mender',hp:[136,136],boss:1,s:1.5,m:[{n:'Cast Net',d:6,aff:['barn',3]},{n:'Two Hooks',d:8,x:2},{n:'Knot',b:14,self:{str:2}},{n:'Haul',d:17}]},
+ mender:{n:'The Net-Mender',hp:[136,136],boss:1,s:1.5,m:[{n:'Cast Net',d:6,aff:['barn',3]},{n:'Two Hooks',d:8,x:2},{n:'Knot',b:14,self:{str:2}},{n:'Over You Go',d:10,st:{netted:1}}]},
  // The Kelp Forest (the other Act 1)
  pike:{n:'Kelp Pike',hp:[36,40],s:1.05,m:[{n:'Lurk',b:10},{n:'Strike',d:14},{n:'Snap',d:8}]},
  dragon:{n:'Weedy Dragon',hp:[27,31],s:.88,m:[{n:'Sway',d:5,b:5},{n:'Shimmer',d:3,aff:['mis',2]},{n:'Dart',d:8}]},
  otter:{n:'Otter with a Rock',hp:[34,38],s:.95,m:[{n:'Crack It Open',d:4,x:2},{n:'The Rock',d:11},{n:'Float',b:6,h:6}]},
  weed:{n:'Tangleweed',hp:[24,28],s:.8,vine:1,m:[{n:'Tangle',d:3,aff:['tang',2]},{n:'Squeeze',d:8}]},
  stayed:{n:'The One Who Stayed',hp:[86,92],elite:1,s:1.25,m:[{n:'Hold Breath',b:10,self:{str:2}},{n:'Harpoon',d:15},{n:'Take Root',b:8,aff:['tang',3]},{n:'Let Go',d:7,x:2}]},
- forest:{n:'The Forest Itself',hp:[92,92],boss:1,heart:1,s:1.45,st:{rooted:1},m:[{n:'Sway',d:4,x:2},{n:'Choke',d:4,aff:['tang',3]},{n:'Grow Back',b:6,grow:2},{n:'Lean on You',d:12}],
+ forest:{n:'The Forest Itself',hp:[92,92],boss:1,heart:1,s:1.45,st:{rooted:1},m:[{n:'Sway',d:4,x:2},{n:'Choke',d:4,aff:['tang',3]},{n:'Grow Back',b:6,grow:2},{n:'Drop Seeds',b:8,add:['seed',2]},{n:'Lean on You',d:12}],
   m2:[{n:'Overgrow',grow:3,self:{str:1}},{n:'Thrash',d:3,x:4},{n:'Shut Out the Light',d:15}]},
  stalk:{n:'Stalk',hp:[10,12],s:.72,vine:1,m:[{n:'Lash',d:3},{n:'Reach',d:2,aff:['tang',1]}]},
  // The Whale Graveyard (the other Act 2)
@@ -24,7 +24,7 @@ const FOES={
  pod:{n:'Giant Isopod',hp:[44,48],s:.95,m:[{n:'Curl Up',b:14},{n:'Scuttle',d:7,x:2},{n:'Nibble',d:10,st:{frail:1}}]},
  boneworm:{n:'Bone Worms',hp:[25,29],s:.74,m:[{n:'Burrow',b:6,self:{str:1}},{n:'Bore',d:7}]},
  whaler:{n:'The Last Whaler',hp:[128,136],elite:1,s:1.25,m:[{n:'Harpoon',d:13,aff:['barn',2]},{n:'Boil the Pot',b:12,self:{str:2}},{n:'Flense',d:6,x:3},{n:'Haul In',d:19}]},
- collect:{n:'The Bone Collector',hp:[180,180],boss:1,s:1.55,st:{bone:3},m:[{n:'Bone Club',d:13},{n:'Collect',self:{bone:2}},{n:'Rattle',d:4,x:3},{n:'Sort Through You',d:8,aff:['barn',3]}],
+ collect:{n:'The Bone Collector',hp:[180,180],boss:1,s:1.55,st:{bone:3},m:[{n:'Bone Club',d:13},{n:'Collect',self:{bone:2}},{n:'Hold Still',d:6,st:{brittle:2}},{n:'Rattle',d:4,x:3},{n:'Sort Through You',d:8,aff:['barn',3]}],
   m2:[{n:'Take the Big Ones',self:{bone:3}},{n:'Rib Cage',d:12,st:{frail:2}},{n:'Falling Skeleton',d:4,x:4},{n:'Skull Throw',d:20}]},
  hand:{n:'Drowned Deckhand',hp:[48,54],m:[{n:'Cutlass',d:12},{n:'Guard',d:8,b:8},{n:'Cough',d:4,st:{frail:2}}]},
  figure:{n:'Figurehead',hp:[54,60],m:[{n:'Splinters',d:5,x:3},{n:'Stare',b:10,st:{vuln:2}},{n:'Headlong',d:15}]},
@@ -36,10 +36,10 @@ const FOES={
  star:{n:'Starboard Lamp',hp:[30,32],s:.78,twin:1,st:{bond:1},m:[{n:'Dazzle',d:4,st:{weak:1}},{n:'Signal',d:8}]},
  quarter:{n:'The Quartermaster',hp:[130,138],elite:1,s:1.25,m:[{n:'Inspection',b:12,self:{str:3}},{n:'Short Rations',d:10,add:['silt',3]},{n:'Both Barrels',d:9,x:2},{n:'Flogging',d:20}]},
  siren:{n:'Hoarse Siren',hp:[118,126],elite:1,s:1.2,m:[{n:'Croak',st:{vuln:2,weak:2}},{n:'Wrong Note',d:9,aff:['stung',4]},{n:'Chorus',d:6,x:3},{n:'Breathe',b:14,h:10}]},
- captain:{n:'Captain Fathom',hp:[170,170],boss:1,s:1.5,m:[{n:'Orders',b:12,self:{str:1}},{n:'Sabre',d:9,x:2},{n:'Keelhaul',d:18,st:{frail:2}},{n:'Bribe',d:10,add:['gold',2]}],
+ captain:{n:'Captain Fathom',hp:[170,170],boss:1,s:1.5,m:[{n:'En Garde',b:6,self:{parry:4}},{n:'Sabre',d:9,x:2},{n:'Keelhaul',d:16,st:{frail:2}},{n:'Bribe',d:10,add:['gold',2]}],
   m2:[{n:'Abandon Ship',b:16,self:{str:2},st:{vuln:2}},{n:'Broadside',d:4,x:4},{n:'Go Down With Me',d:22}]},
  // Waits in Act 2 when you ARE Captain Fathom
- coat:{n:'Your Empty Coat',hp:[170,170],boss:1,s:1.5,m:[{n:'Salute',b:12,self:{str:1}},{n:'Your Own Sabre',d:9,x:2},{n:'Sleeves',d:18,st:{frail:2}},{n:'Turn Out Your Pockets',d:10,add:['gold',2]}],
+ coat:{n:'Your Empty Coat',hp:[170,170],boss:1,s:1.5,m:[{n:'Salute',b:12,self:{str:1}},{n:'Your Own Sabre',d:9,x:2},{n:'Your Own Trick',d:6,echo:1},{n:'Turn Out Your Pockets',d:10,add:['gold',2]}],
   m2:[{n:'Come Unstitched',b:16,self:{str:2},st:{vuln:2}},{n:'Buttons',d:4,x:4},{n:'Put Me Back On',d:22}]},
  // They change shape. shed: switches to m2 (and to picture f_<id>2) the moment it drops to half HP. spill: who climbs out when it dies. hatch: what it becomes when its egg runs out.
  hermit:{n:'Crab in a Teapot',hp:[37,41],s:.95,shed:{vuln:9},st:{pot2:1},m:[{n:'Lid Down',b:9},{n:'Clatter',d:7,b:4},{n:'Spout',d:10}],m2:[{n:'Where Is My Pot',d:6,x:2},{n:'Indecent',d:12}]},
@@ -67,5 +67,5 @@ const FOES={
  snuff:{n:'The Snuffer',hp:[70,76],s:1.1,m:[{n:'Snuff',d:6,aff:['dark',4]},{n:'Cold Hands',d:17},{n:'Drip',d:6,x:3}]},
  saint:{n:'The Crushed Saint',hp:[180,190],elite:1,s:1.3,m:[{n:'Weigh Down',d:10,aff:['barn',4]},{n:'Penance',d:8,x:3},{n:'Absolve',b:18,h:12,self:{str:2}},{n:'Fall',d:28}]},
  mimic:{n:'Hungry Chest',hp:[165,175],elite:1,s:1.1,m:[{n:'Creak',b:20,self:{str:4}},{n:'Chomp',d:21},{n:'Spit Coins',d:9,x:2,add:['gold',2]}]},
- thirst:{n:'The Duchess',hp:[250,250],boss:1,greed:1,s:1.6,pay:{n:'Count the Coins',b:10},m:[{n:'Good Evening',d:12,add:['gold',2]},{n:'Look at Me',st:{weak:2,frail:2},b:14,self:{str:1}},{n:'Her Many Hands',d:5,x:4},{n:'Join the Collection',d:34,worst:1}],
+ thirst:{n:'The Duchess',hp:[250,250],boss:1,greed:1,s:1.6,pay:{n:'Count the Coins',b:10},m:[{n:'Good Evening',d:12,add:['gold',2]},{n:'Look at Me',st:{weak:2,frail:2},b:14,self:{str:1}},{n:'Her Many Hands',d:5,x:4},{n:'May I Have This Dance',b:10,st:{dance:1}},{n:'Join the Collection',d:34,worst:1}],
   m2:[{n:'Thief!',b:20,self:{str:2},add:['gold',3]},{n:'Mine, Mine',d:12,x:2,h:8},{n:'Weigh Him Down',st:{vuln:2},aff:['barn',4],b:10},{n:'Drag Him Under',d:40,worst:1}]}};

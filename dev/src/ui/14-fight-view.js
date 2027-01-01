@@ -1,5 +1,6 @@
 const ghostTip = g =>
   tips([
+    ['Orders', 'Once a turn, tap a ghost and he does his job right away as well.'],
     [
       `${JOBS[g.j].n}`,
       g.j === 'gun'
@@ -33,6 +34,7 @@ const addGhost = g => {
 const crewView = () => {
   const w = $('#crew');
   if (!w) return;
+  w.classList.toggle('can', canOrder());
   for (const b of [...w.children]) if (!C.crew.some(g => g.uid === b.dataset.g)) b.remove();
   for (const g of C.crew) {
     addGhost(g);
@@ -207,8 +209,9 @@ function fight() {
   setTimeout(() => $('#cb')?.classList.remove('enter'), 1100);
   AU.sfx('deal');
   sync();
-  banner(G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n);
-  if (FOES[G.enc[0]].greed) setTimeout(() => UI.note(`"${G.relics.length} of my things," she says. "I counted."`), 900);
+  const boss = G.kind === 'boss' && BOSS[G.enc[0]];
+  if (boss) entrance(G.enc[0]);
+  else banner(G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n);
 }
 const banner = t => {
   const b = $('#ban');

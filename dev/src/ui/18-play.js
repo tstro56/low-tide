@@ -72,6 +72,21 @@ async function doRepay() {
   busy = false;
   await after();
 }
+async function doOrder(g) {
+  if (busy || !canOrder()) return;
+  const b4 = snap(),
+    rg = G.rng,
+    dl = C.draw.length;
+  busy = true;
+  sel = pot = null;
+  hideTip();
+  giveOrder(g);
+  sync();
+  await drain();
+  mark(b4, rg, dl);
+  busy = false;
+  await after();
+}
 async function doPay() {
   past.length = 0;
   if (busy || !C || C.phase !== 'you' || !payFoe()) return UI.note('Not enough pearls');

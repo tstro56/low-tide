@@ -538,6 +538,20 @@ async function perform(e) {
     await wait(420);
     return;
   }
+  if (k === 'rage') {
+    cb.classList.add('hush');
+    AU.sfx('charge');
+    windUp(u);
+    await wait(420);
+    cb.classList.remove('hush');
+    AU.sfx('burst');
+    lunge(u);
+    quake(1);
+    shout(BOSS[u.id]?.rage || 'Enough');
+    units();
+    await wait(620);
+    return;
+  }
   if (k === 'flee') {
     AU.sfx('splash', 0.5);
     el?.classList.add('flee');

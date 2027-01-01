@@ -68,6 +68,7 @@ const foeMove = e => {
   const d = FOES[e.id];
   if (e.paid) return d.pay;
   const m = (e.ph ? d.m2 : d.m)[e.i];
+  if (m.echo) return { ...m, d: Math.max(m.d, Math.min(30, C.big || 0)) }; // your own biggest hit this turn
   return m.flee && G.cornered ? d.m.reduce((a, b) => ((b.d || 0) > (a.d || 0) ? b : a)) : m; // nowhere left to run
 };
 const loose = e => {
@@ -133,6 +134,14 @@ function hurtFoe(e, n, pierce) {
     e.st.shell = 0;
     UI.note('The shell cracks open');
   }
+  if (e.st.parry && !pierce && UI.src === 'card') {
+    n = Math.floor(n / 2);
+    if (!--e.st.parry) {
+      UI.note('His guard is down');
+      X.st(e, 'vuln', 2);
+    }
+  }
+  if (UI.src === 'card') C.big = Math.max(C.big || 0, n);
   const b = pierce ? 0 : Math.min(e.block, n);
   e.block -= b;
   n -= b;
@@ -172,6 +181,7 @@ function hurtMe(n, pierce) {
   if (!n) return;
   G.hp -= n;
   C.bled = 1;
+  if (!pierce && ps('brittle')) for (const e of alive()) if (FOES[e.id].m.some(m => m.st?.brittle)) X.st(e, 'bone', 1);
   if (G.hp <= 0 && has('bellr') && !G.bellUsed) {
     G.bellUsed = 1;
     G.hp = Math.floor(G.max * 0.4);

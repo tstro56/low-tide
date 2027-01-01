@@ -148,6 +148,19 @@ async def hands(b, url):
         check('creatures are big and nothing hangs off the screen' + S, await g.js("[[...document.querySelectorAll('.foe .pic')].every(p=>p.clientHeight>=(innerWidth>innerHeight?105:60)),['#et','#en','#gauge'].every(q=>{const r=document.querySelector(q).getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})]"), [True, True])
         check('creatures move' + S, await g.js("document.querySelectorAll('.pic.live canvas').length"), 3); check('no errors with a full hand' + S, g.errs, []); await g.ctx.close()
 
+async def bosses(b, url):
+    for size in (PHONE, LAND):
+        g = await Game.open(b, url, size); S = f' at {size[0]}px'
+        for who in ('mender', 'forest,stalk,stalk,stalk', 'captain', 'coat', 'collect', 'thirst'):
+            await g.js("()=>{newRun('cap',9);G.act=1;G.map=genMap();G.kind='boss';G.enc='" + who + "'.split(',');G.deck=['k_cut','k_coat','k_cut'].map(i=>make(i));G.screen='combat';show()}"); await g.p.wait_for_timeout(350)
+            n = await g.js("document.querySelector('#intro h2')?.textContent"); await g.tap('#intro', 200); await g.ready()
+            if not n or await g.js("!!document.querySelector('.arrive')"): check(f'{who} arrives{S}', n, 'a name, then the fight')
+        await g.js("()=>{X.aboard('gun');sync()}"); await g.p.wait_for_timeout(700); h = await g.js('C.en[0].hp'); await g.tap('.gh', 900); await g.ready()
+        check('a ghost takes an order' + S, [await g.js('C.ordered===C.turn'), await g.js('C.en[0].hp') < h], [True, True])
+        r = await g.js("(()=>{const a=document.querySelector('.gh').getBoundingClientRect(),b=document.querySelector('#gauge').getBoundingClientRect();return Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))*(a.left<b.right?1:0)})()")
+        check('the crew is not hidden' + S, r < 14, True)
+        await g.js("()=>{C.en[0].hp=C.en[0].max/2-1;C.p.block=99}"); await g.end(); check('no errors with bosses' + S, [await g.js('C.en[0].ph'), g.errs], [1, []]); await g.ctx.close()
+
 async def menus(b, url):
     for size in (SMALL, DESK):
         g = await Game.open(b, url, size, init=ALL_OPEN)
@@ -167,7 +180,7 @@ async def main(only):
     async with async_playwright() as pw:
         with Server() as s:
             b = await pw.chromium.launch(); U = s.url
-            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'hands': lambda: hands(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'offline': lambda: offline(b, U)}
+            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'hands': lambda: hands(b, U), 'bosses': lambda: bosses(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'offline': lambda: offline(b, U)}
             async def run(k):
                 try: await parts[k]()
                 except Exception as e: print(f'FAIL {k} stopped: {str(e).splitlines()[0]} at {traceback.extract_tb(e.__traceback__)[1].lineno}', flush=True)

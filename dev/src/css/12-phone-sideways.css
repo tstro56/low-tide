@@ -118,3 +118,7 @@
   .wh{width:58px;height:58px;padding:2px}
   .whos{gap:7px}
 }
+@media(orientation:landscape) and (max-height:500px){
+  #intro .nm3{left:calc(22px + var(--sl));bottom:12%;max-width:52vw}
+  #intro h2{font-size:clamp(40px,7.4vw,62px)}
+}

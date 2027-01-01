@@ -187,7 +187,7 @@ const X = {
     X.drop(g);
     return g;
   },
-  work(g) {
+  work(g, now) {
     if (!alive().length) return;
     if (g.j === 'gun') {
       const t = alive().reduce((a, b) => (b.hp < a.hp ? b : a));
@@ -204,6 +204,7 @@ const X = {
           'vuln',
           2,
         );
+      else if (now) X.draw(1);
       else C.fed++;
     }
   },

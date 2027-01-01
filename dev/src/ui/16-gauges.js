@@ -26,7 +26,7 @@ const GAUGE = {
   cap(g) {
     g.innerHTML =
       motif('skull') +
-      `<span ${tipAttr('Crew', 'Up to three ghosts work for you at the end of your turn, from left to right. A fourth has no room, so he does his job once and leaves.')}><b>${C.crew.length}/3</b>${C.crew.length ? 'Ghosts aboard' : 'Nobody aboard'}</span>`;
+      `<span ${tipAttr('Crew', 'Up to three ghosts work for you at the end of your turn, from left to right. A fourth has no room, so he does his job once and leaves. Orders: once a turn, tap a ghost and he does his job right away as well.')}><b>${C.crew.length}/3</b>${canOrder() ? 'Tap one to order' : C.crew.length ? (C.ordered === C.turn ? 'Order given' : 'Ghosts aboard') : 'Nobody aboard'}</span>`;
   },
   debt(g) {
     const o = C.owe,

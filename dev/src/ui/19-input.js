@@ -132,6 +132,8 @@ main.addEventListener('click', e => {
   if (e.target.closest('#et')) return doEnd();
   if (e.target.closest('#pay')) return doPay();
   if (e.target.closest('#repay')) return doRepay();
+  const gh = !gres && e.target.closest('.gh');
+  if (gh && canOrder()) return doOrder(C.crew.find(g => g.uid === gh.dataset.g));
   const pl = e.target.closest('.pile')?.dataset.a;
   if (pl)
     return showCards(
