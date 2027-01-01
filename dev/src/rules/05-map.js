@@ -170,9 +170,7 @@ async function takeGift(i) {
 const FOIL = [['mort', 'dot'], ['gulp']],
   ferryHere = (a = G.act) => a === ACTS.length - 1 && !!G.foil?.[a];
 const bossOf = a =>
-  G.foil?.[a] && FOIL[a]
-    ? FOIL[a]
-    : (a === 1 && G.char === 'cap' && !G.place?.[1] ? ['coat'] : placeOf(a).boss),
+    G.foil?.[a] && FOIL[a] ? FOIL[a] : a === 1 && G.char === 'cap' && !G.place?.[1] ? ['coat'] : placeOf(a).boss,
   deep = n => (G.depth || 0) >= n;
 function enterNode(n) {
   if (n.type === 'hunt' && !G.hunt) n.type = 'fight';
@@ -271,8 +269,18 @@ const DARES = ['fight', 'elite', 'mark', 'hunt', 'ferry', 'boss'],
   canDare = () => !G.daily && !G.tut,
   STAKES = [
     { n: 'Raise the stakes', hp: 1, gold: 1 },
-    { n: 'Stakes raised', hp: 1.2, gold: 2, d: 'Next fight: foes have 20% more HP and hit harder. Double pearls, and a card comes upgraded.' },
-    { n: 'Stakes doubled', hp: 1.45, gold: 3, d: 'Next fight: foes have 45% more HP and hit much harder. Triple pearls, a vial, and every card upgraded, one of them rare.' },
+    {
+      n: 'Stakes raised',
+      hp: 1.2,
+      gold: 2,
+      d: 'Next fight: foes have 20% more HP and hit harder. Double pearls, and a card comes upgraded.',
+    },
+    {
+      n: 'Stakes doubled',
+      hp: 1.45,
+      gold: 3,
+      d: 'Next fight: foes have 45% more HP and hit much harder. Triple pearls, a vial, and every card upgraded, one of them rare.',
+    },
   ];
 // Cargo hold: every swim further in is better loot and worse odds. Lose your nerve too late and you drop the lot.
 const HOLD = [

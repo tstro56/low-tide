@@ -76,7 +76,8 @@ export function content() {
   for (const d of g.DAILY)
     for (const x of d.d.split(' ')) need(g.CARDS[x.split('*')[0]]?.c === d.c, `daily ${d.n}: ${x} is not ${d.c}'s`);
   for (const t of g.TWISTS) need(g.RELICS[t], `twist ${t}`);
-  for (const e in g.FOES) if (g.FOES[e].boss && !g.FOES[e].side) need(g.BOSS[e], `boss ${e}: no words for its entrance (16b-boss-words)`);
+  for (const e in g.FOES)
+    if (g.FOES[e].boss && !g.FOES[e].side) need(g.BOSS[e], `boss ${e}: no words for its entrance (16b-boss-words)`);
   for (const e in g.FOES) need(g.BODYOF[e], `foe ${e}: not in BODY (16a-bodies), so it does not know how to move`);
   for (const [k, r] of Object.entries(g.RELICS)) {
     icon(r.i, `relic ${k}`);

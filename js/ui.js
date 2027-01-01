@@ -1291,7 +1291,7 @@ const SCREENS = {
     const fresh = !saved && !prog.lvl && !prog.sal && !(store.get('lowtide.log') || []).length,
       tx = (o, n, b) => `<button class="mi b${b}" data-o="${o}">${n}</button>`;
     main.innerHTML = `<div class="tt ${entered ? '' : 'in'}"><div class="sc" aria-hidden="true"><img src="img/title.webp" alt="" draggable="false">${LIDS}</div><div class="flr" aria-hidden="true"></div><h1><img src="img/logo.webp" alt="Low Tide" draggable="false"></h1>
- <nav>${holding ? '<button class="mi go" disabled>Finding your save</button>' : saved ? `<button class="mi go" data-o="cont">Continue<small>${CHARS[saved.char].n}, ${placeOf(saved.act, saved).n}</small></button>${tx('new', 'New dive', 1)}` : `<button class="mi go" data-o="new">Dive</button>${fresh ? tx('learn', 'Learn to play', 1) : ''}`}
+ <nav>${holding ? '<button class="mi go" disabled>Finding your save</button>' : saved ? `<button class="mi go" data-o="cont">Continue<small>${placeOf(saved.act, saved).n}</small></button>${tx('new', 'New dive', 1)}` : `<button class="mi go" data-o="new">Dive</button>${fresh ? tx('learn', 'Learn to play', 1) : ''}`}
  ${holding ? '' : `<div class="sis">${tx('day', 'Daily dive', 2)}${tx('locker', 'Locker', 3)}${tx('menu', 'More', 4)}</div>`}</nav></div>`;
     entered = 1;
     on(o => {
@@ -1782,24 +1782,24 @@ const about = n =>
   n.type === 'mark'
     ? `${names(n.enc)}. Meaner than an elite, and you can always swim around it. Guards ${RELICS[n.relic]?.n || 'a relic'}${n.relic ? ': ' + RELICS[n.relic].d : '.'}`
     : n.type === 'elite'
-    ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
-      (n.relic ? ` Guards ${RELICS[n.relic].n}: ${RELICS[n.relic].d}` : ' Guards a relic.')
-    : {
-        fight:
-          'Pearls and a card.' +
-          (n.rule
-            ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
-            : ''),
-        event: 'Could be anything.',
-        hunt: G.hunt
-          ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
-          : '',
-        shop: 'Cards, relics and vials for pearls. Remove a card.',
-        rest: 'Sleep to heal, or upgrade a card.',
-        chest: 'A free relic.',
-        hold: 'Push your luck. Better loot the further in you go.',
-        current: 'Swim to any room in the next row, or grab 45 pearls.',
-      }[n.type] || '';
+      ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
+        (n.relic ? ` Guards ${RELICS[n.relic].n}: ${RELICS[n.relic].d}` : ' Guards a relic.')
+      : {
+          fight:
+            'Pearls and a card.' +
+            (n.rule
+              ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
+              : ''),
+          event: 'Could be anything.',
+          hunt: G.hunt
+            ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
+            : '',
+          shop: 'Cards, relics and vials for pearls. Remove a card.',
+          rest: 'Sleep to heal, or upgrade a card.',
+          chest: 'A free relic.',
+          hold: 'Push your luck. Better loot the further in you go.',
+          current: 'Swim to any room in the next row, or grab 45 pearls.',
+        }[n.type] || '';
 const NODE = {
   fight: 'Fight',
   elite: 'Elite',
@@ -1924,7 +1924,9 @@ function drawMap(root, live) {
     if (!n) return;
     hideTip();
     AU.sfx('click');
-    enterNode(n.dataset.n === 'boss' ? b : n.dataset.n === 'ferry' ? fy : go.find(g => g.r + ',' + g.c === n.dataset.n));
+    enterNode(
+      n.dataset.n === 'boss' ? b : n.dataset.n === 'ferry' ? fy : go.find(g => g.r + ',' + g.c === n.dataset.n),
+    );
     show();
   };
 }
@@ -2667,7 +2669,10 @@ function foeTip(e) {
       }
     };
   if (m.d) say.push(`Attacks for ${calcHit(e, null, m.d)}${m.x ? `, ${m.x} times` : ''}`);
-  if (m.row) say.push(`Hits ${alive().find(o => o.id === d.ex) ? FOES[d.ex].n : 'nobody'} for ${m.row + (e.st.str || 0)}. Not you, this time`);
+  if (m.row)
+    say.push(
+      `Hits ${alive().find(o => o.id === d.ex) ? FOES[d.ex].n : 'nobody'} for ${m.row + (e.st.str || 0)}. Not you, this time`,
+    );
   if (m.swallow) say.push('Then swallows you. You fight from inside until you cut your way out');
   if (giftNow(e)) say.push(`Plays your card for ${calcHit(e, null, e.st.gifta)} more`);
   if (m.b) say.push(`Gains ${m.b} Block`);
@@ -2710,14 +2715,21 @@ function foeTip(e) {
   } else if (m.worst) more.push(['Her worst attack', `Pay her ${payPrice()} pearls and she skips it.`]);
   if (e.paid && !d.pay) more.push(['Paid', 'He keeps his side of it. This turn.']);
   else if (e.paid) more.push(['Paid', 'She is too busy counting to hurt you.']);
-  if (d.m2 && !e.ph && !d.shed && !d.ex && !d.gulp && !d.sleeps) more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
+  if (d.m2 && !e.ph && !d.shed && !d.ex && !d.gulp && !d.sleeps)
+    more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
   return tips([[`${d.n}: ${m.n}`, say.join('. ') + '.'], ...more, ...nowOn(e.st, e.block)]);
 }
 // What the Ferryman asks for, and the catch
 const TOLL = {
-  gold: { ask: () => `Pay him ${payPrice()} pearls`, but: 'It makes him 1 Strength stronger, and he asks for more next time.' },
+  gold: {
+    ask: () => `Pay him ${payPrice()} pearls`,
+    but: 'It makes him 1 Strength stronger, and he asks for more next time.',
+  },
   hp: { ask: () => `Give him ${payPrice()} HP`, but: 'He heals twice what you lose.' },
-  card: { ask: () => 'Give him a card', but: 'You lose it for this fight, and he plays it next turn. A card that cannot be played does him no good at all.' },
+  card: {
+    ask: () => 'Give him a card',
+    but: 'You lose it for this fight, and he plays it next turn. A card that cannot be played does him no good at all.',
+  },
 };
 function intent(e) {
   if (has('blind')) return `<div class="int"><i>${motif('blind')}</i></div>`;
@@ -2726,7 +2738,10 @@ function intent(e) {
     ic = k => `<i>${motif(k)}</i>`;
   if (m.flee) o.push(ic('ferry') + 'Leaves');
   if (m.d) o.push(`${ic('n_fight')}${calcHit(e, null, m.d)}${m.x ? '×' + m.x : ''}`);
-  if (m.row) o.push(`${ic('n_fight')}${m.row + (e.st.str || 0)}<small>${alive().some(o => o.id === FOES[e.id].ex) ? FOES[FOES[e.id].ex].n : 'nobody'}</small>`);
+  if (m.row)
+    o.push(
+      `${ic('n_fight')}${m.row + (e.st.str || 0)}<small>${alive().some(o => o.id === FOES[e.id].ex) ? FOES[FOES[e.id].ex].n : 'nobody'}</small>`,
+    );
   if (m.swallow) o.push(ic('tooth'));
   if (giftNow(e)) o.push('+' + calcHit(e, null, e.st.gifta));
   if (m.b) o.push(ic('plate'));
@@ -2791,7 +2806,8 @@ function fight() {
   if (G.stake) $('#cb').classList.add('staked');
   const boss = G.kind === 'boss' && BOSS[G.enc[0]];
   if (boss) entrance(G.enc[0]);
-  else banner((G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) + (G.stake ? `<small>${STAKES[G.stake].n}</small>` : ''));
+  else
+    banner((G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) + (G.stake ? `<small>${STAKES[G.stake].n}</small>` : ''));
 }
 const banner = t => {
   const b = $('#ban');

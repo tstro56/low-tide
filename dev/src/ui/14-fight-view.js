@@ -107,7 +107,10 @@ function foeTip(e) {
       }
     };
   if (m.d) say.push(`Attacks for ${calcHit(e, null, m.d)}${m.x ? `, ${m.x} times` : ''}`);
-  if (m.row) say.push(`Hits ${alive().find(o => o.id === d.ex) ? FOES[d.ex].n : 'nobody'} for ${m.row + (e.st.str || 0)}. Not you, this time`);
+  if (m.row)
+    say.push(
+      `Hits ${alive().find(o => o.id === d.ex) ? FOES[d.ex].n : 'nobody'} for ${m.row + (e.st.str || 0)}. Not you, this time`,
+    );
   if (m.swallow) say.push('Then swallows you. You fight from inside until you cut your way out');
   if (giftNow(e)) say.push(`Plays your card for ${calcHit(e, null, e.st.gifta)} more`);
   if (m.b) say.push(`Gains ${m.b} Block`);
@@ -150,14 +153,21 @@ function foeTip(e) {
   } else if (m.worst) more.push(['Her worst attack', `Pay her ${payPrice()} pearls and she skips it.`]);
   if (e.paid && !d.pay) more.push(['Paid', 'He keeps his side of it. This turn.']);
   else if (e.paid) more.push(['Paid', 'She is too busy counting to hurt you.']);
-  if (d.m2 && !e.ph && !d.shed && !d.ex && !d.gulp && !d.sleeps) more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
+  if (d.m2 && !e.ph && !d.shed && !d.ex && !d.gulp && !d.sleeps)
+    more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
   return tips([[`${d.n}: ${m.n}`, say.join('. ') + '.'], ...more, ...nowOn(e.st, e.block)]);
 }
 // What the Ferryman asks for, and the catch
 const TOLL = {
-  gold: { ask: () => `Pay him ${payPrice()} pearls`, but: 'It makes him 1 Strength stronger, and he asks for more next time.' },
+  gold: {
+    ask: () => `Pay him ${payPrice()} pearls`,
+    but: 'It makes him 1 Strength stronger, and he asks for more next time.',
+  },
   hp: { ask: () => `Give him ${payPrice()} HP`, but: 'He heals twice what you lose.' },
-  card: { ask: () => 'Give him a card', but: 'You lose it for this fight, and he plays it next turn. A card that cannot be played does him no good at all.' },
+  card: {
+    ask: () => 'Give him a card',
+    but: 'You lose it for this fight, and he plays it next turn. A card that cannot be played does him no good at all.',
+  },
 };
 function intent(e) {
   if (has('blind')) return `<div class="int"><i>${motif('blind')}</i></div>`;
@@ -166,7 +176,10 @@ function intent(e) {
     ic = k => `<i>${motif(k)}</i>`;
   if (m.flee) o.push(ic('ferry') + 'Leaves');
   if (m.d) o.push(`${ic('n_fight')}${calcHit(e, null, m.d)}${m.x ? '×' + m.x : ''}`);
-  if (m.row) o.push(`${ic('n_fight')}${m.row + (e.st.str || 0)}<small>${alive().some(o => o.id === FOES[e.id].ex) ? FOES[FOES[e.id].ex].n : 'nobody'}</small>`);
+  if (m.row)
+    o.push(
+      `${ic('n_fight')}${m.row + (e.st.str || 0)}<small>${alive().some(o => o.id === FOES[e.id].ex) ? FOES[FOES[e.id].ex].n : 'nobody'}</small>`,
+    );
   if (m.swallow) o.push(ic('tooth'));
   if (giftNow(e)) o.push('+' + calcHit(e, null, e.st.gifta));
   if (m.b) o.push(ic('plate'));
@@ -231,7 +244,8 @@ function fight() {
   if (G.stake) $('#cb').classList.add('staked');
   const boss = G.kind === 'boss' && BOSS[G.enc[0]];
   if (boss) entrance(G.enc[0]);
-  else banner((G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) + (G.stake ? `<small>${STAKES[G.stake].n}</small>` : ''));
+  else
+    banner((G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) + (G.stake ? `<small>${STAKES[G.stake].n}</small>` : ''));
 }
 const banner = t => {
   const b = $('#ban');

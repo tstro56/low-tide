@@ -11,24 +11,24 @@ const about = n =>
   n.type === 'mark'
     ? `${names(n.enc)}. Meaner than an elite, and you can always swim around it. Guards ${RELICS[n.relic]?.n || 'a relic'}${n.relic ? ': ' + RELICS[n.relic].d : '.'}`
     : n.type === 'elite'
-    ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
-      (n.relic ? ` Guards ${RELICS[n.relic].n}: ${RELICS[n.relic].d}` : ' Guards a relic.')
-    : {
-        fight:
-          'Pearls and a card.' +
-          (n.rule
-            ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
-            : ''),
-        event: 'Could be anything.',
-        hunt: G.hunt
-          ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
-          : '',
-        shop: 'Cards, relics and vials for pearls. Remove a card.',
-        rest: 'Sleep to heal, or upgrade a card.',
-        chest: 'A free relic.',
-        hold: 'Push your luck. Better loot the further in you go.',
-        current: 'Swim to any room in the next row, or grab 45 pearls.',
-      }[n.type] || '';
+      ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
+        (n.relic ? ` Guards ${RELICS[n.relic].n}: ${RELICS[n.relic].d}` : ' Guards a relic.')
+      : {
+          fight:
+            'Pearls and a card.' +
+            (n.rule
+              ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
+              : ''),
+          event: 'Could be anything.',
+          hunt: G.hunt
+            ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
+            : '',
+          shop: 'Cards, relics and vials for pearls. Remove a card.',
+          rest: 'Sleep to heal, or upgrade a card.',
+          chest: 'A free relic.',
+          hold: 'Push your luck. Better loot the further in you go.',
+          current: 'Swim to any room in the next row, or grab 45 pearls.',
+        }[n.type] || '';
 const NODE = {
   fight: 'Fight',
   elite: 'Elite',
@@ -153,7 +153,9 @@ function drawMap(root, live) {
     if (!n) return;
     hideTip();
     AU.sfx('click');
-    enterNode(n.dataset.n === 'boss' ? b : n.dataset.n === 'ferry' ? fy : go.find(g => g.r + ',' + g.c === n.dataset.n));
+    enterNode(
+      n.dataset.n === 'boss' ? b : n.dataset.n === 'ferry' ? fy : go.find(g => g.r + ',' + g.c === n.dataset.n),
+    );
     show();
   };
 }
