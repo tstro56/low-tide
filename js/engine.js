@@ -29,11 +29,17 @@ const shuffle = a => {
   }
   return a;
 };
-const has = r => G.relics.includes(r);
+const mine = () => (C?.gone ? G.relics.filter(r => r !== C.gone) : G.relics); // a stolen relic does nothing until you get it back
+const has = r => mine().includes(r);
 /* ---------- cards ---------- */
 const make = (id, up = 0, ench = null) => ({ uid: ++G.uid, id, up, ench });
 const p2 = (c, k) => c.up === 2 && path2(c.id) === k;
-const vals = c => ({ ...CARDS[c.id].v, ...(c.up === 1 ? CARDS[c.id].u : {}) });
+const vals = c => {
+  const d = CARDS[c.id],
+    v = { ...d.v, ...(c.up === 1 ? d.u : {}) };
+  if (c.g) v[d.grow] += c.g; // grown during this fight
+  return v;
+};
 const kw = (c, k) => {
   const d = CARDS[c.id],
     u = c.up === 1 && d.u.k != null ? d.u.k : d.k || '';
@@ -55,6 +61,7 @@ const cost = c => {
   if (C && d.costf) n = d.costf(C, n);
   if (c.ench === 'buoyant') n--;
   if (C && !C.n && has('t_first')) return 0;
+  if (C && d.y === 'A' && !C.atk && ps('table') && !C.crew.length) return 0;
   if (c.aff === 'barn' || c.aff === 'tang') n++;
   return Math.max(0, n);
 };
@@ -291,8 +298,9 @@ const nextNodes = () => {
   if (G.free) return G.map[G.pos.r + 1].filter(Boolean);
   return G.map[G.pos.r][G.pos.c].to.map(c => G.map[G.pos.r + 1][c]);
 };
-function newRun(char, seed, depth = 0) {
-  const d = CHARS[char];
+function newRun(char, seed, depth = 0, kit = 0) {
+  const d = CHARS[char],
+    k = KITS[char][kit] || KITS[char][0];
   G = {
     v: 1,
     depth,
@@ -315,8 +323,9 @@ function newRun(char, seed, depth = 0) {
     removeCost: 60,
     t0: Date.now(),
   };
-  G.deck = d.deck.map(i => make(i));
-  G.relics.push(d.relic);
+  G.kit = kit;
+  G.deck = kitDeck(k.deck).map(i => make(i));
+  G.relics.push(k.relic);
   /* Captain Fathom has to be met once before his act can be swapped out */ G.place = [
     rnd() < 0.5 ? 1 : 0,
     UI.open?.('captain') && rnd() < 0.5 ? 1 : 0,
@@ -461,17 +470,18 @@ const BURST = 10,
   burst = p => (p >= BURST ? p * 2 : p); // a big enough Vent counts double
 const alive = () => C.en.filter(e => e.hp > 0),
   ps = k => C.p.st[k] || 0;
-const limit = () => 15 + ps('rated');
+const limit = () => 15 + ps('rated') + (has('bolts') ? 5 : 0);
 const DUE = 5,
   RATE = 7; // turns to pay in, and what 1 energy pays off
 const fire = (h, a) => {
-  for (const r of G.relics) RELICS[r][h]?.(a);
+  for (const r of mine()) RELICS[r][h]?.(a);
   for (const k of Object.keys(C.p.st)) if (C.p.st[k] > 0) STATUS[k][h]?.(C.p.st[k], a);
   for (const k of C.sets || []) SETS[k][h]?.(a);
 };
 function calcHit(src, t, b, card) {
   let d = b;
   if (src === 'p' && t?.st.rooted && alive().some(e => e.id === 'stalk')) d *= 0.5;
+  if (src === 'p' && t && !t.st.guardf && alive().some(e => e.st.guardf)) d *= 0.5;
   if (src === 'p' && card && ps('thick') && CARDS[card.id].y === 'A' && C.atk === (C.cur ? 1 : 0)) d *= 0.5;
   if (src === 'p') {
     d += ps('str');
@@ -484,6 +494,10 @@ function calcHit(src, t, b, card) {
   if (src === 'p' && card) {
     if (inSet('allin') && C.owe >= 20) d += 4;
     if (inSet('side') && X.ebb()) d += 3;
+    if (has('bolts') && C.press >= 10) d += 2;
+    if (!C.crew.length)
+      d += (has('chair') ? 3 : 0) + (ps('table') && C.atk <= (C.cur ? 1 : 0) && CARDS[card.id].y === 'A' ? 6 : 0);
+    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 3;
     if (has('pteeth')) d += Math.floor(G.gold / 100);
     if (!C.whet && has('lastr')) d *= 2;
   } else if (src === 'crew') {
@@ -514,6 +528,35 @@ const loose = e => {
     for (const c of e.loot) (C.hand.length < 10 ? C.hand : C.disc).push(c);
     e.loot = null;
     e.st.loot = 0;
+  }
+  if (e.st.purse) {
+    G.gold += e.st.purse;
+    UI.note(`You get ${e.st.purse} pearls`);
+    e.st.purse = 0;
+  }
+  if (e.st.swag) {
+    UI.note(`You get your ${RELICS[C.gone].n} back`);
+    C.gone = null;
+    e.st.swag = 0;
+  }
+  if (FOES[e.id].spill) {
+    // whoever was in the coat climbs out and takes his place
+    const l = FOES[e.id].spill.map((id, k) => {
+      const hp = Math.round(e.max * 0.24);
+      return {
+        uid: e.uid * 10 + 100 + k,
+        id,
+        hp,
+        max: hp,
+        block: 0,
+        st: {},
+        i: k % FOES[id].m.length,
+        ph: 0,
+        fresh: C.phase === 'foe' ? 1 : 0,
+      };
+    });
+    C.en.splice(C.en.indexOf(e), 1, ...l);
+    UI.fx('spill', e, l);
   }
   if (FOES[e.id].vine) {
     let n = 0;
@@ -551,6 +594,13 @@ function hurtFoe(e, n, pierce) {
   e.hp = Math.max(0, e.hp - n);
   if (UI.src === 'card' && n + b >= 100) UI.feat('hit');
   UI.fx(n ? 'hit' : 'blocked', e, n || b);
+  if (FOES[e.id].shed && !e.ph && e.hp > 0 && e.hp <= e.max / 2) {
+    e.ph = 1;
+    e.i = 0;
+    e.block = 0;
+    e.st = { ...FOES[e.id].shed, ...(e.st.brine ? { brine: e.st.brine } : {}), ...(e.st.str ? { str: e.st.str } : {}) };
+    UI.fx('change', e);
+  }
   if (e.hp <= 0) {
     G.kills++;
     UI.fx('die', e);
@@ -636,6 +686,28 @@ const X = {
     UI.fx('press', 'p', n);
     fire('pressed', n);
   },
+  spend(n) {
+    if (C.press < n) return false;
+    C.press -= n;
+    C.spent = (C.spent || 0) + 1;
+    UI.fx('spend', 'p', n);
+    fire('spent', n);
+    return true;
+  },
+  pay(n) {
+    if (G.gold < n) {
+      UI.note(`That costs ${n} pearls`);
+      return false;
+    }
+    G.gold -= n;
+    UI.fx('tipped', 'p', n);
+    return true;
+  },
+  flip() {
+    const h = rnd() < 0.5 || !!ps('loaded');
+    UI.fx('flip', 'p', h ? 'Heads' : 'Tails');
+    return h;
+  },
   vent() {
     const p = C.press;
     if (p) {
@@ -670,6 +742,7 @@ const X = {
     n = X.settle(n);
     if (!n) return 0;
     UI.fx('repay', 'p', n);
+    fire('repaid', n);
     if (!C.owe) fire('cleared');
     return n;
   },
@@ -682,6 +755,7 @@ const X = {
     }
     UI.fx('pin', t, n);
     hurtFoe(t, inSet('blame') ? Math.floor(n * 1.5) : n, true);
+    fire('pinned', t);
     if (!C.owe) fire('cleared');
     return n;
   },
@@ -693,6 +767,8 @@ const X = {
   },
   turnTide() {
     C.tide = C.tide === 'ebb' ? 'flow' : 'ebb';
+    C.tides = (C.tides || 0) + 1;
+    C.tideN = (C.tideN || 0) + 1;
     UI.fx('tide');
     fire('tide');
   },
@@ -761,6 +837,12 @@ const X = {
     } else {
       UI.fx('order', g);
       if (g.j === 'bos') X.rawBlock(jobVal(g));
+      else if (g.j === 'look')
+        X.st(
+          alive().reduce((a, b) => (b.hp > a.hp ? b : a)),
+          'vuln',
+          2,
+        );
       else C.fed++;
     }
   },
@@ -768,8 +850,10 @@ const X = {
     for (let i = 0; i < (ps('twice') ? 2 : 1); i++)
       for (const g of [...C.crew]) {
         if (C.over || !alive().length || !C.crew.includes(g)) continue;
-        X.work(g);
-        await UI.beat(0.18);
+        for (let k = 0; k < (ps('mate') && g === C.crew[0] ? 3 : 1) && alive().length; k++) {
+          X.work(g);
+          await UI.beat(0.18);
+        }
       }
   },
   async exhaustPick() {
@@ -813,7 +897,10 @@ async function collect() {
   }
   C.owe = 0;
   X.lose(n);
-  if (!C.over) fire('cleared');
+  if (!C.over) {
+    fire('collected');
+    fire('cleared');
+  }
 }
 const exhaust = c => {
   C.exh.push(c);
@@ -905,6 +992,7 @@ function startTurn() {
   C.atk = 0;
   C.n = 0;
   C.vented = 0;
+  C.tides = 0;
   C.p.st.cover = 0;
   if (C.turn > 1 && C.p.st.air) {
     C.p.st.air--;
@@ -913,9 +1001,12 @@ function startTurn() {
       UI.note('Your air has run out');
     }
   }
-  C.energy = 3 + G.relics.reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
+  C.energy = 3 + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
   C.bonusE = 0;
-  if (G.char === 'salt') X.turnTide();
+  if (G.char === 'salt') {
+    if (ps('neap')) C.p.st.neap = 0;
+    else X.turnTide();
+  }
   fire('turn');
   if (C.over) return;
   const fed = C.fed;
@@ -989,6 +1080,8 @@ async function endTurn() {
   const over = C.press - limit();
   if (over > 0) {
     UI.note('The suit cracks');
+    if (ps('shard')) X.rawAll(over * ps('shard'));
+    if (check()) return;
     X.lose(over);
   }
   if (C.owe && !--C.due) {
@@ -1013,8 +1106,10 @@ async function endTurn() {
   for (const c of C.hand) {
     c.free = 0;
     if (kw(c, 'ethereal')) exhaust(c);
-    else if (kw(c, 'retain')) keep.push(c);
-    else C.disc.push(c);
+    else if (kw(c, 'retain')) {
+      if (CARDS[c.id].held) c.g = (c.g || 0) + CARDS[c.id].held;
+      keep.push(c);
+    } else C.disc.push(c);
   }
   C.hand = keep;
   for (const k of ['weak', 'frail']) if (C.p.st[k]) C.p.st[k]--;
@@ -1030,9 +1125,9 @@ async function endTurn() {
   UI.fx('foes');
   UI.fx('sync');
   await UI.beat(1);
+  for (const e of alive()) e.block = 0; // all at once, so Block given to a friend lasts
   for (const e of [...C.en]) {
     if (e.hp <= 0) continue;
-    e.block = 0;
     if (e.st.brine) {
       UI.src = 'brine';
       hurtFoe(e, e.st.brine, true);
@@ -1058,6 +1153,16 @@ async function endTurn() {
     e.paid = 0;
     for (const k of ['weak', 'vuln', 'frail']) if (e.st[k]) e.st[k]--;
     const d = FOES[e.id];
+    if (d.leaks && e.st.purse) e.st.purse = Math.max(0, e.st.purse - d.leaks);
+    if (e.st.egg && !--e.st.egg) {
+      const n = FOES[d.hatch];
+      e.id = d.hatch;
+      e.hp = e.max = Math.floor(ri(...n.hp) * (G.daily ? 1 : [1, 1.12, 1.18][G.act]));
+      e.st = e.st.brine ? { brine: e.st.brine } : {};
+      e.i = 0;
+      UI.fx('change', e);
+      continue;
+    }
     if (d.m2 && !e.ph && e.hp <= e.max / 2) {
       e.ph = 1;
       e.i = 0;
@@ -1065,6 +1170,13 @@ async function endTurn() {
     } else e.i = (e.i + 1) % (e.ph ? d.m2 : d.m).length;
   }
   startTurn();
+}
+function filch(e, n) {
+  n = Math.min(n, G.gold);
+  if (!n) return;
+  G.gold -= n;
+  e.st.purse = (e.st.purse || 0) + n;
+  UI.fx('steal', e, `${n} pearls`);
 }
 async function foeAct(e) {
   const m = foeMove(e);
@@ -1080,6 +1192,7 @@ async function foeAct(e) {
         continue;
       }
       hurtMe(calcHit(e, null, m.d));
+      if (ps('spite')) X.st(e, 'brine', ps('spite'));
       if (C.over) return;
       if (m.x) await UI.beat(0.35);
     }
@@ -1090,6 +1203,38 @@ async function foeAct(e) {
   if (e.st.bone && !m.self?.bone) {
     e.block += e.st.bone * 4;
     UI.fx('block', e, e.st.bone * 4);
+  }
+  if (m.guard)
+    for (const o of alive()) {
+      o.block += m.guard;
+      UI.fx('block', o, m.guard);
+    }
+  if (m.mend)
+    for (const o of alive()) {
+      const n = Math.min(m.mend, o.max - o.hp);
+      o.hp += n;
+      UI.fx('heal', o, n);
+    }
+  if (m.snatch) {
+    const l = G.relics.filter(r => 'curf'.includes(RELICS[r].r) && !RELICS[r].get);
+    if (l.length && !C.gone) {
+      C.gone = one(l);
+      e.st.swag = 1;
+      UI.fx('steal', e, `your ${RELICS[C.gone].n}`);
+    } else filch(e, 40);
+  }
+  if (m.filch) filch(e, m.filch);
+  if (m.flee) {
+    if (e.st.swag) {
+      UI.note(`It got away with your ${RELICS[C.gone].n}`);
+      G.relics.splice(G.relics.indexOf(C.gone), 1);
+      C.gone = null;
+    } else if (e.st.purse) UI.note(`It got away with ${e.st.purse} pearls`);
+    e.hp = 0;
+    e.st = {};
+    UI.fx('flee', e);
+    check();
+    return;
   }
   if (m.grow) {
     let n = m.grow;

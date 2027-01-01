@@ -104,6 +104,20 @@ const CARDFX = {
   f_long: 'splash',
   f_one: 'slash',
   s_drink: 'splash',
+  d_pin: 'spark',
+  d_drill: 'pierce',
+  d_geyser: 'splash',
+  d_jet: 'smash',
+  s_lap: 'splash',
+  s_brack: 'splash',
+  s_both: 'splash',
+  s_count: 'splash',
+  s_suitor: 'splash',
+  k_chain: 'slash',
+  k_keg: 'blast',
+  k_scuttle: 'blast',
+  b_mark: 'pierce',
+  b_forge: 'slash',
 };
 const FOEFX = {
   pike: 'bite',
@@ -148,6 +162,18 @@ const FOEFX = {
   eyes: 'zap',
   mimic: 'bite',
   thirst: 'claw',
+  hermit: 'claw',
+  gent: 'smash',
+  hatch: 'bite',
+  cutp: 'bite',
+  porter: 'smash',
+  ray: 'slash',
+  nurse: 'spikes',
+  lob: 'claw',
+  drum: 'smash',
+  butler: 'smash',
+  maid: 'slash',
+  footman: 'smash',
 };
 const Qe = [];
 let running = null,
@@ -468,6 +494,44 @@ async function perform(e) {
     pop('p', `${JOBS[u.j].n} overboard`, '#8fd6cc', 1);
     await wait(130);
     el.remove();
+    return;
+  }
+  if (k === 'spend' || k === 'tipped') {
+    AU.sfx(k === 'spend' ? 'vent' : 'coin');
+    pop(u, k === 'spend' ? `Spend ${v}` : `${v} pearls`, '#f3e6cf', 1);
+    if (k === 'spend') cls($('#gauge'), 'bump', 260);
+    await wait(90);
+    return;
+  }
+  if (k === 'flip') {
+    AU.sfx('coin');
+    shout(v);
+    await wait(320);
+    return;
+  }
+  if (k === 'swap') {
+    AU.sfx('buff');
+    crewView();
+    cls(el, 'puffup', 420);
+    await wait(90);
+    return;
+  }
+  if (k === 'change' || k === 'spill') {
+    const was = at(u);
+    AU.sfx(k === 'change' ? 'burst' : 'splash', 0.6);
+    FX.bubbles(was.x, was.y, 26);
+    quake(0.4);
+    units();
+    for (const e of k === 'spill' ? v : [u]) cls(uel(e), 'puffup', 420);
+    UI.note(u.id === 'hatch' ? 'It hatches' : k === 'spill' ? 'It was three rats in a coat' : 'The teapot breaks');
+    await wait(420);
+    return;
+  }
+  if (k === 'flee') {
+    AU.sfx('splash', 0.5);
+    el?.classList.add('flee');
+    pop(u, 'Got away', '#ffcb55', 1);
+    await wait(520);
     return;
   }
   if (k === 'steal') {

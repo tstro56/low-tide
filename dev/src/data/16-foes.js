@@ -41,6 +41,22 @@ const FOES={
  // Waits in Act 2 when you ARE Captain Fathom
  coat:{n:'Your Empty Coat',hp:[170,170],boss:1,s:1.5,m:[{n:'Salute',b:12,self:{str:1}},{n:'Your Own Sabre',d:9,x:2},{n:'Sleeves',d:18,st:{frail:2}},{n:'Turn Out Your Pockets',d:10,add:['gold',2]}],
   m2:[{n:'Come Unstitched',b:16,self:{str:2},st:{vuln:2}},{n:'Buttons',d:4,x:4},{n:'Put Me Back On',d:22}]},
+ // They change shape. shed: switches to m2 (and to picture f_<id>2) the moment it drops to half HP. spill: who climbs out when it dies. hatch: what it becomes when its egg runs out.
+ hermit:{n:'Crab in a Teapot',hp:[37,41],s:.95,shed:{vuln:9},st:{pot2:1},m:[{n:'Lid Down',b:9},{n:'Clatter',d:7,b:4},{n:'Spout',d:10}],m2:[{n:'Where Is My Pot',d:6,x:2},{n:'Indecent',d:12}]},
+ gent:{n:'The Tall Gentleman',hp:[46,50],s:1.2,spill:['rat','rat','rat'],st:{coats:1},m:[{n:'Good Evening',d:6,x:2},{n:'Squeak',b:8,self:{str:1}},{n:'Umbrella',d:14}]},
+ pearl:{n:'Enormous Pearl',hp:[82,86],s:1.1,hatch:'hatch',st:{egg:3},m:[{n:'Gleam',b:12},{n:'Knock from Inside',b:10},{n:'Crack',b:6}]},
+ hatch:{n:'What Was Inside',hp:[104,110],s:1.25,m:[{n:'Uncurl',d:14},{n:'Everything at Once',d:8,x:3},{n:'First Meal',d:26}]},
+ // They're after something. filch: pearls taken. snatch: takes a relic. flee: gets away with it.
+ cutp:{n:'Cutpurse Eel',hp:[33,37],s:.9,m:[{n:'Dip',d:5,filch:12},{n:'Dip Again',d:7,filch:15},{n:'Count It',b:8},{n:'Slip Away',flee:1}]},
+ porter:{n:'The Porter',hp:[60,66],s:1.1,leaks:15,st:{purse:75,leaky:1},m:[{n:'Mind Your Backs',d:12},{n:'Put It Down a Minute',b:10,self:{str:1}},{n:'Trunk',d:16}]},
+ ray:{n:'Magpie Ray',hp:[80,86],s:1.15,m:[{n:'Ooh, Shiny',d:9,snatch:1},{n:'Admire It',d:11,b:10},{n:'Swipe',d:18},{n:'Fly Away',flee:1}]},
+ // They work as a team. mend: heals all of them. guard: Block for all of them.
+ nurse:{n:'Nurse Fish',hp:[23,27],s:.78,m:[{n:'Bandage',mend:7},{n:'Needle',d:5},{n:'Bandage',mend:7}]},
+ lob:{n:'Old Lobster',hp:[27,31],s:.95,st:{guardf:1},m:[{n:'Behind Me',guard:6},{n:'Crush',d:9}]},
+ drum:{n:'Drummer Boy',hp:[28,32],s:.98,m:[{n:'Faster',all:{str:1}},{n:'Sticks',d:4,x:2},{n:'Faster',all:{str:1}}]},
+ butler:{n:'Her Butler',hp:[44,48],s:1.05,st:{guardf:1},m:[{n:'Allow Me',guard:9},{n:'Silver Tray',d:13}]},
+ maid:{n:'Her Maid',hp:[32,36],s:.9,m:[{n:'Tidy Up',mend:12},{n:'Feather Duster',d:7,st:{weak:1}}]},
+ footman:{n:'Her Footman',hp:[46,50],s:1,m:[{n:'Show You Out',d:17},{n:'Door in the Face',d:8,x:2}]},
  angler:{n:'Angler',hp:[74,80],s:1.05,m:[{n:'Lure',st:{vuln:2},b:8},{n:'Snap',d:22},{n:'Thrash',d:9,x:2}]},
  squid:{n:'Glass Squid',hp:[62,68],m:[{n:'Ink',d:8,aff:['stung',3]},{n:'Eight Arms',d:5,x:4},{n:'Beak',d:16}]},
  worm:{n:'Vent Worm',hp:[86,92],s:1.05,m:[{n:'Feed',b:12,self:{str:3}},{n:'Scald',d:13,b:8},{n:'Swallow',d:19}]},

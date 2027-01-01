@@ -21,5 +21,5 @@ function bar() {
            return `<button class="ric set ${n >= 3 ? 'got' : ''}" ${defTip('Build: ' + q.n, `${n} of 3 cards. ${n >= 3 ? 'Active: ' : 'Bonus at 3: '}${q.d}`)} aria-label="${q.n} ${n} of 3">${motif(q.i)}<b>${n}/3</b></button>`;
          })
          .join('')
- }${G.relics.map(r => `<button class="ric" ${defTip(RELICS[r].n, RELICS[r].d + (r === 'bellr' && G.bellUsed ? ' (Used.)' : ''))} aria-label="${RELICS[r].n}" ${r === 'bellr' && G.bellUsed ? 'style="opacity:.35"' : ''}>${motif(RELICS[r].i)}${RELICS[r].count ? `<b>${RELICS[r].count()}</b>` : ''}</button>`).join('')}</div>`;
+ }${G.relics.map(r => `<button class="ric" ${defTip(RELICS[r].n, RELICS[r].d + (r === 'bellr' && G.bellUsed ? ' (Used.)' : ''))} aria-label="${RELICS[r].n}" ${(r === 'bellr' && G.bellUsed) || C?.gone === r ? 'style="opacity:.35"' : ''}>${motif(RELICS[r].i)}${RELICS[r].count ? `<b>${RELICS[r].count()}</b>` : ''}</button>`).join('')}</div>`;
 }

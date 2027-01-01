@@ -16,17 +16,18 @@ const BURST = 10,
   burst = p => (p >= BURST ? p * 2 : p); // a big enough Vent counts double
 const alive = () => C.en.filter(e => e.hp > 0),
   ps = k => C.p.st[k] || 0;
-const limit = () => 15 + ps('rated');
+const limit = () => 15 + ps('rated') + (has('bolts') ? 5 : 0);
 const DUE = 5,
   RATE = 7; // turns to pay in, and what 1 energy pays off
 const fire = (h, a) => {
-  for (const r of G.relics) RELICS[r][h]?.(a);
+  for (const r of mine()) RELICS[r][h]?.(a);
   for (const k of Object.keys(C.p.st)) if (C.p.st[k] > 0) STATUS[k][h]?.(C.p.st[k], a);
   for (const k of C.sets || []) SETS[k][h]?.(a);
 };
 function calcHit(src, t, b, card) {
   let d = b;
   if (src === 'p' && t?.st.rooted && alive().some(e => e.id === 'stalk')) d *= 0.5;
+  if (src === 'p' && t && !t.st.guardf && alive().some(e => e.st.guardf)) d *= 0.5;
   if (src === 'p' && card && ps('thick') && CARDS[card.id].y === 'A' && C.atk === (C.cur ? 1 : 0)) d *= 0.5;
   if (src === 'p') {
     d += ps('str');
@@ -39,6 +40,10 @@ function calcHit(src, t, b, card) {
   if (src === 'p' && card) {
     if (inSet('allin') && C.owe >= 20) d += 4;
     if (inSet('side') && X.ebb()) d += 3;
+    if (has('bolts') && C.press >= 10) d += 2;
+    if (!C.crew.length)
+      d += (has('chair') ? 3 : 0) + (ps('table') && C.atk <= (C.cur ? 1 : 0) && CARDS[card.id].y === 'A' ? 6 : 0);
+    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 3;
     if (has('pteeth')) d += Math.floor(G.gold / 100);
     if (!C.whet && has('lastr')) d *= 2;
   } else if (src === 'crew') {
@@ -69,6 +74,35 @@ const loose = e => {
     for (const c of e.loot) (C.hand.length < 10 ? C.hand : C.disc).push(c);
     e.loot = null;
     e.st.loot = 0;
+  }
+  if (e.st.purse) {
+    G.gold += e.st.purse;
+    UI.note(`You get ${e.st.purse} pearls`);
+    e.st.purse = 0;
+  }
+  if (e.st.swag) {
+    UI.note(`You get your ${RELICS[C.gone].n} back`);
+    C.gone = null;
+    e.st.swag = 0;
+  }
+  if (FOES[e.id].spill) {
+    // whoever was in the coat climbs out and takes his place
+    const l = FOES[e.id].spill.map((id, k) => {
+      const hp = Math.round(e.max * 0.24);
+      return {
+        uid: e.uid * 10 + 100 + k,
+        id,
+        hp,
+        max: hp,
+        block: 0,
+        st: {},
+        i: k % FOES[id].m.length,
+        ph: 0,
+        fresh: C.phase === 'foe' ? 1 : 0,
+      };
+    });
+    C.en.splice(C.en.indexOf(e), 1, ...l);
+    UI.fx('spill', e, l);
   }
   if (FOES[e.id].vine) {
     let n = 0;
@@ -106,6 +140,13 @@ function hurtFoe(e, n, pierce) {
   e.hp = Math.max(0, e.hp - n);
   if (UI.src === 'card' && n + b >= 100) UI.feat('hit');
   UI.fx(n ? 'hit' : 'blocked', e, n || b);
+  if (FOES[e.id].shed && !e.ph && e.hp > 0 && e.hp <= e.max / 2) {
+    e.ph = 1;
+    e.i = 0;
+    e.block = 0;
+    e.st = { ...FOES[e.id].shed, ...(e.st.brine ? { brine: e.st.brine } : {}), ...(e.st.str ? { str: e.st.str } : {}) };
+    UI.fx('change', e);
+  }
   if (e.hp <= 0) {
     G.kills++;
     UI.fx('die', e);

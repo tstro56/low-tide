@@ -21,8 +21,12 @@ async function trial(c, t) {
   });
   let r = null;
   try {
-    await playCard(C.hand[i], ti < 0 ? null : C.en[ti]);
-    if (G.rng === g.rng) r = { en: C.en.map(e => e.hp), bl: C.p.block - k.p.block };
+    await playCard(C.hand[i], ti < 0 ? null : C.en.find(e => e.uid === ti));
+    if (G.rng === g.rng)
+      r = {
+        en: Object.fromEntries(k.en.map(o => [o.uid, C.en.find(e => e.uid === o.uid)?.hp ?? 0])),
+        bl: C.p.block - k.p.block,
+      };
   } catch {}
   G = g;
   C = k;

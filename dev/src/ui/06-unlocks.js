@@ -115,6 +115,7 @@ const logRun = won => {
   l.unshift({
     t: Date.now(),
     c: G.char,
+    kit: G.kit || 0,
     act: G.act,
     floor: G.floor,
     won,

@@ -53,3 +53,4 @@
 @keyframes ghost{from{transform:scaleX(var(--f))}to{transform:scaleX(var(--g))}}
 #ban .shout{background:none;padding:0;font-size:clamp(54px,10vw,112px);color:#ffcb55;-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;animation:shout .85s var(--out) forwards}
 @keyframes shout{0%{transform:scale(2.4) rotate(-7deg);opacity:0}16%{transform:scale(1) rotate(-4deg);opacity:1}70%{transform:scale(1.04) rotate(-4deg);opacity:1}100%{transform:scale(1.1) rotate(-4deg);opacity:0}}
+.foe.flee{transform:translateX(120%) scale(.8);opacity:0;transition:transform .5s cubic-bezier(.5,0,.9,.4),opacity .5s .1s;pointer-events:none}

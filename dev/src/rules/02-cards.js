@@ -1,7 +1,12 @@
 /* ---------- cards ---------- */
 const make = (id, up = 0, ench = null) => ({ uid: ++G.uid, id, up, ench });
 const p2 = (c, k) => c.up === 2 && path2(c.id) === k;
-const vals = c => ({ ...CARDS[c.id].v, ...(c.up === 1 ? CARDS[c.id].u : {}) });
+const vals = c => {
+  const d = CARDS[c.id],
+    v = { ...d.v, ...(c.up === 1 ? d.u : {}) };
+  if (c.g) v[d.grow] += c.g; // grown during this fight
+  return v;
+};
 const kw = (c, k) => {
   const d = CARDS[c.id],
     u = c.up === 1 && d.u.k != null ? d.u.k : d.k || '';
@@ -23,6 +28,7 @@ const cost = c => {
   if (C && d.costf) n = d.costf(C, n);
   if (c.ench === 'buoyant') n--;
   if (C && !C.n && has('t_first')) return 0;
+  if (C && d.y === 'A' && !C.atk && ps('table') && !C.crew.length) return 0;
   if (c.aff === 'barn' || c.aff === 'tang') n++;
   return Math.max(0, n);
 };

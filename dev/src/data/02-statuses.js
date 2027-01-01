@@ -1,5 +1,5 @@
 // The Drowned Captain's crew. Up to three aboard; a fourth has no room, so he does his job once and leaves.
-const JOBS={gun:{n:'Gunner',v:4,i:'bomb'},bos:{n:'Bosun',v:3,i:'plate'},cook:{n:'Cook',v:1,i:'jar'}};
+const JOBS={gun:{n:'Gunner',v:4,i:'bomb'},bos:{n:'Bosun',v:3,i:'plate'},cook:{n:'Cook',v:1,i:'jar'},look:{n:'Lookout',v:2,i:'spyglass'}};
 const STATUS={
  str:{n:'Strength',i:'fist'},dex:{n:'Dexterity',i:'plate'},vuln:{n:'Vulnerable',i:'eye',bad:1},weak:{n:'Weak',i:'feather',bad:1},frail:{n:'Frail',i:'glass',bad:1},
  brine:{n:'Brine',i:'drop',bad:1},thorns:{n:'Thorns',i:'urchin'},
@@ -15,7 +15,30 @@ const STATUS={
  rooted:{n:'Behind the Stalks',i:'kelp',flag:1,d:()=>'Your hits do half damage while any Stalk stands.'},
  bone:{n:'Bone Armor',i:'plate',d:n=>`Gains ${n*4} Block each turn and hits ${n} harder. Break through all its Block and 2 pieces fall off.`},
  loot:{n:'Stolen',i:'hook',d:n=>`Holding ${n} of your cards. Beat it to get ${n>1?'them':'it'} back.`},
+ purse:{n:'Pearls',i:'coin',d:n=>`Holding ${n} pearls. Beat it before it gets away and they are yours.`},
+ leaky:{n:'Dropping Things',i:'coin',flag:1,d:()=>'Drops 15 pearls every turn. Be quick.'},
+ swag:{n:'Has Your Relic',i:'hook',flag:1,d:()=>'The relic does nothing while it is gone. Beat the thief before it leaves, or it is gone for good.'},
+ guardf:{n:'Bodyguard',i:'plate',flag:1,d:()=>'While this one stands, your hits on the others do half damage.'},
+ egg:{n:'Hatching',i:'shell',d:n=>`${n>1?`Hatches in ${n} turns`:'Hatches at the end of this turn'} into something much worse. Break it first.`},
+ pot2:{n:'Teapot',i:'jar',flag:1,d:()=>'At half HP the teapot breaks. Without it, it is Vulnerable and very upset.'},
+ coats:{n:'Suspiciously Tall',i:'rope',flag:1,d:()=>'Beat him and you find out who was in the coat.'},
  // player powers
+ tether:{n:'Tether',i:'rope',d:n=>`Next turn, gain ${n} Pressure.`,turn:n=>{C.p.st.tether=0;X.press(n)}},
+ shard:{n:'Cracked Glass',i:'glass',d:n=>`End your turn over your Pressure limit to deal ${n} times the excess to ALL enemies.`},
+ regul:{n:'Regulator',i:'valve',d:n=>`Whenever you Spend Pressure, gain ${n} Block and deal ${n} damage to a random enemy.`,spent:n=>{X.rawBlock(n);if(alive().length)X.raw(one(alive()),n)}},
+ pump:{n:'Perpetual Pump',i:'valve',d:n=>`The first time you Vent each turn, gain ${n} Pressure back.`,vent:n=>{if(C.pumpT!==C.turn){C.pumpT=C.turn;X.press(n)}}},
+ pot:{n:'Crab Pot',i:'net',d:n=>`Next turn, apply ${n} Brine to ALL enemies.`,turn:n=>{C.p.st.pot=0;X.all('brine',n)}},
+ neap:{n:'Neap Tide',i:'moon',flag:1,d:()=>'The Tide stays as it is at the start of your next turn.'},
+ spite:{n:'Spite',i:'urchin',d:n=>`Whenever an enemy hits you, apply ${n} Brine to it.`},
+ flood:{n:'Let It In',i:'door',d:n=>`At the end of your turn: Ebb, deal ${n} damage to ALL enemies. Flow, gain ${n} Block.`,end:n=>{if(X.ebb())X.rawAll(n);if(X.flow())X.rawBlock(n)}},
+ recruit:{n:'Join or Drown',i:'rope',d:n=>`Whenever an enemy dies, a random ghost comes aboard and you draw ${n}.`,kill:n=>{X.aboard(one(['gun','bos','cook','look']));X.draw(n)}},
+ haunt:{n:'Haunting',i:'skull',d:n=>`At the start of each turn, every ghost lost this fight, up to 6, hits a random enemy for ${n}.`,turn:n=>{for(let i=0;i<Math.min(6,C.lost)&&alive().length;i++)X.raw(one(alive()),n)}},
+ mate:{n:'First Mate',i:'crown',flag:1,d:()=>'The ghost who has been aboard longest acts three times.'},
+ table:{n:'Table for One',i:'spoon',flag:1,d:()=>'With no ghosts aboard, your first Attack each turn costs 0 and deals 6 more.'},
+ loaded:{n:'Weighted Dice',i:'crate',flag:1,d:()=>'Your coins always land heads, and your dice always roll their best.'},
+ partner:{n:'Silent Partner',i:'skull',flag:1,d:()=>'Whenever you Repay, deal that much damage to a random enemy.',repaid:(n,a)=>{if(alive().length)X.raw(one(alive()),a)}},
+ kings:{n:'Kings and Fools',i:'crown',d:n=>`At the start of each turn, flip a coin. Heads: 1 energy and draw 1. Tails: Borrow ${n}.`,turn:n=>{if(X.flip()){X.energy(1);X.draw(1)}else X.borrow(n)}},
+ friend:{n:'Old Friend',i:'fish',d:n=>`Whenever the Collector takes his money, gain ${n} Strength and heal ${n} HP.`,collected:n=>{X.me('str',n);heal(n)}},
  rank:{n:'Rank',i:'crown'},cover:{n:'Cover',i:'crate'},
  wake:{n:'The Wake',i:'wave',d:n=>`Whenever a ghost goes overboard, deal ${n} damage to ALL enemies.`,over:n=>X.rawAll(n)},
  crook:{n:'Crooked Table',i:'crate',d:n=>`Whenever you Borrow, gain ${n} Block.`,borrow:n=>X.rawBlock(n)},

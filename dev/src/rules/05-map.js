@@ -84,8 +84,9 @@ const nextNodes = () => {
   if (G.free) return G.map[G.pos.r + 1].filter(Boolean);
   return G.map[G.pos.r][G.pos.c].to.map(c => G.map[G.pos.r + 1][c]);
 };
-function newRun(char, seed, depth = 0) {
-  const d = CHARS[char];
+function newRun(char, seed, depth = 0, kit = 0) {
+  const d = CHARS[char],
+    k = KITS[char][kit] || KITS[char][0];
   G = {
     v: 1,
     depth,
@@ -108,8 +109,9 @@ function newRun(char, seed, depth = 0) {
     removeCost: 60,
     t0: Date.now(),
   };
-  G.deck = d.deck.map(i => make(i));
-  G.relics.push(d.relic);
+  G.kit = kit;
+  G.deck = kitDeck(k.deck).map(i => make(i));
+  G.relics.push(k.relic);
   /* Captain Fathom has to be met once before his act can be swapped out */ G.place = [
     rnd() < 0.5 ? 1 : 0,
     UI.open?.('captain') && rnd() < 0.5 ? 1 : 0,

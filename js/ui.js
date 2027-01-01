@@ -183,7 +183,7 @@ function text(c, t) {
   for (const k of ['Retain', 'Exhaust', 'Ethereal']) if (kw(c, k.toLowerCase())) s += ` <b>${k}.</b>`;
   if (p2(c, 'quick')) s += ' <span class="up">Draw 1.</span>';
   if (p2(c, 'eager')) s += ' <b>Eager.</b>';
-  if (live && d.vent && C.press) {
+  if (live && d.vent && v.m != null && C.press) {
     const n = v.m * burst(C.press);
     s += ` <span class="up">Now ${v.d != null ? calcHit('p', t, v.d + n, c) : calcBlock(v.b + n, c)}.</span>`;
   }
@@ -325,7 +325,7 @@ function bar() {
            return `<button class="ric set ${n >= 3 ? 'got' : ''}" ${defTip('Build: ' + q.n, `${n} of 3 cards. ${n >= 3 ? 'Active: ' : 'Bonus at 3: '}${q.d}`)} aria-label="${q.n} ${n} of 3">${motif(q.i)}<b>${n}/3</b></button>`;
          })
          .join('')
- }${G.relics.map(r => `<button class="ric" ${defTip(RELICS[r].n, RELICS[r].d + (r === 'bellr' && G.bellUsed ? ' (Used.)' : ''))} aria-label="${RELICS[r].n}" ${r === 'bellr' && G.bellUsed ? 'style="opacity:.35"' : ''}>${motif(RELICS[r].i)}${RELICS[r].count ? `<b>${RELICS[r].count()}</b>` : ''}</button>`).join('')}</div>`;
+ }${G.relics.map(r => `<button class="ric" ${defTip(RELICS[r].n, RELICS[r].d + (r === 'bellr' && G.bellUsed ? ' (Used.)' : ''))} aria-label="${RELICS[r].n}" ${(r === 'bellr' && G.bellUsed) || C?.gone === r ? 'style="opacity:.35"' : ''}>${motif(RELICS[r].i)}${RELICS[r].count ? `<b>${RELICS[r].count()}</b>` : ''}</button>`).join('')}</div>`;
 }
 /* ---------- overlays ---------- */
 const ov = $('#ov');
@@ -796,6 +796,7 @@ const logRun = won => {
   l.unshift({
     t: Date.now(),
     c: G.char,
+    kit: G.kit || 0,
     act: G.act,
     floor: G.floor,
     won,
@@ -1092,14 +1093,23 @@ const LIDS = '<i class="lid" style="left:43.55%;top:70.4%"></i><i class="lid" st
 const stage = (pic, body, foot, cls = '') => {
   main.innerHTML = `<div class="pk ${cls}"><button class="btn low back" data-o="back">Back</button><div class="fig">${pic}</div><div class="say">${body}</div><div class="ft">${foot}</div></div>`;
 };
+const kitCards = (k, q) => {
+  const l = [...new Set(kitDeck(q.deck))];
+  showCards(
+    q.n,
+    l.map(id => ({ id, up: 0, uid: id })),
+  );
+};
 const pickWho = () => {
   const k = CHARS[opt.who] ? opt.who : 'diver',
     c = CHARS[k],
-    open = avail(c);
+    open = avail(c),
+    kit = opt.kits?.[k] || 0,
+    q = KITS[k][kit];
   stage(
-    heroPic(k),
+    img('s_' + k, 'sc') + heroPic(k),
     open
-      ? `<h1>${c.n}</h1><p>${c.d}</p><p><em>${c.mech}</em>, ${c.hp} HP</p>${ladder()}`
+      ? `<h1>${c.n}</h1><p class="bio">${c.d}</p><div class="kits">${KITS[k].map((x, i) => `<button class="kit ${i === kit ? 'on' : ''}" data-o="k_${i}" aria-pressed="${i === kit}"><i>${motif(RELICS[x.relic].i)}</i>${x.n}</button>`).join('')}</div><p class="how"><b>${q.d}</b> <em>${RELICS[q.relic].n}.</em> ${RELICS[q.relic].d} <button class="lnk" data-o="cards">See the cards</button></p>${ladder()}`
       : `<h1>Someone else</h1><p>${c.lock}</p>`,
     `<div class="whos">${Object.entries(CHARS)
       .map(
@@ -1122,13 +1132,20 @@ const pickWho = () => {
       AU.sfx('pick');
       return pickWho();
     }
+    if (o.startsWith('k_')) {
+      opt.kits = { ...opt.kits, [k]: +o.slice(2) };
+      store.set(OPT, opt);
+      AU.sfx('pick');
+      return pickWho();
+    }
+    if (o === 'cards') return kitCards(k, q);
     if (o === 'up' || o === 'down') {
       opt.depth = (opt.depth || 0) + (o === 'down' ? 1 : -1);
       store.set(OPT, opt);
       return pickWho();
     }
     if (o === 'dive') {
-      newRun(k, (Math.random() * 2 ** 31) | 0, opt.depth || 0);
+      newRun(k, (Math.random() * 2 ** 31) | 0, opt.depth || 0, kit);
       show();
     }
   });
@@ -1138,7 +1155,7 @@ const dayCard = () => {
     b = store.get('lowtide.best'),
     r = RELICS[p.twist];
   stage(
-    heroPic(p.c),
+    img('s_' + p.c, 'sc') + heroPic(p.c),
     `<h1>${p.n}</h1><p>Today's dive is ${CHARS[p.c].n} in ${ACTS[p.act].n}, with a deck built for you. One act, tougher foes, one score.</p><p><em>${r.n}.</em> ${r.d}</p>${b?.day === p.day ? `<p><em>Your best today: ${b.sc}</em></p>` : ''}`,
     `<button class="btn go" data-o="dive">${savedDay ? 'Continue' : 'Dive'}</button>`,
   );
@@ -1812,6 +1829,20 @@ const CARDFX = {
   f_long: 'splash',
   f_one: 'slash',
   s_drink: 'splash',
+  d_pin: 'spark',
+  d_drill: 'pierce',
+  d_geyser: 'splash',
+  d_jet: 'smash',
+  s_lap: 'splash',
+  s_brack: 'splash',
+  s_both: 'splash',
+  s_count: 'splash',
+  s_suitor: 'splash',
+  k_chain: 'slash',
+  k_keg: 'blast',
+  k_scuttle: 'blast',
+  b_mark: 'pierce',
+  b_forge: 'slash',
 };
 const FOEFX = {
   pike: 'bite',
@@ -1856,6 +1887,18 @@ const FOEFX = {
   eyes: 'zap',
   mimic: 'bite',
   thirst: 'claw',
+  hermit: 'claw',
+  gent: 'smash',
+  hatch: 'bite',
+  cutp: 'bite',
+  porter: 'smash',
+  ray: 'slash',
+  nurse: 'spikes',
+  lob: 'claw',
+  drum: 'smash',
+  butler: 'smash',
+  maid: 'slash',
+  footman: 'smash',
 };
 const Qe = [];
 let running = null,
@@ -2178,6 +2221,44 @@ async function perform(e) {
     el.remove();
     return;
   }
+  if (k === 'spend' || k === 'tipped') {
+    AU.sfx(k === 'spend' ? 'vent' : 'coin');
+    pop(u, k === 'spend' ? `Spend ${v}` : `${v} pearls`, '#f3e6cf', 1);
+    if (k === 'spend') cls($('#gauge'), 'bump', 260);
+    await wait(90);
+    return;
+  }
+  if (k === 'flip') {
+    AU.sfx('coin');
+    shout(v);
+    await wait(320);
+    return;
+  }
+  if (k === 'swap') {
+    AU.sfx('buff');
+    crewView();
+    cls(el, 'puffup', 420);
+    await wait(90);
+    return;
+  }
+  if (k === 'change' || k === 'spill') {
+    const was = at(u);
+    AU.sfx(k === 'change' ? 'burst' : 'splash', 0.6);
+    FX.bubbles(was.x, was.y, 26);
+    quake(0.4);
+    units();
+    for (const e of k === 'spill' ? v : [u]) cls(uel(e), 'puffup', 420);
+    UI.note(u.id === 'hatch' ? 'It hatches' : k === 'spill' ? 'It was three rats in a coat' : 'The teapot breaks');
+    await wait(420);
+    return;
+  }
+  if (k === 'flee') {
+    AU.sfx('splash', 0.5);
+    el?.classList.add('flee');
+    pop(u, 'Got away', '#ffcb55', 1);
+    await wait(520);
+    return;
+  }
   if (k === 'steal') {
     AU.sfx('debuff');
     FX.coins(at('p'), at(u), 4);
@@ -2223,7 +2304,9 @@ const ghostTip = g =>
         ? `At the end of your turn he hits the enemy with the least HP for ${jobVal(g)}.`
         : g.j === 'bos'
           ? `At the end of your turn he gives you ${jobVal(g)} Block.`
-          : 'At the end of your turn he cooks, and you draw 1 more next turn.',
+          : g.j === 'look'
+            ? 'At the end of your turn he points at the enemy with the most HP. It is Vulnerable on your next turn.'
+            : 'At the end of your turn he cooks, and you draw 1 more next turn.',
     ],
     [
       'Overboard',
@@ -2231,13 +2314,14 @@ const ghostTip = g =>
     ],
   ]);
 const ghostNum = g =>
-  `<i>${motif({ gun: 'n_fight', bos: 'plate', cook: 'n_rest' }[g.j])}</i>${g.j === 'cook' ? '+1' : jobVal(g)}`;
+  `<i>${motif({ gun: 'n_fight', bos: 'plate', cook: 'n_rest', look: 'spyglass' }[g.j])}</i>${g.j === 'cook' ? '+1' : g.j === 'look' ? '' : jobVal(g)}`;
 const addGhost = g => {
   const w = $('#crew');
   if (!w || uel(g)) return;
   const b = document.createElement('button');
   b.className = 'gh in';
   b.dataset.g = g.uid;
+  b.dataset.j = g.j;
   b.dataset.tip = ghostTip(g);
   b.setAttribute('aria-label', JOBS[g.j].n);
   b.innerHTML = `<span class="pic">${img('g_' + g.j)}</span><b class="gn">${ghostNum(g)}</b>`;
@@ -2252,6 +2336,10 @@ const crewView = () => {
     addGhost(g);
     const b = uel(g);
     b.dataset.tip = ghostTip(g);
+    if (b.dataset.j !== g.j) {
+      b.dataset.j = g.j;
+      b.querySelector('.pic').innerHTML = img('g_' + g.j);
+    }
     b.querySelector('.gn').innerHTML = ghostNum(g);
   }
 };
@@ -2320,6 +2408,15 @@ function foeTip(e) {
     say.push(`Puts ${m.add[1]} ${CARDS[c.id].n} in your discard pile for this fight`);
     more.push([CARDS[c.id].n, text(c).replace(/<[^>]+>/g, '')], ...explain(c));
   }
+  if (m.mend) say.push(`Heals every enemy ${m.mend} HP`);
+  if (m.guard) say.push(`Gives every enemy ${m.guard} Block`);
+  if (m.filch) say.push(`Takes ${m.filch} of your pearls`);
+  if (m.snatch) say.push('Takes one of your relics. Beat it to get the relic back');
+  if (m.flee) say.push('Gets away with everything it took');
+  else if (d.m.some(x => x.flee)) {
+    const n = d.m.findIndex(x => x.flee) - e.i;
+    more.push(['Thief', `Runs off in ${n} turn${n > 1 ? 's' : ''}. Beat it first and you get everything back.`]);
+  }
   if (m.grow) say.push(`Grows back up to ${m.grow} Stalks`);
   if (m.steal) say.push('Steals your best card from your draw or discard pile. Beat it to get the card back');
   if (m.aff) {
@@ -2334,22 +2431,26 @@ function foeTip(e) {
   }
   if (m.worst) more.push(['Her worst attack', `Pay her ${payPrice()} pearls and she skips it.`]);
   if (e.paid) more.push(['Paid', 'She is too busy counting to hurt you.']);
-  if (d.m2 && !e.ph) more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
+  if (d.m2 && !e.ph && !d.shed) more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
   return tips([[`${d.n}: ${m.n}`, say.join('. ') + '.'], ...more, ...nowOn(e.st, e.block)]);
 }
 function intent(e) {
   const m = foeMove(e),
     o = [],
     ic = k => `<i>${motif(k)}</i>`;
+  if (m.flee) o.push(ic('ferry') + 'Leaves');
   if (m.d) o.push(`${ic('n_fight')}${calcHit(e, null, m.d)}${m.x ? '×' + m.x : ''}`);
   if (m.b) o.push(ic('plate'));
   if (m.self || m.all) o.push(ic('fist'));
   if (m.st) o.push(ic('feather'));
   if (m.add) o.push(ic('worm'));
-  if (m.steal) o.push(ic('hook'));
+  if (m.steal || m.snatch) o.push(ic('hook'));
+  if (m.filch) o.push(ic('coin'));
+  if (m.guard) o.push(ic('plate') + 'All');
   if (m.grow) o.push(ic('kelp'));
   if (m.aff) o.push(ic('knot'));
   if (m.h) o.push(ic('heart'));
+  if (m.mend) o.push(ic('heart') + 'All');
   if (!o.length) o.push(ic('n_event'));
   return `<div class="int ${m.worst ? 'worst' : ''}">${o.join('')}</div>`;
 }
@@ -2360,6 +2461,29 @@ const wasHp = new Map(),
     wasHp.set(id, hp);
     return `<div class="hw" style="--hpx:${(hp / max) * 100}%">${bl ? `<span class="blk">${motif('plate')}<b>${bl}</b></span>` : ''}<div class="hp ${bl ? 'bk' : ''} ${br ? 'br' : ''}" style="--br:${br ? (Math.min(br, hp) / max) * 100 : 0}%">${was > hp ? `<s style="--f:${was / max};--g:${hp / max}"></s>` : ''}<u style="transform:scaleX(${hp / max})"></u><span>${hp}/${max}</span></div></div>`;
   };
+// Which picture: a shape changer has a second one
+const foeId = e => e.id + (e.ph && FOES[e.id].shed ? '2' : '');
+const foeHtml = e =>
+  `<button class="unit foe" data-f="${e.uid}" data-p="${foeId(e)}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut', 'nurse', 'cutp', 'ray'].includes(e.id) ? 'drift' : ''}">${foePic(foeId(e))}</div><div class="inf"></div></button>`;
+// Keep the creatures on screen in step with the fight: some climb out of a coat, some turn into something else
+const foesView = () => {
+  const w = $('#foes');
+  if (!w) return;
+  const have = [...w.children].map(b => b.dataset.f + b.dataset.p).join(),
+    want = C.en.map(e => e.uid + foeId(e)).join();
+  if (have === want) return;
+  const old = Object.fromEntries([...w.children].map(b => [b.dataset.f + b.dataset.p, b]));
+  w.replaceChildren(
+    ...C.en.map(e => {
+      const b = old[e.uid + foeId(e)];
+      if (b) return b;
+      const d = document.createElement('div');
+      d.innerHTML = foeHtml(e);
+      return d.firstElementChild;
+    }),
+  );
+  w.className = 'n' + C.en.length;
+};
 function fight() {
   aim = 0;
   past.length = 0;
@@ -2367,7 +2491,7 @@ function fight() {
   Qe.length = 0;
   wasHp.clear();
   els.clear();
-  main.innerHTML = `<div id="cb">${scene(bgOf())}<div id="water">${rep(7, i => `<i style="top:${8 + i * 11}%;--t:${3.2 + ((i * 7) % 4)}s;--w:-${i * 1.3}s;--l:${90 + ((i * 53) % 120)}px"></i>`)}</div><div id="gauge"></div><div id="teach" hidden></div><div id="coach" hidden></div><div id="hint"></div><button class="btn" id="pay" hidden></button><button class="btn" id="keep" hidden>Tap a ghost to throw, or keep them</button><div id="field"><div id="crew"></div><div class="unit ${G.char === 'debt' ? 'owes' : ''}" id="me">${G.char === 'debt' ? `<div id="coll" data-due="0" aria-hidden="true">${img('g_coll')}</div>` : ''}<div class="it"></div><div class="pic">${heroPic(G.char)}</div><div class="inf"></div></div><div id="foes" class="n${C.en.length}">${C.en.map(e => `<button class="unit foe" data-f="${e.uid}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut'].includes(e.id) ? 'drift' : ''}">${foePic(e.id)}</div><div class="inf"></div></button>`).join('')}</div></div>
+  main.innerHTML = `<div id="cb">${scene(bgOf())}<div id="water">${rep(7, i => `<i style="top:${8 + i * 11}%;--t:${3.2 + ((i * 7) % 4)}s;--w:-${i * 1.3}s;--l:${90 + ((i * 53) % 120)}px"></i>`)}</div><div id="gauge"></div><div id="teach" hidden></div><div id="coach" hidden></div><div id="hint"></div><button class="btn" id="pay" hidden></button><button class="btn" id="keep" hidden>Tap a ghost to throw, or keep them</button><div id="field"><div id="crew"></div><div class="unit ${G.char === 'debt' ? 'owes' : ''}" id="me">${G.char === 'debt' ? `<div id="coll" data-due="0" aria-hidden="true">${img('g_coll')}</div>` : ''}<div class="it"></div><div class="pic">${heroPic(G.char)}</div><div class="inf"></div></div><div id="foes" class="n${C.en.length}">${C.en.map(foeHtml).join('')}</div></div>
  <div id="deckrow"><div id="hand"></div><div class="side" id="lft"><span id="en"></span><button class="pile" data-a="draw" data-k aria-label="Draw pile"></button></div><div class="side" id="rgt"><button class="btn low" id="un" aria-label="Undo" hidden>Undo</button><button class="btn" id="et">End turn</button><span class="ps"><button class="pile" data-a="exh" aria-label="Exhausted cards"></button><button class="pile" data-a="disc" data-k aria-label="Discard pile"></button></span></div></div><canvas id="fxc"></canvas><svg id="arrow"></svg><div id="ban"></div></div>`;
   FX.init($('#fxc'));
   AU.sfx('deal');
@@ -2409,8 +2533,12 @@ async function trial(c, t) {
   });
   let r = null;
   try {
-    await playCard(C.hand[i], ti < 0 ? null : C.en[ti]);
-    if (G.rng === g.rng) r = { en: C.en.map(e => e.hp), bl: C.p.block - k.p.block };
+    await playCard(C.hand[i], ti < 0 ? null : C.en.find(e => e.uid === ti));
+    if (G.rng === g.rng)
+      r = {
+        en: Object.fromEntries(k.en.map(o => [o.uid, C.en.find(e => e.uid === o.uid)?.hp ?? 0])),
+        bl: C.p.block - k.p.block,
+      };
   } catch {}
   G = g;
   C = k;
@@ -2530,6 +2658,7 @@ function units() {
   if (!C || !$('#cb')) return;
   bar();
   crewView();
+  foesView();
   if (aim >= alive().length) aim = 0;
   const tgt = (sel && CARDS[sel.id].t) || (pot != null && POTIONS[G.potions[pot]]?.t);
   $('#me .it').innerHTML = C.phase === 'you' || (busy && C.phase !== 'foe') ? incHtml() : '';
@@ -2565,10 +2694,10 @@ function sync() {
   if (!C || !$('#cb')) return;
   if (!running) units();
   if (aim >= alive().length) aim = 0;
-  const mine = tips(nowOn(C.p.st, C.p.block));
-  if (mine) $('#me').dataset.tip = mine;
+  const on = tips(nowOn(C.p.st, C.p.block));
+  if (on) $('#me').dataset.tip = on;
   else delete $('#me').dataset.tip;
-  const mx = 3 + G.relics.reduce((s, r) => s + (RELICS[r].e || 0), 0);
+  const mx = 3 + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0);
   $('#en').textContent = `${C.energy}/${mx}`;
   $('#en').setAttribute('aria-label', `${C.energy} energy`);
   $('#en').classList.toggle('z', !C.energy);
@@ -2970,7 +3099,7 @@ main.addEventListener('click', e => {
   if (e.target.closest('.card.h')) return;
   const f = e.target.closest('.foe');
   if (f) {
-    const en = C.en[+f.dataset.f];
+    const en = C.en.find(e => e.uid === +f.dataset.f);
     if (en.hp <= 0) return;
     aim = alive().indexOf(en);
     if (sel) return doPlay(sel, en);

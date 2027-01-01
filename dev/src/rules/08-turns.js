@@ -16,7 +16,10 @@ async function collect() {
   }
   C.owe = 0;
   X.lose(n);
-  if (!C.over) fire('cleared');
+  if (!C.over) {
+    fire('collected');
+    fire('cleared');
+  }
 }
 const exhaust = c => {
   C.exh.push(c);
@@ -108,6 +111,7 @@ function startTurn() {
   C.atk = 0;
   C.n = 0;
   C.vented = 0;
+  C.tides = 0;
   C.p.st.cover = 0;
   if (C.turn > 1 && C.p.st.air) {
     C.p.st.air--;
@@ -116,9 +120,12 @@ function startTurn() {
       UI.note('Your air has run out');
     }
   }
-  C.energy = 3 + G.relics.reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
+  C.energy = 3 + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
   C.bonusE = 0;
-  if (G.char === 'salt') X.turnTide();
+  if (G.char === 'salt') {
+    if (ps('neap')) C.p.st.neap = 0;
+    else X.turnTide();
+  }
   fire('turn');
   if (C.over) return;
   const fed = C.fed;
@@ -192,6 +199,8 @@ async function endTurn() {
   const over = C.press - limit();
   if (over > 0) {
     UI.note('The suit cracks');
+    if (ps('shard')) X.rawAll(over * ps('shard'));
+    if (check()) return;
     X.lose(over);
   }
   if (C.owe && !--C.due) {
@@ -216,8 +225,10 @@ async function endTurn() {
   for (const c of C.hand) {
     c.free = 0;
     if (kw(c, 'ethereal')) exhaust(c);
-    else if (kw(c, 'retain')) keep.push(c);
-    else C.disc.push(c);
+    else if (kw(c, 'retain')) {
+      if (CARDS[c.id].held) c.g = (c.g || 0) + CARDS[c.id].held;
+      keep.push(c);
+    } else C.disc.push(c);
   }
   C.hand = keep;
   for (const k of ['weak', 'frail']) if (C.p.st[k]) C.p.st[k]--;
@@ -233,9 +244,9 @@ async function endTurn() {
   UI.fx('foes');
   UI.fx('sync');
   await UI.beat(1);
+  for (const e of alive()) e.block = 0; // all at once, so Block given to a friend lasts
   for (const e of [...C.en]) {
     if (e.hp <= 0) continue;
-    e.block = 0;
     if (e.st.brine) {
       UI.src = 'brine';
       hurtFoe(e, e.st.brine, true);
@@ -261,6 +272,16 @@ async function endTurn() {
     e.paid = 0;
     for (const k of ['weak', 'vuln', 'frail']) if (e.st[k]) e.st[k]--;
     const d = FOES[e.id];
+    if (d.leaks && e.st.purse) e.st.purse = Math.max(0, e.st.purse - d.leaks);
+    if (e.st.egg && !--e.st.egg) {
+      const n = FOES[d.hatch];
+      e.id = d.hatch;
+      e.hp = e.max = Math.floor(ri(...n.hp) * (G.daily ? 1 : [1, 1.12, 1.18][G.act]));
+      e.st = e.st.brine ? { brine: e.st.brine } : {};
+      e.i = 0;
+      UI.fx('change', e);
+      continue;
+    }
     if (d.m2 && !e.ph && e.hp <= e.max / 2) {
       e.ph = 1;
       e.i = 0;
@@ -268,6 +289,13 @@ async function endTurn() {
     } else e.i = (e.i + 1) % (e.ph ? d.m2 : d.m).length;
   }
   startTurn();
+}
+function filch(e, n) {
+  n = Math.min(n, G.gold);
+  if (!n) return;
+  G.gold -= n;
+  e.st.purse = (e.st.purse || 0) + n;
+  UI.fx('steal', e, `${n} pearls`);
 }
 async function foeAct(e) {
   const m = foeMove(e);
@@ -283,6 +311,7 @@ async function foeAct(e) {
         continue;
       }
       hurtMe(calcHit(e, null, m.d));
+      if (ps('spite')) X.st(e, 'brine', ps('spite'));
       if (C.over) return;
       if (m.x) await UI.beat(0.35);
     }
@@ -293,6 +322,38 @@ async function foeAct(e) {
   if (e.st.bone && !m.self?.bone) {
     e.block += e.st.bone * 4;
     UI.fx('block', e, e.st.bone * 4);
+  }
+  if (m.guard)
+    for (const o of alive()) {
+      o.block += m.guard;
+      UI.fx('block', o, m.guard);
+    }
+  if (m.mend)
+    for (const o of alive()) {
+      const n = Math.min(m.mend, o.max - o.hp);
+      o.hp += n;
+      UI.fx('heal', o, n);
+    }
+  if (m.snatch) {
+    const l = G.relics.filter(r => 'curf'.includes(RELICS[r].r) && !RELICS[r].get);
+    if (l.length && !C.gone) {
+      C.gone = one(l);
+      e.st.swag = 1;
+      UI.fx('steal', e, `your ${RELICS[C.gone].n}`);
+    } else filch(e, 40);
+  }
+  if (m.filch) filch(e, m.filch);
+  if (m.flee) {
+    if (e.st.swag) {
+      UI.note(`It got away with your ${RELICS[C.gone].n}`);
+      G.relics.splice(G.relics.indexOf(C.gone), 1);
+      C.gone = null;
+    } else if (e.st.purse) UI.note(`It got away with ${e.st.purse} pearls`);
+    e.hp = 0;
+    e.st = {};
+    UI.fx('flee', e);
+    check();
+    return;
   }
   if (m.grow) {
     let n = m.grow;

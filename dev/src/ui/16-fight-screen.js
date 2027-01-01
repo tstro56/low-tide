@@ -39,6 +39,7 @@ function units() {
   if (!C || !$('#cb')) return;
   bar();
   crewView();
+  foesView();
   if (aim >= alive().length) aim = 0;
   const tgt = (sel && CARDS[sel.id].t) || (pot != null && POTIONS[G.potions[pot]]?.t);
   $('#me .it').innerHTML = C.phase === 'you' || (busy && C.phase !== 'foe') ? incHtml() : '';
@@ -74,10 +75,10 @@ function sync() {
   if (!C || !$('#cb')) return;
   if (!running) units();
   if (aim >= alive().length) aim = 0;
-  const mine = tips(nowOn(C.p.st, C.p.block));
-  if (mine) $('#me').dataset.tip = mine;
+  const on = tips(nowOn(C.p.st, C.p.block));
+  if (on) $('#me').dataset.tip = on;
   else delete $('#me').dataset.tip;
-  const mx = 3 + G.relics.reduce((s, r) => s + (RELICS[r].e || 0), 0);
+  const mx = 3 + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0);
   $('#en').textContent = `${C.energy}/${mx}`;
   $('#en').setAttribute('aria-label', `${C.energy} energy`);
   $('#en').classList.toggle('z', !C.energy);

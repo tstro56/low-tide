@@ -9,7 +9,7 @@ export function content() {
     bad = [],
     need = (ok, msg) => ok || bad.push(msg);
   const g = vm.runInNewContext(
-    `${b['data.js']}\n${b['art.js']}\n${b['engine.js']}\n;({KEYWORDS,SHORT,STATUS,CARDS,CHARS,RELICS,POTIONS,FOES,ACTS,ALT,GIFTS,EVENTS,DAILY,TWISTS,SLEEVES,OUTFITS,SETS,SETOF,FUSE,FEATS,LEVELS,ICONS,JOBS,ENCHANTS,AFFLICT,PATH2,PATHS,WEAR,outfitKey})`,
+    `${b['data.js']}\n${b['art.js']}\n${b['engine.js']}\n;({KEYWORDS,SHORT,STATUS,CARDS,CHARS,RELICS,POTIONS,FOES,ACTS,ALT,GIFTS,EVENTS,DAILY,TWISTS,SLEEVES,OUTFITS,SETS,SETOF,FUSE,FEATS,LEVELS,ICONS,JOBS,KITS,kitDeck,ENCHANTS,AFFLICT,PATH2,PATHS,WEAR,outfitKey})`,
     { document: {}, matchMedia: () => ({}) },
   );
   const img = n => fs.existsSync(path.join(ROOT, 'img', n + '.webp')),
@@ -32,6 +32,20 @@ export function content() {
   for (const id of Object.keys(g.PATH2)) need(g.CARDS[id], `PATH2: no card ${id}`);
   for (const [c, x] of Object.entries(g.CHARS)) {
     for (const id of x.deck) need(g.CARDS[id]?.c === c, `${c}: starting card ${id}`);
+    need(g.KITS[c]?.length === 3 && img('s_' + c), `${c}: needs 3 starting kits and a scene s_${c}`);
+    for (const k of g.KITS[c] || []) {
+      const l = g.kitDeck(k.deck);
+      for (const s in g.SETS)
+        need(
+          new Set(l.filter(id => g.SETOF[id] === s)).size < 3,
+          `kit ${k.n}: starts with the build ${g.SETS[s].n} finished`,
+        );
+      for (const f of g.FUSE)
+        need(!(l.includes(f[0]) && l.includes(f[1])), `kit ${k.n}: starts with both halves of ${f[2]}`);
+      need(l.length === 10, `kit ${k.n}: ${l.length} cards, not 10`);
+      for (const id of l) need(g.CARDS[id]?.c === c, `kit ${k.n}: ${id} is not one of ${c}'s cards`);
+      need(g.RELICS[k.relic]?.r === 's', `kit ${k.n}: starting relic ${k.relic}`);
+    }
     need(g.RELICS[x.relic]?.r === 's', `${c}: starting relic ${x.relic}`);
     need(img('h_' + c), `${c}: no picture`);
     need(!x.lk || x.lock, `${c}: locked but no hint`);
@@ -78,7 +92,9 @@ export function content() {
     for (const e of [...a.easy, ...a.hard, ...a.elite, a.boss].flat()) foes.add(e);
   for (const e of foes) need(g.FOES[e], `an act uses foe ${e}, which does not exist`);
   for (const [e, f] of Object.entries(g.FOES)) {
-    need(img('f_' + e), `foe ${e}: no picture`);
+    need(img('f_' + e) && (!f.shed || img(`f_${e}2`)), `foe ${e}: no picture`);
+    for (const o of [...(f.spill || []), ...(f.hatch ? [f.hatch] : [])]) need(g.FOES[o], `foe ${e}: turns into ${o}`);
+    for (const s of Object.keys(f.st || {})) need(g.STATUS[s], `foe ${e}: status ${s}`);
     for (const m of [...f.m, ...(f.m2 || [])]) {
       for (const o of ['st', 'self', 'all'])
         for (const s of Object.keys(m[o] || {})) need(g.STATUS[s], `foe ${e}: status ${s}`);
@@ -97,13 +113,16 @@ export function content() {
   // pictures nothing uses (outfit pictures are named diver_outfit)
   const used =
     Object.values(b).join('\n') +
+    Object.keys(g.FOES)
+      .map(e => (g.FOES[e].shed ? e + '2' : ''))
+      .join() +
     Object.keys(g.OUTFITS)
       .flatMap(c => g.OUTFITS[c].map((_, i) => g.outfitKey(c, i)))
       .join() +
     fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   for (const f of fs.readdirSync(path.join(ROOT, 'img'))) {
     const n = f.replace('.webp', ''),
-      id = n.replace(/^(c|f|h|v|g|bg|gem|frame|back)_/, '');
+      id = n.replace(/^(c|f|h|v|g|s|bg|gem|frame|back)_/, '');
     need(used.includes(id) || /^bg\d$/.test(n), `picture ${f}: nothing uses it`);
   }
   return [

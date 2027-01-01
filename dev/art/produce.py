@@ -1,4 +1,4 @@
-# Makes the game's pictures in img/ from scenes: python3 produce.py <function> ... (cards buildcards capcards saltcards sprites foes2 foes3 witch skins sleeves frames scenes under newicons)
+# Makes the game's pictures in img/ from scenes: python3 produce.py <function> ... (cards buildcards capcards saltcards sprites foes2 foes3 witch skins sleeves frames scenes homes under newicons morecards foes4 lookout)
 # One card only: python3 produce.py card:d_kick
 import sys, numpy as np, cv2
 from paths import IMG as OUT
@@ -97,6 +97,18 @@ def sleeves(only=None):
         g={k:(v.copy() if hasattr(v,'copy') else v) for k,v in C.BK.items()}; q=(d<.585); g['c']=g['c']&~q; g['mat']=np.where(q,0,g['mat']); im=C.finish(im,g,e,{22:ring,3:ring,2:ln})
         z=G(s); z['eye']=True; L,col,rim,T=etch(z,{8:'#9cc26a'} if s==161 else {}); m=z['c']; y,x=np.where(m); p=(slice(y.min(),y.max()+1),slice(x.min(),x.max()+1)); em=INK*(1-L[...,None])+col*L[...,None]; em=em*(1-(rim*.9)[...,None])+BONE*(rim*.9)[...,None]; al=np.clip(cv2.GaussianBlur(cv2.dilate(m.astype(np.uint8),EL(11)).astype(np.float32),(0,0),1.5),0,1); q=np.dstack([em,al]).astype(np.float32)[p]; k=470/max(np.hypot(*q.shape[:2])*.80,1); q=cv2.resize(q,None,fx=k,fy=k,interpolation=cv2.INTER_AREA); Y0=h//2-q.shape[0]//2; X0=w//2-q.shape[1]//2; R=im[Y0:Y0+q.shape[0],X0:X0+q.shape[1]]; R[:]=R*(1-q[...,3:])+q[...,:3]*q[...,3:]
         web('back_'+n,im.astype(np.float32),300,84)
+# Scene by scene: the cards of 10a-cards-more.js, in the same order
+MORE={k:(350+i,*v) for i,(k,v) in enumerate(dict(d_pin=(A,'speed'),d_jet=(A,'speed'),d_bubble=(S,'rings'),d_tap=(S,'fall'),d_knock=(A,'rings',420,380),d_tether=(S,'wave'),d_drill=(A,'burst',300,600),d_over=(S,'rays'),d_shard=(P,'burst',480,350),d_heavy=(A,'fall'),d_slow=(S,'fall'),d_regul=(P,'rings'),d_squeeze=(A,'implode'),d_geyser=(A,'rays'),d_pump=(P,'rays'),d_dead=(A,'fall'),
+ s_lap=(A,'rays',620,150),s_brack=(A,'wave'),s_open=(S,'rays'),s_both=(A,'rings'),s_pot=(S,'wave'),s_gather=(S,'rays'),s_neap=(S,'wave'),s_lure=(S,'rays',510,300),s_crust=(S,'rays'),s_count=(A,'wave'),s_spite=(P,'burst'),s_suitor=(A,'fall'),s_flood=(P,'implode'),s_boil=(S,'rays',450,250),s_pull=(A,'fall'),
+ k_look=(S,'rays',450,250),k_point=(A,'speed'),k_chain=(A,'rings'),k_swab=(S,'wave'),k_mail=(S,'rays'),k_quiet=(S,'wave'),k_wall=(S,'speed'),k_arms=(S,'burst'),k_bells=(S,'rings'),k_keg=(A,'burst'),k_recruit=(P,'wave'),k_haunt=(P,'rays',450,420),k_mate=(P,'rays'),k_table=(P,'rings'),k_scuttle=(A,'burst'),
+ b_wire=(A,'burst',720,280),b_tip=(S,'rays'),b_sting=(A,'speed'),b_side=(S,'rings'),b_forge=(A,'speed'),b_exit=(S,'rays'),b_mark=(A,'implode'),b_streak=(A,'rays'),b_loaded=(P,'rings'),b_paper=(S,'burst'),b_hush=(S,'rings',450,520),b_rush=(S,'speed'),b_partner=(P,'wave'),b_empty=(A,'fall'),b_ride=(A,'rings'),b_broke=(S,'burst',580,580),b_kings=(P,'rays'),b_friend=(P,'rays')).items())}
+def morecards():
+    for k,v in MORE.items(): cardart(k,*v)
+def foes4():
+    for n,s,c in(('hermit',420,{10:'#efe6cd',4:'#6fa9c9'}),('hermit2',421,{10:'#efe6cd',4:'#6fa9c9',8:'#e8a08a'}),('gent',422,{24:'#8f79a8',7:'#b08a6a',18:'#e2694a'}),('pearl',423,{24:'#a987bd',18:'#e8866f',17:'#f7f1df'}),('hatch',424,{24:'#8f6fa8',8:'#d9b8a8',17:'#efe6cd'}),('cutp',425,{4:'#b9b45a',18:'#d9694c',6:'#7f8f9a'}),('porter',426,{8:'#8fae7a',13:'#b98a5c',7:'#a8704a',24:'#5fa8a0'}),('ray',427,{6:'#6f86a0'}),('nurse',428,{18:'#f08a72'}),('lob',429,{18:'#d9573f',24:'#a987bd'}),('drum',430,{18:'#d9573f',24:'#4f7fa0'}),('butler',431,{8:'#c99ab0',6:'#8393a0',5:'#dfe5e6'}),('maid',432,{18:'#efe2c8',24:'#c08ab8',4:'#8fd6cc',6:'#6f8094'}),('footman',433,{15:'#8fae9a',24:'#6a5a9a',3:'#efe6cd'})):
+        g=G(s); g['eye']=True; L,col,rim,T=etch(g,c); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],'f_'+n)
+def lookout():
+    g=G(440); g['eye']=True; L,col,rim,T=etch(g,{4:'#8fd6cc'}); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],'g_look',420)
 def capcards():
     for k,v in CAP.items(): cardart(k,*v)
 def crew():
@@ -122,23 +134,26 @@ def frames():
     im=np.broadcast_to(INK,(h,w,3)).copy(); d=np.hypot(Xx,Y); xx=Xx*450; yy=Y*450; wv=line(np.mod((yy+10*np.sin(xx/38))/22,1),np.where(d<.61,.30,.0),.2); sc=line(np.mod(np.hypot(np.mod(xx,64)-32,np.mod(yy+32*(np.floor(xx/64)%2),64)-32)/11,1),np.where(d>.72,.34,0),.25)
     B=np.maximum(wv,sc)*(e<-.05); im=im*(1-B[...,None])+H1('#4f958e')*B[...,None]; web('back',C.finish(im,C.BK,e,{22:'#ffcb55',3:'#8fd6cc'}),300)
 def scenes(only=None):
-    for act,(s,wc,gc,lo,hi,base) in enumerate([(60,'#66b3a6','#a89c7c',.12,.74,'#0a1d21'),(2,'#5fa8a0','#8fb8ac',.02,.70,'#081317'),(61,'#8d78ab','#8f82a3',.0,.50,'#0b0912'),(63,'#7fb58a','#9aa878',.08,.66,'#0a1c16'),(64,'#8fa9bb','#a3aeb2',.02,.60,'#0a141c')]):
+    for act,(s,wc,gc,lo,hi,base) in enumerate([(60,'#66b3a6','#a89c7c',.12,.74,'#0a1d21'),(2,'#5fa8a0','#8fb8ac',.02,.70,'#081317'),(61,'#8d78ab','#8f82a3',.0,.50,'#0b0912'),(63,'#7fb58a','#9aa878',.08,.66,'#0a1c16'),(64,'#8fa9bb','#a3aeb2',.02,.60,'#0a141c'),
+        (65,'#4f958e','#a89c7c',.04,.42,'#0a1d21'),(66,'#7a76ad','#8f8aa8',.02,.40,'#0c0d1a'),(67,'#3f7f7d','#b08a66',.02,.36,'#081317'),(68,'#8a4a3a','#a8835f',.0,.25,'#140c0b')]):
         if only and act not in only: continue
         g=G(s); g['mat']=np.round(C.ld(s,1)[...,2]*(25 if s>=10 else 20)); c=g['c']; h,w=c.shape; yy,xx=np.mgrid[0:h,0:w].astype(np.float32); u=w/1600; far=np.where(c,np.clip(g['dep']*1.25,0,1),1); m=g['mat']; cy=yy/u
         ang=(xx/u-700)/(cy+400); sh=sum(a*np.exp(-((ang-q)/z)**2) for q,z,a in((-.95,.05,.7),(-.62,.09,1),(-.30,.05,.6),(-.02,.10,.9),(.33,.06,.7),(.62,.10,.9),(.98,.05,.5)))*np.clip(1-cy/730,0,1)
         wob=noise(h,w,230*u,3); wt=np.clip(lo+(hi-lo)*(1-cy/660)+.36*sh*(1-min(act,2)*.3),.03,.93); W=line(np.mod((cy+36*(wob-.5)*2+4*np.sin(xx/u/92+wob*5)+2*np.sin(xx/u/30+cy/50))/7.4,1),wt,.24)
-        T=.16+.85*g['dif']*(.5+.5*g['ao']); ground=m==14; gt=.50 if act==0 else .30; T=T*np.where(ground,gt,.95 if act==0 else .75)*(1-far*(.25 if act==0 else .55 if act>2 else .75))*np.where(ground,np.clip(1.35-cy/900,.15,1),1)
+        home=act>4; far=np.clip(far-.42,0,1)*.9 if home else far
+        T=.16+.85*g['dif']*(.5+.5*g['ao'])*(1.25 if home else 1); ground=(m==14)|(home&(m==13)&(g['n'][...,1]>.93)&(cy>560)); gt=.50 if act==0 else .30; T=T*np.where(ground,gt,.95 if act==0 else 1.1 if home else .75)*(1-far*(.25 if act==0 else .55 if act>2 else .75))*np.where(ground,np.clip(1.35-cy/900,.15,1),1)
         L=np.maximum(line(g['p1'],np.clip((T-.08)*1.05,0,.9)),line(g['p2'],np.clip((T-.5)*1.2,0,.8))); ct=((m!=np.roll(m,1,1))|(m!=np.roll(m,1,0))|(np.abs(g['dep']-np.roll(g['dep'],1,0))>.03)).astype(np.float32)*.55*(1-far*.7); L=np.maximum(L,ct*~ground)
         col=np.broadcast_to(H1(gc),(h,w,3)).copy()
-        for k,v in({18:'#f0805e',24:'#c08ab8',4:'#79c08f',15:'#9cc0b4',13:'#c89a72',2:'#ffcb55',11:'#ffcb55',10:'#e6dfca'} if act!=1 else {}).items(): col[m==k]=H1(v)
-        L=np.where((m==11)&c,1,L); fc=H1(wc); FG=.30 if act==0 else .75; col=col*(1-(far*FG)[...,None])+fc*(far*FG)[...,None]; b=H1(base); im=b*(1-W[...,None])+fc*W[...,None]; im=np.where(c[...,None],b*(1-L[...,None])+col*L[...,None],im)
-        im=im*(1-.55*np.clip((cy-640)/360,0,1))[...,None]; web(f'bg{act}',im.astype(np.float32),1600,74)
+        for k,v in({18:'#f0805e',24:'#c08ab8',4:'#79c08f',15:'#9cc0b4',13:'#c89a72',2:'#ffcb55',11:'#ffcb55',10:'#e6dfca',**({6:'#a9bcc4',1:'#e8a25a',3:'#e6dfca',8:'#7fae8a',17:'#f3ebd6',5:'#b9c6c4',9:'#8a3a30'} if home else {})} if act!=1 else {}).items(): col[m==k]=H1(v)
+        L=np.where((m==11)&c,1,L); fc=H1(wc); FG=.30 if act==0 else .8 if home else .75; col=col*(1-(far*FG)[...,None])+fc*(far*FG)[...,None]; b=H1(base); im=b*(1-W[...,None])+fc*W[...,None]; im=np.where(c[...,None],b*(1-L[...,None])+col*L[...,None],im)
+        im=im*(1-.55*np.clip((cy-640)/360,0,1))[...,None]; web(f'bg{act}' if act<5 else 's_'+['diver','salt','cap','debt'][act-5],im.astype(np.float32),1600 if act<5 else 1300,74)
 def titleart():
     g=G(290); g['eye']=True; L,col,rim,T=etch(g,{7:'#b0835c',13:'#d3a26c',3:'#ddd6c2',15:'#6f9a96',18:'#e2694a',4:'#7fb58c'}); L=np.where(g['mat']==11,np.maximum(L,.55),L); sprite(L,col,rim,g['c'],'wreck',1400)
 def places(): scenes((3,4))
+def homes(): scenes((5,6,7,8)) # where each diver stands on the choose-a-diver screen
 if __name__=='__main__':
     for f in sys.argv[1:]:
-        if f[:5]=='card:': k=f[5:]; cardart(k,*{**CARDS,**CAP,**SALT,**BUILD}[k])
+        if f[:5]=='card:': k=f[5:]; cardart(k,*{**CARDS,**CAP,**SALT,**BUILD,**MORE}[k])
         elif f=='cards':
             for k,v in CARDS.items(): cardart(k,*v)
         else: globals()[f]()

@@ -114,7 +114,7 @@ main.addEventListener('click', e => {
   if (e.target.closest('.card.h')) return;
   const f = e.target.closest('.foe');
   if (f) {
-    const en = C.en[+f.dataset.f];
+    const en = C.en.find(e => e.uid === +f.dataset.f);
     if (en.hp <= 0) return;
     aim = alive().indexOf(en);
     if (sel) return doPlay(sel, en);

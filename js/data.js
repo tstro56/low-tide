@@ -7,6 +7,7 @@ const KEYWORDS={
  Pressure:'The Diver\'s resource. Vent cards spend all of it. End a turn above your limit (15) and you lose HP equal to the excess.',
  Vent:'Spend all your Pressure for a bigger effect. At 10 or more it is a Burst, and every point counts double.',
  Burst:'Vent 10 or more Pressure at once and every point counts double.',
+ Spend:'Pay this much Pressure for the extra effect. It is not a Vent, and it only happens if you have enough.',
  Tide:'Switches between Ebb and Flow at the start of each turn, and whenever a card turns it.',
  Ebb:'This bonus works while the current pulls away from shore.',Flow:'This bonus works while the current runs toward shore.',
  Brine:'Loses this much HP at the start of its turn, then Brine drops by 1. Ignores Block.',
@@ -17,6 +18,7 @@ const KEYWORDS={
  Gunner:'A ghost. At the end of your turn he hits the enemy with the least HP for 4.',
  Bosun:'A ghost. At the end of your turn he gives you 3 Block.',
  Cook:'A ghost. At the end of your turn he puts something on, and you draw 1 more next turn.',
+ Lookout:'A ghost. At the end of your turn he points at the enemy with the most HP, and it is Vulnerable on your next turn.',
  Overboard:'You may send one of your ghosts over the side for the bigger effect. You pick which one. He is gone for this fight, and so is his work.',
  Rank:'Your Gunners hit for this much more and your Bosuns Block this much more.',
  Cover:'The next attack that would hit you takes a ghost instead.',
@@ -24,11 +26,11 @@ const KEYWORDS={
  Repay:'You owe this much less. You can also tap Repay by the ledger: 1 energy pays off 7.',
  Pin:'Move this much of your debt onto an enemy, and the Collector makes them pay it now. Ignores Block. You can only pin what you owe.'};
 // One short line for each word. The full text above is behind the More button.
-const SHORT={Eager:'Always in your first hand.',Pressure:'Vent cards spend it. Going over your limit hurts.',Vent:'Spends all your Pressure.',Burst:'At 10 or more Pressure, it counts double.',Tide:'Switches between Ebb and Flow each turn.',Ebb:'Works while the tide goes out.',Flow:'Works while the tide comes in.',
+const SHORT={Eager:'Always in your first hand.',Pressure:'Vent cards spend it. Going over your limit hurts.',Vent:'Spends all your Pressure.',Burst:'At 10 or more Pressure, it counts double.',Spend:'Pay this much Pressure, if you have it, for more.',Tide:'Switches between Ebb and Flow each turn.',Ebb:'Works while the tide goes out.',Flow:'Works while the tide comes in.',
  Block:'Stops damage until your next turn.',Brine:'Loses this much HP each turn, then it drops by 1.',Strength:'Hits deal this much more.',Dexterity:'Cards give this much more Block.',Vulnerable:'Takes 50% more damage.',Weak:'Deals 25% less damage.',Frail:'Gets 25% less Block.',
- Exhaust:'Gone for the rest of the fight.',Retain:'Stays in your hand.',Ethereal:'Gone if you don\'t play it.',Thorns:'Hits you back.',Gunner:'Hits the weakest enemy for 4 each turn.',Bosun:'Gives you 3 Block each turn.',Cook:'You draw 1 more each turn.',Overboard:'Give up a ghost for the bigger effect.',Rank:'Gunners and Bosuns do this much more.',Cover:'A ghost takes the next hit.',Borrow:'Pay it back within 5 turns or it hits you.',Repay:'You owe this much less.',Pin:'An enemy pays this much of your debt.'};
+ Exhaust:'Gone for the rest of the fight.',Retain:'Stays in your hand.',Ethereal:'Gone if you don\'t play it.',Thorns:'Hits you back.',Gunner:'Hits the weakest enemy for 4 each turn.',Bosun:'Gives you 3 Block each turn.',Cook:'You draw 1 more each turn.',Lookout:'Makes the biggest enemy Vulnerable.',Overboard:'Give up a ghost for the bigger effect.',Rank:'Gunners and Bosuns do this much more.',Cover:'A ghost takes the next hit.',Borrow:'Pay it back within 5 turns or it hits you.',Repay:'You owe this much less.',Pin:'An enemy pays this much of your debt.'};
 // The Drowned Captain's crew. Up to three aboard; a fourth has no room, so he does his job once and leaves.
-const JOBS={gun:{n:'Gunner',v:4,i:'bomb'},bos:{n:'Bosun',v:3,i:'plate'},cook:{n:'Cook',v:1,i:'jar'}};
+const JOBS={gun:{n:'Gunner',v:4,i:'bomb'},bos:{n:'Bosun',v:3,i:'plate'},cook:{n:'Cook',v:1,i:'jar'},look:{n:'Lookout',v:2,i:'spyglass'}};
 const STATUS={
  str:{n:'Strength',i:'fist'},dex:{n:'Dexterity',i:'plate'},vuln:{n:'Vulnerable',i:'eye',bad:1},weak:{n:'Weak',i:'feather',bad:1},frail:{n:'Frail',i:'glass',bad:1},
  brine:{n:'Brine',i:'drop',bad:1},thorns:{n:'Thorns',i:'urchin'},
@@ -44,7 +46,30 @@ const STATUS={
  rooted:{n:'Behind the Stalks',i:'kelp',flag:1,d:()=>'Your hits do half damage while any Stalk stands.'},
  bone:{n:'Bone Armor',i:'plate',d:n=>`Gains ${n*4} Block each turn and hits ${n} harder. Break through all its Block and 2 pieces fall off.`},
  loot:{n:'Stolen',i:'hook',d:n=>`Holding ${n} of your cards. Beat it to get ${n>1?'them':'it'} back.`},
+ purse:{n:'Pearls',i:'coin',d:n=>`Holding ${n} pearls. Beat it before it gets away and they are yours.`},
+ leaky:{n:'Dropping Things',i:'coin',flag:1,d:()=>'Drops 15 pearls every turn. Be quick.'},
+ swag:{n:'Has Your Relic',i:'hook',flag:1,d:()=>'The relic does nothing while it is gone. Beat the thief before it leaves, or it is gone for good.'},
+ guardf:{n:'Bodyguard',i:'plate',flag:1,d:()=>'While this one stands, your hits on the others do half damage.'},
+ egg:{n:'Hatching',i:'shell',d:n=>`${n>1?`Hatches in ${n} turns`:'Hatches at the end of this turn'} into something much worse. Break it first.`},
+ pot2:{n:'Teapot',i:'jar',flag:1,d:()=>'At half HP the teapot breaks. Without it, it is Vulnerable and very upset.'},
+ coats:{n:'Suspiciously Tall',i:'rope',flag:1,d:()=>'Beat him and you find out who was in the coat.'},
  // player powers
+ tether:{n:'Tether',i:'rope',d:n=>`Next turn, gain ${n} Pressure.`,turn:n=>{C.p.st.tether=0;X.press(n)}},
+ shard:{n:'Cracked Glass',i:'glass',d:n=>`End your turn over your Pressure limit to deal ${n} times the excess to ALL enemies.`},
+ regul:{n:'Regulator',i:'valve',d:n=>`Whenever you Spend Pressure, gain ${n} Block and deal ${n} damage to a random enemy.`,spent:n=>{X.rawBlock(n);if(alive().length)X.raw(one(alive()),n)}},
+ pump:{n:'Perpetual Pump',i:'valve',d:n=>`The first time you Vent each turn, gain ${n} Pressure back.`,vent:n=>{if(C.pumpT!==C.turn){C.pumpT=C.turn;X.press(n)}}},
+ pot:{n:'Crab Pot',i:'net',d:n=>`Next turn, apply ${n} Brine to ALL enemies.`,turn:n=>{C.p.st.pot=0;X.all('brine',n)}},
+ neap:{n:'Neap Tide',i:'moon',flag:1,d:()=>'The Tide stays as it is at the start of your next turn.'},
+ spite:{n:'Spite',i:'urchin',d:n=>`Whenever an enemy hits you, apply ${n} Brine to it.`},
+ flood:{n:'Let It In',i:'door',d:n=>`At the end of your turn: Ebb, deal ${n} damage to ALL enemies. Flow, gain ${n} Block.`,end:n=>{if(X.ebb())X.rawAll(n);if(X.flow())X.rawBlock(n)}},
+ recruit:{n:'Join or Drown',i:'rope',d:n=>`Whenever an enemy dies, a random ghost comes aboard and you draw ${n}.`,kill:n=>{X.aboard(one(['gun','bos','cook','look']));X.draw(n)}},
+ haunt:{n:'Haunting',i:'skull',d:n=>`At the start of each turn, every ghost lost this fight, up to 6, hits a random enemy for ${n}.`,turn:n=>{for(let i=0;i<Math.min(6,C.lost)&&alive().length;i++)X.raw(one(alive()),n)}},
+ mate:{n:'First Mate',i:'crown',flag:1,d:()=>'The ghost who has been aboard longest acts three times.'},
+ table:{n:'Table for One',i:'spoon',flag:1,d:()=>'With no ghosts aboard, your first Attack each turn costs 0 and deals 6 more.'},
+ loaded:{n:'Weighted Dice',i:'crate',flag:1,d:()=>'Your coins always land heads, and your dice always roll their best.'},
+ partner:{n:'Silent Partner',i:'skull',flag:1,d:()=>'Whenever you Repay, deal that much damage to a random enemy.',repaid:(n,a)=>{if(alive().length)X.raw(one(alive()),a)}},
+ kings:{n:'Kings and Fools',i:'crown',d:n=>`At the start of each turn, flip a coin. Heads: 1 energy and draw 1. Tails: Borrow ${n}.`,turn:n=>{if(X.flip()){X.energy(1);X.draw(1)}else X.borrow(n)}},
+ friend:{n:'Old Friend',i:'fish',d:n=>`Whenever the Collector takes his money, gain ${n} Strength and heal ${n} HP.`,collected:n=>{X.me('str',n);heal(n)}},
  rank:{n:'Rank',i:'crown'},cover:{n:'Cover',i:'crate'},
  wake:{n:'The Wake',i:'wave',d:n=>`Whenever a ghost goes overboard, deal ${n} damage to ALL enemies.`,over:n=>X.rawAll(n)},
  crook:{n:'Crooked Table',i:'crate',d:n=>`Whenever you Borrow, gain ${n} Block.`,borrow:n=>X.rawBlock(n)},
@@ -237,7 +262,7 @@ b_ante:{c:'debt',n:'Ante Up',y:'A',cost:0,r:'c',t:1,v:{d:9,o:4},u:{d:13,o:4},i:'
 b_coat:{c:'debt',n:'Borrowed Coat',y:'S',cost:1,r:'c',v:{b:12,o:6},u:{b:16,o:6},i:'plate',x:'Gain {b} Block. Borrow {o}.',do:(x,v)=>{x.block(v.b);x.borrow(v.o)}},
 b_slip:{c:'debt',n:'Give Him the Slip',y:'S',cost:1,r:'c',v:{b:7,w:1},u:{b:10,w:1},i:'boot',x:'Gain {b} Block. The debt is due {w} turn later.',do:(x,v)=>{x.block(v.b);x.stall(v.w)}},
 b_change:{c:'debt',n:'Loose Change',y:'S',cost:1,r:'c',v:{p:7,n:2},u:{p:11,n:2},i:'pocket',x:'Repay {p}. Draw {n}.',do:(x,v)=>{x.repay(v.p);x.draw(v.n)}},
-b_dice:{c:'debt',n:'Bad Dice',y:'A',cost:1,r:'c',t:1,v:{lo:5,hi:17},u:{lo:9,hi:20},i:'crate',x:'Roll the dice. Deal {lo} to {hi} damage.',do:(x,v,t)=>x.hit(t,ri(v.lo,v.hi))},
+b_dice:{c:'debt',n:'Bad Dice',y:'A',cost:1,r:'c',t:1,v:{lo:5,hi:17},u:{lo:9,hi:20},i:'crate',x:'Roll the dice. Deal {lo} to {hi} damage.',do:(x,v,t)=>x.hit(t,ps('loaded')?v.hi:ri(v.lo,v.hi))},
 b_bill:{c:'debt',n:'Send Them the Bill',y:'A',cost:1,r:'c',t:1,v:{d:5,p:7},u:{d:7,p:10},i:'book',x:'Deal {d} damage. Pin {p}.',do:(x,v,t)=>{x.hit(t,v.d);x.pin(t,v.p)}},
 b_pawn:{c:'debt',n:'Pawn It',y:'S',cost:0,r:'c',v:{p:12},u:{p:18},i:'pocket',x:'Exhaust a card in your hand. Repay {p}.',do:async(x,v)=>{await x.exhaustPick();x.repay(v.p)}},
 b_split:{c:'debt',n:'Flip the Table',y:'A',cost:1,r:'c',v:{d:10,o:5},u:{d:14,o:5},i:'crate',x:'Deal {d} damage to ALL enemies. Borrow {o}.',do:(x,v)=>{x.hitAll(v.d);x.borrow(v.o)}},
@@ -251,7 +276,7 @@ b_high:{c:'debt',n:'High Roller',y:'P',cost:1,r:'u',v:{n:5},u:{n:7},i:'doub',x:'
 b_interest:{c:'debt',n:'Good Credit',y:'P',cost:2,r:'u',v:{},u:{cost:1},i:'coin',x:'At the start of each turn, gain 1 energy and Borrow 3.',do:x=>x.me('credit',1)},
 b_call:{c:'debt',n:'Call It In',y:'A',cost:1,r:'u',v:{p:10,m:4},u:{p:15,m:5},i:'bell',x:'Repay up to {p}. Deal that much damage, plus {m}, to ALL enemies.',do:(x,v)=>{const n=x.repay(v.p);x.hitAll(n+v.m)}},
 b_teeth:{c:'debt',n:'Gold Tooth',y:'S',cost:0,r:'u',k:'exhaust',v:{g:14,o:10},u:{g:20,o:8},i:'tooth',x:'Gain {g} pearls. Borrow {o}.',do:(x,v)=>{G.gold+=v.g;UI.note(`${v.g} pearls`);x.borrow(v.o)}},
-b_coin:{c:'debt',n:'Heads I Win',y:'A',cost:1,r:'u',t:1,v:{d:24,m:8,o:6},u:{d:32,m:12,o:6},i:'doub',x:'Flip a coin. Heads: deal {d} damage. Tails: deal {m} and Borrow {o}.',do:(x,v,t)=>{const h=rnd()<.5;UI.note(h?'Heads':'Tails');x.hit(t,h?v.d:v.m);if(!h)x.borrow(v.o)}},
+b_coin:{c:'debt',n:'Heads I Win',y:'A',cost:1,r:'u',t:1,v:{d:24,m:8,o:6},u:{d:32,m:12,o:6},i:'doub',x:'Flip a coin. Heads: deal {d} damage. Tails: deal {m} and Borrow {o}.',do:(x,v,t)=>{const h=x.flip();x.hit(t,h?v.d:v.m);if(!h)x.borrow(v.o)}},
 b_bones:{c:'debt',n:'Cold Hands',y:'A',cost:1,r:'u',t:1,v:{d:9,s:2},u:{d:12,s:3},i:'skull',x:'Deal {d} damage. Apply {s} Vulnerable.',do:(x,v,t)=>{x.hit(t,v.d);x.st(t,'vuln',v.s)}},
 b_allin:{c:'debt',n:'All In',y:'A',cost:2,r:'r',k:'exhaust',t:1,v:{d:42,o:22},u:{d:56,o:22},i:'doub',x:'Deal {d} damage. Borrow {o}.',do:(x,v,t)=>{x.hit(t,v.d);x.borrow(v.o)}},
 b_run:{c:'debt',n:'Skip Town',y:'S',cost:1,r:'r',k:'exhaust',v:{b:12,w:3},u:{b:18,w:3},i:'ferry',x:'Gain {b} Block. The debt is due {w} turns later.',do:(x,v)=>{x.block(v.b);x.stall(v.w)}},
@@ -272,9 +297,79 @@ omen:{n:'Bad Omen',y:'X',cost:null,r:'curse',v:{},u:{},i:'eye',x:'Unplayable. A 
 q_bottle:{n:'Sealed Bottle',y:'Q',cost:null,r:'quest',v:{},u:{},i:'bottle',quest:{on:'win',n:3},x:'Quest: win 3 fights with this in your deck. Then it opens: a relic and 60 pearls.'},
 q_locket:{n:'Widow\'s Locket',y:'Q',cost:null,r:'quest',v:{},u:{},i:'heart',quest:{on:'elite',n:1},x:'Quest: beat an elite with this in your deck. Then it opens: a rare card and 10 max HP.'}
 });
+Object.assign(CARDS,{
+/* ---------- More ways to use the same trick. The Diver: spend a little Pressure at a time, or go over the limit on purpose ---------- */
+d_pin:{c:'diver',n:'Pinhole',y:'A',cost:0,r:'basic',t:1,vent:1,v:{d:4,m:1},u:{d:7,m:1},i:'steam',x:'Vent. Deal {d} damage, plus {m} per Pressure.',do:(x,v,t)=>x.hit(t,v.d+v.m*x.vent())},
+d_jet:{c:'diver',n:'Jet Kick',y:'A',cost:1,r:'c',t:1,v:{d:7,s:3},u:{d:10,s:3},i:'boot',x:'Deal {d} damage. Spend {s}: hit again.',do:(x,v,t)=>x.hit(t,v.d,x.spend(v.s)?2:1)},
+d_bubble:{c:'diver',n:'Bubble Screen',y:'S',cost:1,r:'c',v:{b:7,s:3,m:7},u:{b:9,s:3,m:9},i:'bubble',x:'Gain {b} Block. Spend {s}: {m} more.',do:(x,v)=>x.block(v.b+(x.spend(v.s)?v.m:0))},
+d_tap:{c:'diver',n:'Tap the Tank',y:'S',cost:0,r:'c',v:{s:3,n:2},u:{s:3,n:3},i:'bottle',x:'Spend {s}: draw {n}.',do:(x,v)=>{if(x.spend(v.s))x.draw(v.n)}},
+d_knock:{c:'diver',n:'Knock on the Hull',y:'A',cost:1,r:'c',v:{d:5,p:3},u:{d:8,p:4},i:'hammer',x:'Deal {d} damage to ALL enemies. Gain {p} Pressure.',do:(x,v)=>{x.hitAll(v.d);x.press(v.p)}},
+d_tether:{c:'diver',n:'Tether',y:'S',cost:1,r:'c',v:{b:7,p:5},u:{b:10,p:7},i:'rope',x:'Gain {b} Block. Next turn, gain {p} Pressure.',do:(x,v)=>{x.block(v.b);x.me('tether',v.p)}},
+d_drill:{c:'diver',n:'Pneumatic Drill',y:'A',cost:2,r:'u',t:1,v:{d:5,s:3},u:{d:7,s:3},i:'wrench',x:'Deal {d} damage, and again for each {s} Pressure you have. Keep the Pressure.',do:(x,v,t)=>x.hit(t,v.d,1+Math.floor(C.press/v.s))},
+d_over:{c:'diver',n:'Overfill',y:'S',cost:0,r:'u',v:{p:8,h:2},u:{p:12,h:2},i:'gauge',x:'Gain {p} Pressure. Lose {h} HP.',do:(x,v)=>{x.press(v.p);x.lose(v.h)}},
+d_shard:{c:'diver',n:'Cracked Glass',y:'P',cost:1,r:'u',v:{n:4},u:{n:6},i:'glass',x:'End your turn over your Pressure limit to deal {n} times the excess to ALL enemies.',do:(x,v)=>x.me('shard',v.n)},
+d_heavy:{c:'diver',n:'Two Hundred Pounds',y:'A',cost:1,r:'u',t:1,v:{d:2},u:{d:7},i:'helmet',x:'Deal {d} damage, plus your Block.',do:(x,v,t)=>x.hit(t,v.d+C.p.block)},
+d_slow:{c:'diver',n:'Come Up Slowly',y:'S',cost:1,r:'u',vent:1,k:'exhaust',v:{b:6,h:10},u:{b:10,h:14},i:'ferry',x:'Vent. Gain {b} Block. Heal 1 HP per Pressure, up to {h}.',do:(x,v)=>{const p=C.press;x.vent();x.block(v.b);heal(Math.min(v.h,p))}},
+d_regul:{c:'diver',n:'Regulator',y:'P',cost:1,r:'u',v:{n:4},u:{n:6},i:'valve',x:'Whenever you Spend Pressure, gain {n} Block and hit a random enemy for {n}.',do:(x,v)=>x.me('regul',v.n)},
+d_squeeze:{c:'diver',n:'Can\'t Breathe',y:'A',cost:1,r:'u',t:1,v:{d:8,s:2},u:{d:11,s:3},i:'press',x:'Deal {d} damage. With 10 or more Pressure, apply {s} Weak and {s} Vulnerable.',do:(x,v,t)=>{x.hit(t,v.d);if(C.press>=10){x.st(t,'weak',v.s);x.st(t,'vuln',v.s)}}},
+d_geyser:{c:'diver',n:'Geyser',y:'A',cost:2,r:'r',vent:1,v:{d:3},u:{d:4},i:'steam',x:'Vent. For each Pressure, deal {d} damage to a random enemy.',do:(x,v)=>x.hitRand(v.d,x.vent())},
+d_pump:{c:'diver',n:'Perpetual Pump',y:'P',cost:2,r:'r',v:{n:4},u:{n:6},i:'valve',x:'The first time you Vent each turn, gain {n} Pressure back.',do:(x,v)=>x.me('pump',v.n)},
+d_dead:{c:'diver',n:'Dead Weight',y:'A',cost:4,r:'r',t:1,v:{d:32},u:{d:42},i:'anchor',x:'Deal {d} damage. Costs 1 less for each time you have Vented or Spent Pressure this fight.',costf:(C,n)=>n-(C.vents||0)-(C.spent||0),do:(x,v,t)=>x.hit(t,v.d)},
+/* ---------- The Saltwife: count the tides, live off the Brine ---------- */
+s_lap:{c:'salt',n:'Lapping Waves',y:'A',cost:1,r:'c',t:1,v:{d:3},u:{d:5},i:'wave',x:'Deal {d} damage, and again for each time the Tide turned this turn.',do:(x,v,t)=>x.hit(t,v.d,1+(C.tides||0))},
+s_brack:{c:'salt',n:'Brackish',y:'A',cost:1,r:'c',t:1,v:{d:7,b:5},u:{d:9,b:8},i:'drop',x:'Deal {d} damage. If it has Brine, gain {b} Block.',do:(x,v,t)=>{const s=t.st.brine;x.hit(t,v.d);if(s)x.block(v.b)}},
+s_open:{c:'salt',n:'Open a Jar',y:'S',cost:0,r:'c',t:1,v:{r:3,n:2},u:{r:3,n:3},i:'jar',x:'Take {r} Brine from an enemy to draw {n}.',do:(x,v,t)=>{if((t.st.brine||0)>=v.r){t.st.brine-=v.r;x.draw(v.n)}}},
+s_both:{c:'salt',n:'Come and Go',y:'A',cost:1,r:'c',v:{d:7,b:8},u:{d:10,b:11},i:'wave',x:'Ebb: deal {d} damage to ALL enemies. Flow: gain {b} Block.',do:(x,v)=>{const e=x.ebb(),f=x.flow();if(e)x.hitAll(v.d);if(f)x.block(v.b)}},
+s_pot:{c:'salt',n:'Crab Pot',y:'S',cost:1,r:'c',v:{b:6,s:5},u:{b:8,s:7},i:'net',x:'Gain {b} Block. Next turn, apply {s} Brine to ALL enemies.',do:(x,v)=>{x.block(v.b);x.me('pot',v.s)}},
+s_gather:{c:'salt',n:'Gather Shells',y:'S',cost:1,r:'c',k:'retain',grow:'b',held:4,v:{b:6},u:{b:10},i:'shell',x:'Gain {b} Block. Each turn you hold on to this, it gains 4 more.',do:(x,v)=>x.block(v.b)},
+s_neap:{c:'salt',n:'Neap Tide',y:'S',cost:1,r:'c',v:{b:8},u:{b:12},i:'moon',x:'Gain {b} Block. The Tide stays as it is next turn.',do:(x,v)=>{x.block(v.b);C.p.st.neap=1}},
+s_lure:{c:'salt',n:'False Light',y:'S',cost:1,r:'u',v:{s:1},u:{s:2},i:'lamp',x:'Apply {s} Weak to ALL enemies. Ebb: and {s} Vulnerable.',do:(x,v)=>{x.all('weak',v.s);if(x.ebb())x.all('vuln',v.s+1)}},
+s_crust:{c:'salt',n:'Salt Crust',y:'S',cost:1,r:'u',t:1,v:{b:4},u:{b:9},i:'shell',x:'Gain {b} Block, plus the enemy\'s Brine.',do:(x,v,t)=>x.block(v.b+(t.st.brine||0))},
+s_count:{c:'salt',n:'Count the Waves',y:'A',cost:1,r:'u',t:1,v:{d:5,m:2},u:{d:7,m:3},i:'glass',x:'Deal {d} damage, plus {m} for each time the Tide turned this fight.',do:(x,v,t)=>x.hit(t,v.d+v.m*(C.tideN||0))},
+s_spite:{c:'salt',n:'Spite',y:'P',cost:1,r:'u',v:{n:3},u:{n:4},i:'urchin',x:'Whenever an enemy hits you, apply {n} Brine to it.',do:(x,v)=>x.me('spite',v.n)},
+s_suitor:{c:'salt',n:'Drowned Suitors',y:'A',cost:2,r:'u',v:{d:7,s:5},u:{d:10,s:7},i:'ribbon',x:'Deal {d} damage and apply {s} Brine to ALL enemies.',do:(x,v)=>{x.hitAll(v.d);x.all('brine',v.s)}},
+s_flood:{c:'salt',n:'Let It In',y:'P',cost:2,r:'r',v:{n:8},u:{n:11},i:'door',x:'At the end of your turn: Ebb, deal {n} damage to ALL enemies. Flow, gain {n} Block.',do:(x,v)=>x.me('flood',v.n)},
+s_boil:{c:'salt',n:'Boil Dry',y:'S',cost:1,r:'r',k:'exhaust',v:{},u:{cost:0},i:'spoon',x:'Brine hurts ALL enemies right now, without going down.',do:x=>{for(const e of alive())if(e.st.brine)hurtFoe(e,e.st.brine,true)}},
+s_pull:{c:'salt',n:'Pull Them Under',y:'A',cost:2,r:'r',t:1,v:{d:12},u:{d:18},i:'fist',x:'Deal {d} damage. If its Brine is at least half of its HP, it drowns.',do:(x,v,t)=>{x.hit(t,v.d);if(t.hp>0&&(t.st.brine||0)*2>=t.hp){UI.note('Down it goes');hurtFoe(t,t.hp,true)}}},
+/* ---------- The Captain: a lookout, a crew that takes orders, and the ones already lost ---------- */
+k_look:{c:'cap',n:'Crow\'s Nest',y:'S',cost:1,r:'c',v:{b:5},u:{b:9},i:'spyglass',x:'A Lookout comes aboard. Gain {b} Block.',do:(x,v)=>{x.aboard('look');x.block(v.b)}},
+k_point:{c:'cap',n:'Point and Shout',y:'A',cost:1,r:'c',t:1,v:{d:6},u:{d:10},i:'fist',x:'Deal {d} damage. Your Gunners act now.',do:(x,v,t)=>{x.hit(t,v.d);for(const g of[...C.crew])if(g.j==='gun')x.work(g)}},
+k_chain:{c:'cap',n:'Rattle the Chains',y:'A',cost:1,r:'c',t:1,v:{d:6,m:3},u:{d:8,m:4},i:'anchor',x:'Deal {d} damage, plus {m} for each ghost lost this fight.',do:(x,v,t)=>x.hit(t,v.d+v.m*C.lost)},
+k_swab:{c:'cap',n:'Swab the Deck',y:'S',cost:1,r:'c',v:{b:6,n:1},u:{b:9,n:1},i:'ribbon',x:'Gain {b} Block. Draw {n}, or 1 more with 3 ghosts aboard.',do:(x,v)=>{x.block(v.b);x.draw(v.n+(C.crew.length>=3?1:0))}},
+k_mail:{c:'cap',n:'Letters Home',y:'S',cost:1,r:'c',v:{b:7,n:1},u:{b:10,n:2},i:'book',x:'Gain {b} Block. Next turn, draw {n} more.',do:(x,v)=>{x.block(v.b);C.fed+=v.n}},
+k_quiet:{c:'cap',n:'Quiet Ship',y:'S',cost:1,r:'c',v:{b:7},u:{b:11},i:'lamp',x:'Gain {b} Block. With no ghosts aboard, gain 1 energy next turn.',do:(x,v)=>{x.block(v.b);if(!C.crew.length)C.bonusE=(C.bonusE||0)+1}},
+k_wall:{c:'cap',n:'Human Shield',y:'S',cost:1,r:'u',v:{n:2,m:4},u:{n:3,m:4},i:'plate',x:'Gain {n} Cover, and {m} Block per ghost.',do:(x,v)=>{x.me('cover',v.n);x.block(v.m*C.crew.length)}},
+k_arms:{c:'cap',n:'To Arms',y:'S',cost:1,r:'u',v:{n:1},u:{n:2},i:'harpoon',x:'Every ghost aboard becomes a Gunner. Gain {n} Rank.',do:(x,v)=>{for(const g of C.crew){g.j='gun';UI.fx('swap',g)}x.me('rank',v.n)}},
+k_bells:{c:'cap',n:'Eight Bells',y:'S',cost:1,r:'u',k:'exhaust',v:{e:1},u:{cost:0},i:'bell',x:'Every ghost acts, then goes overboard. Gain {e} energy for each.',do:async(x,v)=>{await x.crewAct();for(const g of[...C.crew]){if(C.over||!alive().length)break;x.drop(g);x.energy(v.e)}}},
+k_keg:{c:'cap',n:'Powder Keg',y:'A',cost:2,r:'u',v:{d:8},u:{d:11},i:'bomb',x:'Deal {d} damage to ALL enemies. With a Gunner aboard, again.',do:(x,v)=>{x.hitAll(v.d);if(C.crew.some(g=>g.j==='gun'))x.hitAll(v.d)}},
+k_recruit:{c:'cap',n:'Join or Drown',y:'P',cost:1,r:'u',v:{n:1},u:{n:2},i:'rope',x:'Whenever an enemy dies, a random ghost comes aboard and you draw {n}.',do:(x,v)=>x.me('recruit',v.n)},
+k_haunt:{c:'cap',n:'Haunting',y:'P',cost:1,r:'u',v:{n:2},u:{n:3},i:'skull',x:'At the start of each turn, every ghost lost this fight, up to 6, hits a random enemy for {n}.',do:(x,v)=>x.me('haunt',v.n)},
+k_mate:{c:'cap',n:'First Mate',y:'P',cost:2,r:'r',v:{},u:{cost:1},i:'crown',x:'The ghost who has been aboard longest acts three times.',do:x=>x.me('mate',1)},
+k_table:{c:'cap',n:'Table for One',y:'P',cost:2,r:'r',v:{},u:{cost:1},i:'spoon',x:'With no ghosts aboard, your first Attack each turn costs 0 and deals 6 more.',do:x=>x.me('table',1)},
+k_scuttle:{c:'cap',n:'Scuttle',y:'A',cost:1,r:'r',k:'exhaust',v:{d:26,h:5},u:{d:36,h:5},i:'boat',x:'Lose {h} HP. Deal {d} damage to ALL enemies.',do:(x,v)=>{x.lose(v.h);x.hitAll(v.d)}},
+/* ---------- The Debtor: watch the clock, load the dice, tip the staff ---------- */
+b_wire:{c:'debt',n:'Down to the Wire',y:'A',cost:1,r:'c',t:1,v:{d:9},u:{d:12},i:'glass',x:'Deal {d} damage. If the debt is due in 2 turns or less, hit twice.',do:(x,v,t)=>x.hit(t,v.d,C.owe&&C.due<=2?2:1)},
+b_tip:{c:'debt',n:'Big Tipper',y:'S',cost:0,r:'c',v:{g:6,n:2},u:{g:6,n:3},i:'coin',x:'Pay {g} pearls to draw {n}.',do:(x,v)=>{if(x.pay(v.g))x.draw(v.n)}},
+b_sting:{c:'debt',n:'The Sting',y:'A',cost:1,r:'c',v:{d:6,s:1,o:4},u:{d:9,s:1,o:4},i:'urchin',x:'Deal {d} damage and apply {s} Weak to ALL enemies. Borrow {o}.',do:(x,v)=>{x.hitAll(v.d);x.all('weak',v.s);x.borrow(v.o)}},
+b_side:{c:'debt',n:'Side Bet',y:'S',cost:1,r:'c',v:{b:7,m:7,n:2},u:{b:10,m:8,n:2},i:'doub',x:'Gain {b} Block. Flip a coin. Heads: draw {n}. Tails: {m} more Block.',do:(x,v)=>{const h=x.flip();x.block(v.b+(h?0:v.m));if(h)x.draw(v.n)}},
+b_forge:{c:'debt',n:'Forged Signature',y:'A',cost:1,r:'c',t:1,v:{d:4,p:4,n:1},u:{d:6,p:7,n:1},i:'feather',x:'Deal {d} damage. Pin {p}. Draw {n}.',do:(x,v,t)=>{x.hit(t,v.d);x.pin(t,v.p);x.draw(v.n)}},
+b_exit:{c:'debt',n:'Fire Exit',y:'S',cost:1,r:'c',v:{b:8,n:2},u:{b:11,n:2},i:'door',x:'Gain {b} Block. If you owe nothing, draw {n}.',do:(x,v)=>{x.block(v.b);if(!C.owe)x.draw(v.n)}},
+b_mark:{c:'debt',n:'Easy Mark',y:'A',cost:0,r:'c',t:1,v:{d:4,s:1,o:2},u:{d:6,s:2,o:2},i:'eye',x:'Deal {d} damage. Apply {s} Vulnerable. Borrow {o}.',do:(x,v,t)=>{x.hit(t,v.d);x.st(t,'vuln',v.s);x.borrow(v.o)}},
+b_streak:{c:'debt',n:'Lucky Streak',y:'A',cost:1,r:'u',t:1,v:{d:7,n:5},u:{d:9,n:5},i:'tooth',x:'Deal {d} damage. Flip a coin. Heads: go again, up to {n} times.',do:(x,v,t)=>{x.hit(t,v.d);for(let i=0;i<v.n&&t.hp>0&&x.flip();i++)x.hit(t,v.d)}},
+b_loaded:{c:'debt',n:'Weighted Dice',y:'P',cost:1,r:'u',v:{},u:{cost:0},i:'crate',x:'Your coins always land heads, and your dice always roll their best.',do:x=>x.me('loaded',1)},
+b_paper:{c:'debt',n:'Paper Shield',y:'S',cost:1,r:'u',v:{b:5},u:{b:10},i:'book',x:'Gain {b} Block, plus half of what you owe.',do:(x,v)=>x.block(v.b+Math.floor(C.owe/2))},
+b_hush:{c:'debt',n:'Hush Money',y:'S',cost:0,r:'u',t:1,v:{g:12,s:2},u:{g:12,s:3},i:'pocket',x:'Pay {g} pearls to apply {s} Weak and {s} Vulnerable.',do:(x,v,t)=>{if(x.pay(v.g)){x.st(t,'weak',v.s);x.st(t,'vuln',v.s)}}},
+b_rush:{c:'debt',n:'Hurry It Along',y:'S',cost:0,r:'u',v:{e:2,n:1},u:{e:2,n:2},i:'glass',x:'If the debt is not due yet, make it due 1 turn sooner: gain {e} energy and draw {n}.',do:(x,v)=>{if(C.owe&&C.due>1){C.due--;x.energy(v.e);x.draw(v.n)}}},
+b_partner:{c:'debt',n:'Silent Partner',y:'P',cost:1,r:'u',v:{},u:{cost:0},i:'skull',x:'Whenever you Repay, deal that much damage to a random enemy.',do:x=>x.me('partner',1)},
+b_empty:{c:'debt',n:'Deep Pockets',y:'A',cost:1,r:'u',t:1,v:{d:6,m:20},u:{d:8,m:12},i:'pocket',x:'Deal {d} damage, plus 1 for every {m} pearls you hold.',do:(x,v,t)=>x.hit(t,v.d+Math.floor(G.gold/v.m))},
+b_ride:{c:'debt',n:'Let It Ride',y:'A',cost:2,r:'r',t:1,grow:'d',v:{d:14,m:12},u:{d:18,m:16},i:'whirl',x:'Deal {d} damage. Each time you play this, it deals {m} more for the rest of the fight.',do:(x,v,t)=>{const c=C.cur;x.hit(t,v.d);c.g=(c.g||0)+v.m}},
+b_broke:{c:'debt',n:'Declare Bankruptcy',y:'S',cost:3,r:'r',k:'exhaust',v:{},u:{cost:2},i:'bell',x:'You owe nothing. Nobody can prove otherwise.',do:x=>{x.repay(C.owe)}},
+b_kings:{c:'debt',n:'Kings and Fools',y:'P',cost:1,r:'r',v:{o:4},u:{o:2},i:'crown',x:'At the start of each turn, flip a coin. Heads: 1 energy and draw 1. Tails: Borrow {o}.',do:(x,v)=>x.me('kings',v.o)},
+b_friend:{c:'debt',n:'Old Friend',y:'P',cost:1,r:'r',v:{n:4},u:{n:6},i:'fish',x:'Whenever the Collector takes his money, gain {n} Strength and heal {n} HP.',do:(x,v)=>x.me('friend',v.n)},
+});
 // Every card has two upgrades. The first is its u values; the second is one of these.
 const PATHS={light:'Costs 1 less.',quick:'Also draws 1.',ready:'Retain: stays in your hand at end of turn.',eager:'Eager: always in your opening hand.',lasting:'No longer Exhausts.'};
-const PATH2={d_salvage:'lasting',d_air:'lasting',d_depth:'lasting',d_implode:'light',k_full:'light',d_iron:'eager',k_all:'light',d_crush:'ready',d_hold:'lasting',d_puff:'ready',k_mates:'ready',f_safety:'ready',f_moon:'ready',f_rock:'quick',s_king:'ready',s_great:'ready',s_slack:'ready',s_drink:'ready',s_drift:'light',k_names:'ready',k_grog:'ready',k_fire:'ready',d_trophy:'light',k_feed:'ready',k_plank:'ready',d_blow:'ready',d_steam:'ready'};
+const PATH2={d_salvage:'lasting',d_air:'lasting',d_depth:'lasting',d_implode:'light',k_full:'light',d_iron:'eager',k_all:'light',d_crush:'ready',d_hold:'lasting',d_puff:'ready',k_mates:'ready',f_safety:'ready',f_moon:'ready',f_rock:'quick',s_king:'ready',s_great:'ready',s_slack:'ready',s_drink:'ready',s_drift:'light',k_names:'ready',k_grog:'ready',k_fire:'ready',d_trophy:'light',k_feed:'ready',k_plank:'ready',d_blow:'ready',d_steam:'ready',d_slow:'light',k_scuttle:'lasting',s_gather:'quick',s_boil:'ready',b_broke:'ready',d_dead:'ready'};
 const path2=id=>{const d=CARDS[id];if(PATH2[id])return PATH2[id];if(d.y==='P')return d.cost>1&&d.u.cost==null?'light':'eager';if(d.cost>1&&d.u.cost==null)return'light';return d.y==='A'&&d.cost===1?'quick':'ready'};
 // lk: what opens them, lock: the hint while they are shut, sleeve: the card sleeve for winning with them.
 // Their looks are won in the order OUTFITS lists them. Adding someone: see MAP.md.
@@ -346,6 +441,30 @@ const RELICS={
  crown:{n:'Sleepless Crown',r:'x',i:'crown',d:'Gain 1 energy each turn. You can no longer sleep in air pockets.',e:1},
  hollow:{n:'Hollow Shell',r:'x',i:'shell',d:'Draw 1 more each turn.'},
  bigjar:{n:'Belt of Jars',r:'x',i:'jar',d:'Two more vial slots, filled.',get:()=>{G.potions.push(randPotion(),randPotion())}}};
+// Choose how you start. Each diver has three kits: the first is the one they have always had. deck: ten cards, x*3 means three of them.
+const kitDeck=s=>s.split(' ').flatMap(x=>{const[i,n]=x.split('*');return Array(+n||1).fill(i)});
+const KITS={
+ diver:[{n:'The Old Suit',d:'Save up Pressure for one enormous hit.',relic:'gauge0',deck:CHARS.diver.deck.join(' ')},
+  {n:'The Leaky Suit',d:'Vent a little every turn, and never stop.',relic:'hose',deck:'d_kick*3 d_brace*4 d_pin*2 d_puff'},
+  {n:'The Iron Suit',d:'Hold it all in. The Pressure makes you hit harder.',relic:'bolts',deck:'d_kick*4 d_brace*3 d_bear d_wind d_weight'}],
+ salt:[{n:'Salt and Jars',d:'Cover them in Brine and wait.',relic:'penny',deck:CHARS.salt.deck.join(' ')},
+  {n:'The Moon\'s Almanac',d:'Turn the tide again and again.',relic:'almanac',deck:'s_hook*4 s_shawl*3 s_turn s_eddy s_lap'},
+  {n:'The Wrecker\'s Lamp',d:'Hit as the water leaves. Hide as it returns.',relic:'lampw',deck:'s_hook*4 s_shawl*4 s_under s_both'}],
+ cap:[{n:'One for the Plank',d:'Bring them aboard to throw them off again.',relic:'call',deck:CHARS.cap.deck.join(' ')},
+  {n:'Full Watch',d:'Start with a crew, and keep them.',relic:'rolls',deck:'k_cut*4 k_coat*4 k_together k_look'},
+  {n:'The Empty Ship',d:'No crew. Only you, and you are furious.',relic:'chair',deck:'k_cut*4 k_coat*3 k_duel*2 k_quiet'}],
+ debt:[{n:'The High Roller',d:'Borrow big and win before it is due.',relic:'iou',deck:CHARS.debt.deck.join(' ')},
+  {n:'The Con Man',d:'Run up a debt and make them pay it.',relic:'badge',deck:'b_card*4 b_bluff*3 b_bill*2 b_ante'},
+  {n:'The Honest Man',d:'Borrow, pay it back, feel wonderful.',relic:'piggy',deck:'b_card*3 b_bluff*3 b_coat b_change b_double b_tab'}]};
+Object.assign(RELICS,{
+ hose:{n:'Leaky Hose',r:'s',i:'valve',d:'Gain 2 Pressure at the start of each turn. The first time you Vent each turn, draw 1.',turn:()=>X.press(2),vent:()=>{if(C.hoseT!==C.turn){C.hoseT=C.turn;X.draw(1)}}},
+ bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 2 more.'},
+ almanac:{n:'Tide Almanac',r:'s',i:'book',d:'Every 6th time the Tide turns in a fight, gain 1 energy.',tide:()=>{if(C.tideN%6===0)X.energy(1)}},
+ lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 3 more. Flow: start your turn with 3 Block.',turn:()=>{if(X.flow())X.rawBlock(3)}},
+ rolls:{n:'Crew List',r:'s',i:'ribbon',d:'Start each combat with a Bosun aboard.',start:()=>X.aboard('bos')},
+ chair:{n:'Empty Chair',r:'s',i:'door',d:'With no ghosts aboard, your hits deal 3 more and you gain 3 Block at the start of each turn.',turn:()=>{if(!C.crew.length)X.rawBlock(3)}},
+ badge:{n:'Somebody Else\'s Badge',r:'s',i:'eye',d:'Start each combat owing 6. Whenever you Pin debt, apply 1 Weak.',start:()=>X.borrow(6),pinned:t=>X.st(t,'weak',1)},
+ piggy:{n:'Cracked Piggy Bank',r:'s',i:'coin',d:'Whenever you Repay, gain 4 Block.',repaid:()=>X.rawBlock(4)}});
 const POTIONS={
  fire:{n:'Lamp Oil',i:'lamp',col:'#f0583a',t:1,d:'Deal 20 damage.',do:(x,t)=>x.raw(t,20)},
  wall:{n:'Liquid Hull',i:'plate',col:'#6fa9a3',d:'Gain 14 Block.',do:x=>x.rawBlock(14)},
@@ -402,6 +521,22 @@ const FOES={
  // Waits in Act 2 when you ARE Captain Fathom
  coat:{n:'Your Empty Coat',hp:[170,170],boss:1,s:1.5,m:[{n:'Salute',b:12,self:{str:1}},{n:'Your Own Sabre',d:9,x:2},{n:'Sleeves',d:18,st:{frail:2}},{n:'Turn Out Your Pockets',d:10,add:['gold',2]}],
   m2:[{n:'Come Unstitched',b:16,self:{str:2},st:{vuln:2}},{n:'Buttons',d:4,x:4},{n:'Put Me Back On',d:22}]},
+ // They change shape. shed: switches to m2 (and to picture f_<id>2) the moment it drops to half HP. spill: who climbs out when it dies. hatch: what it becomes when its egg runs out.
+ hermit:{n:'Crab in a Teapot',hp:[37,41],s:.95,shed:{vuln:9},st:{pot2:1},m:[{n:'Lid Down',b:9},{n:'Clatter',d:7,b:4},{n:'Spout',d:10}],m2:[{n:'Where Is My Pot',d:6,x:2},{n:'Indecent',d:12}]},
+ gent:{n:'The Tall Gentleman',hp:[46,50],s:1.2,spill:['rat','rat','rat'],st:{coats:1},m:[{n:'Good Evening',d:6,x:2},{n:'Squeak',b:8,self:{str:1}},{n:'Umbrella',d:14}]},
+ pearl:{n:'Enormous Pearl',hp:[82,86],s:1.1,hatch:'hatch',st:{egg:3},m:[{n:'Gleam',b:12},{n:'Knock from Inside',b:10},{n:'Crack',b:6}]},
+ hatch:{n:'What Was Inside',hp:[104,110],s:1.25,m:[{n:'Uncurl',d:14},{n:'Everything at Once',d:8,x:3},{n:'First Meal',d:26}]},
+ // They're after something. filch: pearls taken. snatch: takes a relic. flee: gets away with it.
+ cutp:{n:'Cutpurse Eel',hp:[33,37],s:.9,m:[{n:'Dip',d:5,filch:12},{n:'Dip Again',d:7,filch:15},{n:'Count It',b:8},{n:'Slip Away',flee:1}]},
+ porter:{n:'The Porter',hp:[60,66],s:1.1,leaks:15,st:{purse:75,leaky:1},m:[{n:'Mind Your Backs',d:12},{n:'Put It Down a Minute',b:10,self:{str:1}},{n:'Trunk',d:16}]},
+ ray:{n:'Magpie Ray',hp:[80,86],s:1.15,m:[{n:'Ooh, Shiny',d:9,snatch:1},{n:'Admire It',d:11,b:10},{n:'Swipe',d:18},{n:'Fly Away',flee:1}]},
+ // They work as a team. mend: heals all of them. guard: Block for all of them.
+ nurse:{n:'Nurse Fish',hp:[23,27],s:.78,m:[{n:'Bandage',mend:7},{n:'Needle',d:5},{n:'Bandage',mend:7}]},
+ lob:{n:'Old Lobster',hp:[27,31],s:.95,st:{guardf:1},m:[{n:'Behind Me',guard:6},{n:'Crush',d:9}]},
+ drum:{n:'Drummer Boy',hp:[28,32],s:.98,m:[{n:'Faster',all:{str:1}},{n:'Sticks',d:4,x:2},{n:'Faster',all:{str:1}}]},
+ butler:{n:'Her Butler',hp:[44,48],s:1.05,st:{guardf:1},m:[{n:'Allow Me',guard:9},{n:'Silver Tray',d:13}]},
+ maid:{n:'Her Maid',hp:[32,36],s:.9,m:[{n:'Tidy Up',mend:12},{n:'Feather Duster',d:7,st:{weak:1}}]},
+ footman:{n:'Her Footman',hp:[46,50],s:1,m:[{n:'Show You Out',d:17},{n:'Door in the Face',d:8,x:2}]},
  angler:{n:'Angler',hp:[74,80],s:1.05,m:[{n:'Lure',st:{vuln:2},b:8},{n:'Snap',d:22},{n:'Thrash',d:9,x:2}]},
  squid:{n:'Glass Squid',hp:[62,68],m:[{n:'Ink',d:8,aff:['stung',3]},{n:'Eight Arms',d:5,x:4},{n:'Beak',d:16}]},
  worm:{n:'Vent Worm',hp:[86,92],s:1.05,m:[{n:'Feed',b:12,self:{str:3}},{n:'Scald',d:13,b:8},{n:'Swallow',d:19}]},
@@ -413,15 +548,15 @@ const FOES={
  thirst:{n:'The Duchess',hp:[250,250],boss:1,greed:1,s:1.6,pay:{n:'Count the Coins',b:10},m:[{n:'Good Evening',d:12,add:['gold',2]},{n:'Look at Me',st:{weak:2,frail:2},b:14,self:{str:1}},{n:'Her Many Hands',d:5,x:4},{n:'Join the Collection',d:34,worst:1}],
   m2:[{n:'Thief!',b:20,self:{str:2},add:['gold',3]},{n:'Mine, Mine',d:12,x:2,h:8},{n:'Weigh Him Down',st:{vuln:2},aff:['barn',4],b:10},{n:'Drag Him Under',d:40,worst:1}]}};
 const ACTS=[
- {n:'The Shallows',sub:'Warm water, bright coral, bad tempers',elder:0,easy:[['crab'],['gull','gull'],['slug'],['jelly','gull'],['octo']],hard:[['octo','gull'],['clam','jelly'],['clam','octo'],['gull','gull','gull'],['crab','urchin'],['jelly','slug'],['urchin','urchin','gull'],['jelly','jelly']],elite:[['warden'],['moray','moray']],boss:['mender']},
- {n:'The Wreckyard',sub:'Everyone else who came for the gold',elder:1,easy:[['hand'],['rat','rat'],['figure'],['cannon','rat'],['port','star']],hard:[['purser','rat'],['purser','cannon'],['port','star','rat'],['hand','cannon'],['rat','rat','rat'],['ghoul','rat'],['figure','rat'],['ghoul','cannon']],elite:[['quarter'],['siren']],boss:['captain']},
- {n:'The Trench',sub:'Where the light gives up and the Duchess lies',elder:2,easy:[['angler'],['eyes','eyes'],['squid'],['worm'],['naut']],hard:[['snuff','eyes'],['naut','eyes'],['snuff','squid'],['eyes','eyes','eyes'],['angler','eyes'],['squid','worm'],['squid','eyes'],['worm','eyes']],elite:[['saint'],['mimic']],boss:['thirst']}];
+ {n:'The Shallows',sub:'Warm water, bright coral, bad tempers',elder:0,easy:[['crab'],['gull','gull'],['slug'],['jelly','gull'],['octo'],['hermit'],['cutp']],hard:[['octo','gull'],['clam','jelly'],['clam','octo'],['gull','gull','gull'],['crab','urchin'],['jelly','slug'],['urchin','urchin','gull'],['jelly','jelly'],['nurse','crab'],['gull','lob','gull'],['nurse','lob'],['hermit','gull'],['cutp','urchin']],elite:[['warden'],['moray','moray']],boss:['mender']},
+ {n:'The Wreckyard',sub:'Everyone else who came for the gold',elder:1,easy:[['hand'],['rat','rat'],['figure'],['cannon','rat'],['port','star'],['gent'],['porter']],hard:[['purser','rat'],['purser','cannon'],['port','star','rat'],['hand','cannon'],['rat','rat','rat'],['ghoul','rat'],['figure','rat'],['ghoul','cannon'],['drum','hand'],['drum','rat','rat'],['porter','rat'],['porter','cannon'],['drum','figure']],elite:[['quarter'],['siren']],boss:['captain']},
+ {n:'The Trench',sub:'Where the light gives up and the Duchess lies',elder:2,easy:[['angler'],['eyes','eyes'],['squid'],['worm'],['naut'],['pearl'],['ray']],hard:[['snuff','eyes'],['naut','eyes'],['snuff','squid'],['eyes','eyes','eyes'],['angler','eyes'],['squid','worm'],['squid','eyes'],['worm','eyes'],['pearl','eyes'],['ray','eyes'],['footman','butler'],['maid','footman'],['maid','footman','butler']],elite:[['saint'],['mimic']],boss:['thirst']}];
 
 // Another version of an act: its own look, creatures and boss. Which one you get is rolled at the start of the run and shown on the map.
 // Some fights there also carry the place's rule (a status that is on you from the start).
 const ALT=[
- {n:'The Kelp Forest',sub:'Tall, green, and very quiet',elder:0,bg:3,rule:'thick',easy:[['pike'],['otter'],['weed','gull'],['dragon','gull'],['slug']],hard:[['pike','weed'],['otter','dragon'],['weed','weed'],['pike','gull'],['dragon','dragon'],['otter','weed'],['jelly','weed'],['pike','dragon']],elite:[['stayed'],['moray','moray']],boss:['forest','stalk','stalk','stalk']},
- {n:'The Whale Graveyard',sub:'Something enormous died here, and everyone came',elder:1,bg:4,rule:'bones',easy:[['hag'],['boneworm','boneworm'],['pod'],['rat','boneworm'],['shark']],hard:[['shark','boneworm'],['hag','pod'],['pod','boneworm'],['hag','rat'],['boneworm','boneworm','boneworm'],['pod','rat'],['ghoul','boneworm'],['shark','rat']],elite:[['whaler'],['siren']],boss:['collect']}];
+ {n:'The Kelp Forest',sub:'Tall, green, and very quiet',elder:0,bg:3,rule:'thick',easy:[['pike'],['otter'],['weed','gull'],['dragon','gull'],['slug'],['hermit'],['cutp']],hard:[['pike','weed'],['otter','dragon'],['weed','weed'],['pike','gull'],['dragon','dragon'],['otter','weed'],['jelly','weed'],['pike','dragon'],['nurse','pike'],['weed','lob'],['nurse','otter'],['cutp','weed']],elite:[['stayed'],['moray','moray']],boss:['forest','stalk','stalk','stalk']},
+ {n:'The Whale Graveyard',sub:'Something enormous died here, and everyone came',elder:1,bg:4,rule:'bones',easy:[['hag'],['boneworm','boneworm'],['pod'],['rat','boneworm'],['shark'],['gent'],['porter']],hard:[['shark','boneworm'],['hag','pod'],['pod','boneworm'],['hag','rat'],['boneworm','boneworm','boneworm'],['pod','rat'],['ghoul','boneworm'],['shark','rat'],['drum','pod'],['porter','boneworm'],['drum','boneworm','boneworm']],elite:[['whaler'],['siren']],boss:['collect']}];
 
 // Elders greet you at the top of each act and offer three gifts (the StS 2 "Ancients" slot)
 const ELDERS=[
@@ -523,18 +658,18 @@ const outfitKey=(c,i)=>c+'_'+OUTFITS[c][i].id;
 /* ---------- builds: three ways to play each character's one trick ---------- */
 // Own 3 different cards of a build and its bonus is on for the rest of the run. A fused card counts as 2.
 const SETS={
- burst:{c:'diver',n:'The Big One',i:'bomb',how:'Save up Pressure for one enormous Burst.',d:'After a Burst, you keep 3 Pressure.',l:'d_depth d_implode d_charge d_lungs d_ballast d_rated d_wind d_torp d_hold f_big'},
- leak:{c:'diver',n:'Slow Leak',i:'steam',how:'Vent small, Vent often.',d:'Whenever you Vent, deal 6 damage to ALL enemies.',vent:()=>X.rawAll(6),l:'d_steam d_hull d_relief d_second d_quick d_puff d_hiss d_kettle f_safety'},
- deep:{c:'diver',n:'Sealed Tight',i:'helmet',how:'Never Vent. Get stronger by holding it in.',d:'End your turn with 10 or more Pressure to gain 7 Block.',end:()=>{if(C.press>=10)X.rawBlock(7)},l:'d_breath d_crush d_bends d_boiler d_bulk d_iron d_fuse d_weight d_stone d_sit f_rock'},
- brine:{c:'salt',n:'Pickled',i:'jar',how:'Bury them in Brine and wait.',d:'Whenever you apply Brine, apply 1 more.',l:'s_pickle s_spray s_wound s_great s_choir s_net s_drink s_lick s_cure s_bitter f_barrel'},
- turn:{c:'salt',n:'Restless Tide',i:'moon',how:'Turn the tide as often as you can.',d:'Whenever the tide turns, deal 3 damage to ALL enemies.',tide:()=>X.rawAll(3),l:'s_moon s_rip s_spring s_king s_twist s_eddy s_daugh f_moon'},
- side:{c:'salt',n:'High and Low',i:'wave',how:'Hit on the Ebb, hold on the Flow.',d:'Ebb: your hits deal 3 more. Flow: your cards give 3 more Block.',l:'s_under s_stone s_break s_rope s_pool s_glass s_letter s_slack s_surge s_haven s_storm f_ninth'},
- crew:{c:'cap',n:'Full Crew',i:'skull',how:'Keep three ghosts aboard and make them better.',d:'With 3 ghosts aboard, they have 2 more Rank.',l:'k_broad k_rail k_medal k_gang k_ship k_full k_fire k_haul k_grape k_parrot k_shanty k_together k_mates f_party'},
- over:{c:'cap',n:'Man Overboard',i:'rope',how:'Bring them aboard to throw them off again.',d:'Start each fight with a Bosun aboard. Whenever a ghost goes overboard, draw 1.',start:()=>X.aboard('bos'),over:()=>X.draw(1),l:'k_drag k_feed k_burial k_wake k_shift k_all k_names k_gun k_chum k_climb k_mutiny f_long'},
- alone:{c:'cap',n:'Nobody Else Aboard',i:'compass',how:'Send them all away and do it yourself.',d:'Start your turn with no ghosts aboard to gain 1 energy.',turn:()=>{if(!C.crew.length)X.energy(1)},l:'k_alone k_watch k_calm k_duel k_dread k_ninety k_pistol k_hook f_one'},
- allin:{c:'debt',n:'All In',i:'doub',how:'Owe a fortune and hit with it.',d:'While you owe 20 or more, your hits deal 4 more.',l:'b_ante b_split b_shark b_high b_interest b_allin b_dead b_round b_coin b_luck f_rob'},
- blame:{c:'debt',n:'Wasn\'t Me',i:'eye',how:'Make somebody else pay for it.',d:'Debt you Pin hits 50% harder.',l:'b_bill b_notme b_sign b_house b_slip b_run b_dice b_bones f_frame'},
- clean:{c:'debt',n:'Good for It',i:'pocket',how:'Borrow a little, pay it all back, do it again.',d:'Whenever you pay off everything, gain 8 Block and draw 1.',cleared:()=>{X.rawBlock(8);X.draw(1)},l:'b_change b_pawn b_call b_coat b_crook b_teeth b_ace b_smoke b_fist f_square'}};
+ burst:{c:'diver',n:'The Big One',i:'bomb',how:'Save up Pressure for one enormous Burst.',d:'After a Burst, you keep 3 Pressure.',l:'d_depth d_implode d_charge d_lungs d_ballast d_rated d_wind d_torp d_hold f_big d_over d_shard d_tether d_geyser'},
+ leak:{c:'diver',n:'Slow Leak',i:'steam',how:'Vent small, Vent often.',d:'Whenever you Vent, deal 6 damage to ALL enemies.',vent:()=>X.rawAll(6),l:'d_steam d_hull d_relief d_second d_quick d_puff d_hiss d_kettle f_safety d_pin d_jet d_bubble d_tap d_regul d_pump d_dead'},
+ deep:{c:'diver',n:'Sealed Tight',i:'helmet',how:'Never Vent. Get stronger by holding it in.',d:'End your turn with 10 or more Pressure to gain 7 Block.',end:()=>{if(C.press>=10)X.rawBlock(7)},l:'d_breath d_crush d_bends d_boiler d_bulk d_iron d_fuse d_weight d_stone d_sit f_rock d_drill d_heavy d_squeeze d_knock'},
+ brine:{c:'salt',n:'Pickled',i:'jar',how:'Bury them in Brine and wait.',d:'Whenever you apply Brine, apply 1 more.',l:'s_pickle s_spray s_wound s_great s_choir s_net s_drink s_lick s_cure s_bitter f_barrel s_brack s_open s_pot s_crust s_spite s_suitor s_boil s_pull'},
+ turn:{c:'salt',n:'Restless Tide',i:'moon',how:'Turn the tide as often as you can.',d:'Whenever the tide turns, deal 3 damage to ALL enemies.',tide:()=>X.rawAll(3),l:'s_moon s_rip s_spring s_king s_twist s_eddy s_daugh f_moon s_lap s_count'},
+ side:{c:'salt',n:'High and Low',i:'wave',how:'Hit on the Ebb, hold on the Flow.',d:'Ebb: your hits deal 3 more. Flow: your cards give 3 more Block.',l:'s_under s_stone s_break s_rope s_pool s_glass s_letter s_slack s_surge s_haven s_storm f_ninth s_both s_neap s_lure s_flood'},
+ crew:{c:'cap',n:'Full Crew',i:'skull',how:'Keep three ghosts aboard and make them better.',d:'With 3 ghosts aboard, they have 2 more Rank.',l:'k_broad k_rail k_medal k_gang k_ship k_full k_fire k_haul k_grape k_parrot k_shanty k_together k_mates f_party k_look k_point k_swab k_wall k_arms k_keg k_mate'},
+ over:{c:'cap',n:'Man Overboard',i:'rope',how:'Bring them aboard to throw them off again.',d:'Start each fight with a Bosun aboard. Whenever a ghost goes overboard, draw 1.',start:()=>X.aboard('bos'),over:()=>X.draw(1),l:'k_drag k_feed k_burial k_wake k_shift k_all k_names k_gun k_chum k_climb k_mutiny f_long k_chain k_bells k_recruit k_haunt'},
+ alone:{c:'cap',n:'Nobody Else Aboard',i:'compass',how:'Send them all away and do it yourself.',d:'Start your turn with no ghosts aboard to gain 1 energy.',turn:()=>{if(!C.crew.length)X.energy(1)},l:'k_alone k_watch k_calm k_duel k_dread k_ninety k_pistol k_hook f_one k_quiet k_table k_scuttle'},
+ allin:{c:'debt',n:'All In',i:'doub',how:'Owe a fortune and hit with it.',d:'While you owe 20 or more, your hits deal 4 more.',l:'b_ante b_split b_shark b_high b_interest b_allin b_dead b_round b_coin b_luck f_rob b_wire b_sting b_mark b_streak b_paper b_ride b_kings'},
+ blame:{c:'debt',n:'Wasn\'t Me',i:'eye',how:'Make somebody else pay for it.',d:'Debt you Pin hits 50% harder.',l:'b_bill b_notme b_sign b_house b_slip b_run b_dice b_bones f_frame b_forge b_hush b_loaded'},
+ clean:{c:'debt',n:'Good for It',i:'pocket',how:'Borrow a little, pay it all back, do it again.',d:'Whenever you pay off everything, gain 8 Block and draw 1.',cleared:()=>{X.rawBlock(8);X.draw(1)},l:'b_change b_pawn b_call b_coat b_crook b_teeth b_ace b_smoke b_fist f_square b_exit b_side b_partner b_broke b_rush b_tip'}};
 const SETOF={};for(const k in SETS)for(const id of SETS[k].l.split(' '))SETOF[id]=k;
 // Two cards that belong together make one that does the idea properly
 const FUSE=[['d_blow','d_torp','f_big'],['d_steam','d_quick','f_safety'],['d_weight','d_breath','f_rock'],

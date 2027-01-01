@@ -15,7 +15,7 @@ function text(c, t) {
   for (const k of ['Retain', 'Exhaust', 'Ethereal']) if (kw(c, k.toLowerCase())) s += ` <b>${k}.</b>`;
   if (p2(c, 'quick')) s += ' <span class="up">Draw 1.</span>';
   if (p2(c, 'eager')) s += ' <b>Eager.</b>';
-  if (live && d.vent && C.press) {
+  if (live && d.vent && v.m != null && C.press) {
     const n = v.m * burst(C.press);
     s += ` <span class="up">Now ${v.d != null ? calcHit('p', t, v.d + n, c) : calcBlock(v.b + n, c)}.</span>`;
   }

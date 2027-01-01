@@ -1,5 +1,6 @@
 // A simple bot plays whole runs, to compare how strong the divers are. It plays worse than a person.
 //   CH=debt N=100 OPEN=1 npm run -s sim     CH: who (or daily), N: runs, OPEN=1: everything unlocked
+//   KIT=0, 1 or 2: one starting kit (otherwise all three in turn)
 //   DEPTH=2 harder dives, PLACE=110 the other places, BUILD=allin follow one build, EXP='code' try a change first
 import { inGame } from './game.mjs';
 
@@ -12,13 +13,13 @@ function score(){let s=0;if(C.over==='win')return 1e5+G.hp;if(C.over==='lose')re
 async function bot(){let n=0;while(!C.over&&C.turn<60){
  if(n++>3000)throw Error('loop');
  let best=score(),bm=null;
- for(const c of C.hand.filter(canPlay))for(const t of CARDS[c.id].t?alive():[null]){const g=clone(G),k=clone(C),i=C.hand.indexOf(c),ti=t?t.uid:-1;const sg=G,sc=C;G=g;C=k;await playCard(C.hand[i],ti<0?null:C.en[ti]);const s=score();G=sg;C=sc;if(s>best+.01){best=s;bm=[c,t]}}
+ for(const c of C.hand.filter(canPlay))for(const t of CARDS[c.id].t?alive():[null]){const g=clone(G),k=clone(C),i=C.hand.indexOf(c),ti=t?t.uid:-1;const sg=G,sc=C;G=g;C=k;await playCard(C.hand[i],ti<0?null:C.en.find(e=>e.uid===ti));const s=score();G=sg;C=sc;if(s>best+.01){best=s;bm=[c,t]}}
  if(canRepay()){const g=clone(G),k=clone(C),sg=G,sc=C;G=g;C=k;payDebt();const s=score();G=sg;C=sc;if(s>best+.01){best=s;bm='pay'}}
  if(bm==='pay')payDebt();else if(bm)await playCard(...bm);else{if(G.kind!=='fight')for(let i=0;i<G.potions.length;i++)if(G.potions[i]&&C.phase==='you'&&!C.over)await usePotion(i);if(!C.over){if(wantsPay()&&process.env.PAY!=='0')payFoe();await endTurn()}}}
  if(!C.over)C.over='lose'}
 UI.pick=async(t,l,n)=>{l=[...l];if(/Remove|Exhaust|Transform/.test(t))l.sort((a,b)=>rk(a)-rk(b));else l.sort((a,b)=>rk(b)-rk(a));return l.slice(0,n)};
 const rk=c=>({curse:0,status:0,basic:1,c:2,u:3,r:4})[CARDS[c.id].r]+(c.up?.5:0);
-const B=process.env.BUILD||'',rk2=c=>rk(c)+(B?(SETOF[c.id]===B?6:0)+(SETOF[c.id]===B&&!owns(c.id)?2:0):0),FZ={n:0};const D={n:0,r:0,g:0,p:0,w:0};UI.fork=async()=>process.env.FORK==='1'?1:1+(rnd()<.5);UI.open=()=>process.env.OPEN==='1';UI.ghost=async l=>l.length>1||C.en.some(e=>e.hp>0&&e.hp<30)?[...l].sort((a,b)=>'cook,gun,bos'.indexOf(a.j)-'cook,gun,bos'.indexOf(b.j))[0]:null;async function run(ch,seed){if(ch==='daily')newDaily((seed-1000)/77);else{newRun(ch,seed,+process.env.DEPTH||0);if(process.env.PLACE){G.place=[...process.env.PLACE].map(Number);startAct(0)}}for(;;){const s=G.screen;
+const B=process.env.BUILD||'',rk2=c=>rk(c)+(B?(SETOF[c.id]===B?6:0)+(SETOF[c.id]===B&&!owns(c.id)?2:0):0),FZ={n:0};const D={n:0,r:0,g:0,p:0,w:0};UI.fork=async()=>process.env.FORK==='1'?1:1+(rnd()<.5);UI.open=()=>process.env.OPEN==='1';UI.ghost=async l=>l.length>1||C.en.some(e=>e.hp>0&&e.hp<30)?[...l].sort((a,b)=>'cook,gun,bos'.indexOf(a.j)-'cook,gun,bos'.indexOf(b.j))[0]:null;async function run(ch,seed){if(ch==='daily')newDaily((seed-1000)/77);else{newRun(ch,seed,+process.env.DEPTH||0,process.env.KIT!=null?+process.env.KIT:seed%3);if(process.env.PLACE){G.place=[...process.env.PLACE].map(Number);startAct(0)}}for(;;){const s=G.screen;
  if(s==='bless')await takeGift(G.gifts[0]);
  else if(s==='map'){const l=nextNodes();const w={rest:G.hp<G.max*.6?5:2,event:3,chest:3,shop:2,fight:2,elite:G.hp>G.max*.7?3:0,boss:1,hold:G.hp>G.max*.5?3:0,current:2};l.sort((a,b)=>w[b.type]-w[a.type]);enterNode(l[0])}
  else if(s==='combat'){startCombat();await bot();if(G.enc[0]==='thirst'){D.n++;D.r+=G.relics.length;D.g+=G.gold;D.p+=C.pays||0;D.w+=C.over==='win'}if(C.over==='lose')return{act:G.act,sal:salvage(),r:G.pos.r,by:G.enc.join('+'),deck:G.deck.length};finishCombat()}

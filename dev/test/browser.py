@@ -51,7 +51,7 @@ async def rooms(b, url, who, size, count=3):
 async def fits(b, url):
     """No card's words or name may spill out of the card, and one tap must choose a card."""
     for size in (PHONE, SMALL, BIG):
-        g = await Game.open(b, url, size); await g.js("()=>{newRun('cap',5);G.map=genMap()}")
+        g = await Game.open(b, url, size); await g.js("()=>{newRun('cap',5);G.map=genMap();G.kind='fight';G.enc=['crab'];startCombat();C.press=7}")
         over = await g.js("""()=>{const o=[],d=document.createElement('div');d.style.cssText='position:fixed;--cw:118px;width:118px;visibility:hidden';document.body.append(d);
           for(const id in CARDS)for(const up of[0,1,2]){let h;try{h=card({uid:-3,id,up},{tag:'div'})}catch{continue}d.innerHTML=h;const t=d.querySelector('.card > .tx'),n=d.querySelector('.nm');if(t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+2)o.push(id+up);if(n.scrollWidth>n.clientWidth+1)o.push('name of '+id)}d.remove();return[...new Set(o)]}""") if await g.js("typeof card==='function'") else await words(g)
         check(f'card words fit at {size[0]}px', over, [])
@@ -63,7 +63,7 @@ async def fits(b, url):
 async def words(g):
     # the drawing code keeps its names private, so ask it for the cards through the deck view
     return await g.js("""async()=>{const o=[];for(const c of Object.keys(CHARS)){G.char=c;for(const up of[0,1,2]){const ids=Object.keys(CARDS).filter(k=>CARDS[k].c===c||!CHARS[CARDS[k].c]);UI.pick('x',ids.map(id=>make(id,up)),2);
-      for(const el of document.querySelectorAll('#ov .card')){const t=el.querySelector('.tx'),n=el.querySelector('.nm');if(t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+2||n.scrollWidth>n.clientWidth+1)o.push(n.textContent)}}}return[...new Set(o)]}""")
+      for(const el of document.querySelectorAll('#ov .card')){const t=el.querySelector('.tx'),n=el.querySelector('.nm');if(t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+2||n.scrollWidth>n.clientWidth+1||/NaN|undefined|null/.test(t.textContent))o.push(n.textContent)}}}return[...new Set(o)]}""")
 
 ACCOUNT = """(()=>{const K='ACCT',all=()=>JSON.parse(sessionStorage.getItem(K)||'{}'),mode='%s';window.__writes=0;let first=true;
  const mk=(id,d)=>({id,exists:!!d,data:()=>Object.freeze({...d})});
@@ -107,6 +107,12 @@ async def fights(b, url):
     await g.fight('salt', ['s_turn', 's_hook', 's_shawl', 's_rub', 's_hook'], ['gull', 'jelly']); t = await g.js('C.tide'); await g.play('s_turn'); check('the tide turns', await g.js('C.tide') != t)
     await g.fight('cap', ['k_muster', 'k_pipe', 'k_plank', 'k_coat', 'k_cut'], ['crab']); await g.play('k_muster'); check('a ghost comes aboard', await g.js("document.querySelectorAll('#crew .gh').length"), 1)
     await g.p.locator('.foe .pic').tap(); await g.p.wait_for_timeout(300); check('tapping a foe explains it', await g.js("getComputedStyle(document.querySelector('#tip')).display"), 'block'); await g.p.tap('#tip p'); await g.p.wait_for_timeout(250); check('tapping the box closes it', await g.js("getComputedStyle(document.querySelector('#tip')).display"), 'none')
+    pics = "[...document.querySelectorAll('.foe:not(.flee)')].map(b=>b.dataset.p)"
+    await g.fight('diver', ['d_kick'] * 5, ['hermit']); await g.js('()=>{C.en[0].hp=Math.ceil(C.en[0].max/2)+2}'); await g.play('d_kick'); check('the teapot breaks on screen', await g.js(pics), ['hermit2'])
+    await g.fight('diver', ['d_kick'] * 5, ['gent']); await g.js('()=>{C.en[0].hp=3}'); await g.play('d_kick'); check('three rats on screen', await g.js(pics), ['rat'] * 3); await g.play('d_kick'); check('and you can hit them', await g.js('C.en.filter(e=>e.hp<e.max).length'), 1)
+    await g.tap('#un', 400); await g.tap('#un', 400) if await g.p.query_selector('#un:not([disabled])') else None; check('undo matches the screen', await g.js(pics + ".join()===C.en.map(e=>e.id).join()"))
+    await g.fight('diver', ['d_kick'] * 5, ['pearl', 'eyes']); await g.js('()=>{C.en[0].st.egg=1;C.p.block=99}'); await g.end(); check('it hatches on screen', await g.js(pics), ['hatch', 'eyes'])
+    await g.fight('diver', ['d_kick'] * 5, ['ray', 'eyes'], extra="G.relics.push('shark');"); await g.js('()=>{C.en[0].i=3;C.p.block=99}'); await g.end(); check('the thief leaves', await g.js('[C.en[0].hp,C.over||0]'), [0, 0])
     check('no errors in fights', g.errs, []); await g.ctx.close()
 
 async def menus(b, url):
@@ -119,8 +125,8 @@ async def menus(b, url):
 async def offline(b, _):
     with Server() as s:
         g = await Game.open(b, s.url, workers='allow'); await g.js('navigator.serviceWorker.ready')
-        for _ in range(60):
-            if await g.js("caches.keys().then(async k=>k[0]?(await(await caches.open(k[0])).keys()).length:0)") > 200: break
+        for _ in range(150):
+            if await g.js("caches.keys().then(async k=>k[0]?(await(await caches.open(k[0])).keys()).length:0)") >= (ROOT / 'sw.js').read_text().count('","') + 1: break
             await g.p.wait_for_timeout(300)
         s.stop(); g.errs.clear(); await g.p.reload(); await g.p.wait_for_timeout(700); await g.tap('[data-o=new]'); await g.tap('[data-o=dive]', 500); check('plays with no connection', [await g.js('G.screen'), await g.js('[...document.images].every(i=>i.naturalWidth)'), g.errs], ['bless', True, []]); await g.ctx.close()
 

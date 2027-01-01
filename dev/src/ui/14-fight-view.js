@@ -6,7 +6,9 @@ const ghostTip = g =>
         ? `At the end of your turn he hits the enemy with the least HP for ${jobVal(g)}.`
         : g.j === 'bos'
           ? `At the end of your turn he gives you ${jobVal(g)} Block.`
-          : 'At the end of your turn he cooks, and you draw 1 more next turn.',
+          : g.j === 'look'
+            ? 'At the end of your turn he points at the enemy with the most HP. It is Vulnerable on your next turn.'
+            : 'At the end of your turn he cooks, and you draw 1 more next turn.',
     ],
     [
       'Overboard',
@@ -14,13 +16,14 @@ const ghostTip = g =>
     ],
   ]);
 const ghostNum = g =>
-  `<i>${motif({ gun: 'n_fight', bos: 'plate', cook: 'n_rest' }[g.j])}</i>${g.j === 'cook' ? '+1' : jobVal(g)}`;
+  `<i>${motif({ gun: 'n_fight', bos: 'plate', cook: 'n_rest', look: 'spyglass' }[g.j])}</i>${g.j === 'cook' ? '+1' : g.j === 'look' ? '' : jobVal(g)}`;
 const addGhost = g => {
   const w = $('#crew');
   if (!w || uel(g)) return;
   const b = document.createElement('button');
   b.className = 'gh in';
   b.dataset.g = g.uid;
+  b.dataset.j = g.j;
   b.dataset.tip = ghostTip(g);
   b.setAttribute('aria-label', JOBS[g.j].n);
   b.innerHTML = `<span class="pic">${img('g_' + g.j)}</span><b class="gn">${ghostNum(g)}</b>`;
@@ -35,6 +38,10 @@ const crewView = () => {
     addGhost(g);
     const b = uel(g);
     b.dataset.tip = ghostTip(g);
+    if (b.dataset.j !== g.j) {
+      b.dataset.j = g.j;
+      b.querySelector('.pic').innerHTML = img('g_' + g.j);
+    }
     b.querySelector('.gn').innerHTML = ghostNum(g);
   }
 };
@@ -103,6 +110,15 @@ function foeTip(e) {
     say.push(`Puts ${m.add[1]} ${CARDS[c.id].n} in your discard pile for this fight`);
     more.push([CARDS[c.id].n, text(c).replace(/<[^>]+>/g, '')], ...explain(c));
   }
+  if (m.mend) say.push(`Heals every enemy ${m.mend} HP`);
+  if (m.guard) say.push(`Gives every enemy ${m.guard} Block`);
+  if (m.filch) say.push(`Takes ${m.filch} of your pearls`);
+  if (m.snatch) say.push('Takes one of your relics. Beat it to get the relic back');
+  if (m.flee) say.push('Gets away with everything it took');
+  else if (d.m.some(x => x.flee)) {
+    const n = d.m.findIndex(x => x.flee) - e.i;
+    more.push(['Thief', `Runs off in ${n} turn${n > 1 ? 's' : ''}. Beat it first and you get everything back.`]);
+  }
   if (m.grow) say.push(`Grows back up to ${m.grow} Stalks`);
   if (m.steal) say.push('Steals your best card from your draw or discard pile. Beat it to get the card back');
   if (m.aff) {
@@ -117,22 +133,26 @@ function foeTip(e) {
   }
   if (m.worst) more.push(['Her worst attack', `Pay her ${payPrice()} pearls and she skips it.`]);
   if (e.paid) more.push(['Paid', 'She is too busy counting to hurt you.']);
-  if (d.m2 && !e.ph) more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
+  if (d.m2 && !e.ph && !d.shed) more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
   return tips([[`${d.n}: ${m.n}`, say.join('. ') + '.'], ...more, ...nowOn(e.st, e.block)]);
 }
 function intent(e) {
   const m = foeMove(e),
     o = [],
     ic = k => `<i>${motif(k)}</i>`;
+  if (m.flee) o.push(ic('ferry') + 'Leaves');
   if (m.d) o.push(`${ic('n_fight')}${calcHit(e, null, m.d)}${m.x ? '×' + m.x : ''}`);
   if (m.b) o.push(ic('plate'));
   if (m.self || m.all) o.push(ic('fist'));
   if (m.st) o.push(ic('feather'));
   if (m.add) o.push(ic('worm'));
-  if (m.steal) o.push(ic('hook'));
+  if (m.steal || m.snatch) o.push(ic('hook'));
+  if (m.filch) o.push(ic('coin'));
+  if (m.guard) o.push(ic('plate') + 'All');
   if (m.grow) o.push(ic('kelp'));
   if (m.aff) o.push(ic('knot'));
   if (m.h) o.push(ic('heart'));
+  if (m.mend) o.push(ic('heart') + 'All');
   if (!o.length) o.push(ic('n_event'));
   return `<div class="int ${m.worst ? 'worst' : ''}">${o.join('')}</div>`;
 }
@@ -143,6 +163,29 @@ const wasHp = new Map(),
     wasHp.set(id, hp);
     return `<div class="hw" style="--hpx:${(hp / max) * 100}%">${bl ? `<span class="blk">${motif('plate')}<b>${bl}</b></span>` : ''}<div class="hp ${bl ? 'bk' : ''} ${br ? 'br' : ''}" style="--br:${br ? (Math.min(br, hp) / max) * 100 : 0}%">${was > hp ? `<s style="--f:${was / max};--g:${hp / max}"></s>` : ''}<u style="transform:scaleX(${hp / max})"></u><span>${hp}/${max}</span></div></div>`;
   };
+// Which picture: a shape changer has a second one
+const foeId = e => e.id + (e.ph && FOES[e.id].shed ? '2' : '');
+const foeHtml = e =>
+  `<button class="unit foe" data-f="${e.uid}" data-p="${foeId(e)}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut', 'nurse', 'cutp', 'ray'].includes(e.id) ? 'drift' : ''}">${foePic(foeId(e))}</div><div class="inf"></div></button>`;
+// Keep the creatures on screen in step with the fight: some climb out of a coat, some turn into something else
+const foesView = () => {
+  const w = $('#foes');
+  if (!w) return;
+  const have = [...w.children].map(b => b.dataset.f + b.dataset.p).join(),
+    want = C.en.map(e => e.uid + foeId(e)).join();
+  if (have === want) return;
+  const old = Object.fromEntries([...w.children].map(b => [b.dataset.f + b.dataset.p, b]));
+  w.replaceChildren(
+    ...C.en.map(e => {
+      const b = old[e.uid + foeId(e)];
+      if (b) return b;
+      const d = document.createElement('div');
+      d.innerHTML = foeHtml(e);
+      return d.firstElementChild;
+    }),
+  );
+  w.className = 'n' + C.en.length;
+};
 function fight() {
   aim = 0;
   past.length = 0;
@@ -150,7 +193,7 @@ function fight() {
   Qe.length = 0;
   wasHp.clear();
   els.clear();
-  main.innerHTML = `<div id="cb">${scene(bgOf())}<div id="water">${rep(7, i => `<i style="top:${8 + i * 11}%;--t:${3.2 + ((i * 7) % 4)}s;--w:-${i * 1.3}s;--l:${90 + ((i * 53) % 120)}px"></i>`)}</div><div id="gauge"></div><div id="teach" hidden></div><div id="coach" hidden></div><div id="hint"></div><button class="btn" id="pay" hidden></button><button class="btn" id="keep" hidden>Tap a ghost to throw, or keep them</button><div id="field"><div id="crew"></div><div class="unit ${G.char === 'debt' ? 'owes' : ''}" id="me">${G.char === 'debt' ? `<div id="coll" data-due="0" aria-hidden="true">${img('g_coll')}</div>` : ''}<div class="it"></div><div class="pic">${heroPic(G.char)}</div><div class="inf"></div></div><div id="foes" class="n${C.en.length}">${C.en.map(e => `<button class="unit foe" data-f="${e.uid}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut'].includes(e.id) ? 'drift' : ''}">${foePic(e.id)}</div><div class="inf"></div></button>`).join('')}</div></div>
+  main.innerHTML = `<div id="cb">${scene(bgOf())}<div id="water">${rep(7, i => `<i style="top:${8 + i * 11}%;--t:${3.2 + ((i * 7) % 4)}s;--w:-${i * 1.3}s;--l:${90 + ((i * 53) % 120)}px"></i>`)}</div><div id="gauge"></div><div id="teach" hidden></div><div id="coach" hidden></div><div id="hint"></div><button class="btn" id="pay" hidden></button><button class="btn" id="keep" hidden>Tap a ghost to throw, or keep them</button><div id="field"><div id="crew"></div><div class="unit ${G.char === 'debt' ? 'owes' : ''}" id="me">${G.char === 'debt' ? `<div id="coll" data-due="0" aria-hidden="true">${img('g_coll')}</div>` : ''}<div class="it"></div><div class="pic">${heroPic(G.char)}</div><div class="inf"></div></div><div id="foes" class="n${C.en.length}">${C.en.map(foeHtml).join('')}</div></div>
  <div id="deckrow"><div id="hand"></div><div class="side" id="lft"><span id="en"></span><button class="pile" data-a="draw" data-k aria-label="Draw pile"></button></div><div class="side" id="rgt"><button class="btn low" id="un" aria-label="Undo" hidden>Undo</button><button class="btn" id="et">End turn</button><span class="ps"><button class="pile" data-a="exh" aria-label="Exhausted cards"></button><button class="pile" data-a="disc" data-k aria-label="Discard pile"></button></span></div></div><canvas id="fxc"></canvas><svg id="arrow"></svg><div id="ban"></div></div>`;
   FX.init($('#fxc'));
   AU.sfx('deal');

@@ -47,6 +47,28 @@ const X = {
     UI.fx('press', 'p', n);
     fire('pressed', n);
   },
+  spend(n) {
+    if (C.press < n) return false;
+    C.press -= n;
+    C.spent = (C.spent || 0) + 1;
+    UI.fx('spend', 'p', n);
+    fire('spent', n);
+    return true;
+  },
+  pay(n) {
+    if (G.gold < n) {
+      UI.note(`That costs ${n} pearls`);
+      return false;
+    }
+    G.gold -= n;
+    UI.fx('tipped', 'p', n);
+    return true;
+  },
+  flip() {
+    const h = rnd() < 0.5 || !!ps('loaded');
+    UI.fx('flip', 'p', h ? 'Heads' : 'Tails');
+    return h;
+  },
   vent() {
     const p = C.press;
     if (p) {
@@ -81,6 +103,7 @@ const X = {
     n = X.settle(n);
     if (!n) return 0;
     UI.fx('repay', 'p', n);
+    fire('repaid', n);
     if (!C.owe) fire('cleared');
     return n;
   },
@@ -93,6 +116,7 @@ const X = {
     }
     UI.fx('pin', t, n);
     hurtFoe(t, inSet('blame') ? Math.floor(n * 1.5) : n, true);
+    fire('pinned', t);
     if (!C.owe) fire('cleared');
     return n;
   },
@@ -104,6 +128,8 @@ const X = {
   },
   turnTide() {
     C.tide = C.tide === 'ebb' ? 'flow' : 'ebb';
+    C.tides = (C.tides || 0) + 1;
+    C.tideN = (C.tideN || 0) + 1;
     UI.fx('tide');
     fire('tide');
   },
@@ -172,6 +198,12 @@ const X = {
     } else {
       UI.fx('order', g);
       if (g.j === 'bos') X.rawBlock(jobVal(g));
+      else if (g.j === 'look')
+        X.st(
+          alive().reduce((a, b) => (b.hp > a.hp ? b : a)),
+          'vuln',
+          2,
+        );
       else C.fed++;
     }
   },
@@ -179,8 +211,10 @@ const X = {
     for (let i = 0; i < (ps('twice') ? 2 : 1); i++)
       for (const g of [...C.crew]) {
         if (C.over || !alive().length || !C.crew.includes(g)) continue;
-        X.work(g);
-        await UI.beat(0.18);
+        for (let k = 0; k < (ps('mate') && g === C.crew[0] ? 3 : 1) && alive().length; k++) {
+          X.work(g);
+          await UI.beat(0.18);
+        }
       }
   },
   async exhaustPick() {

@@ -29,4 +29,5 @@ const shuffle = a => {
   }
   return a;
 };
-const has = r => G.relics.includes(r);
+const mine = () => (C?.gone ? G.relics.filter(r => r !== C.gone) : G.relics); // a stolen relic does nothing until you get it back
+const has = r => mine().includes(r);
