@@ -85,7 +85,7 @@ P('debt');await use('b_dead');t('dead',[H()[0],C.owe],[24,12]);await use('b_coat
 P('debt',['b_split','b_high','b_round']);C.owe=20;C.due=5;await use('b_card');t('all in set',H()[0],10);
 P('debt',['b_notme','b_run','b_dice']);C.owe=20;C.due=5;await use('b_notme');t('blame set',H()[0],22);
 P('debt',['b_pawn','b_call','b_ace']);C.owe=5;C.due=5;payDebt();t('clean set',C.p.block,8);
-P('debt');G.relics=['iou'];G.hp=40;await use('b_ante');C.en.forEach(e=>e.hp=0);C.over='win';finishCombat();t('iou',G.hp,44);
+P('debt');G.relics=['iou'];G.hp=40;await use('b_ante');C.en.forEach(e=>e.hp=0);C.over='win';finishCombat();t('iou',G.hp,50);
 const g0=G.gold;P('debt');const g1=G.gold;await use('b_teeth');t('tooth',[G.gold-g1,C.owe],[14,10]);`;
 
 const more = String.raw`
@@ -131,7 +131,7 @@ P('debt');{const c=make('b_ride');C.hand=[c];await playCard(c,C.en[0]);C.disc=[]
 P('debt');X.borrow(40);await use('b_broke');t('bankrupt',D(),[0,0]);
 P('debt');await use('b_friend');X.borrow(4);C.due=1;G.hp=30;C.p.block=99;await endTurn();t('old friend',[ps('str'),G.hp],[4,30]);
 G=null;C=null;for(const ch in KITS)for(let k=0;k<3;k++){newRun(ch,9,0,k);t('kit '+KITS[ch][k].n,[G.deck.length,G.relics],[10,[KITS[ch][k].relic]]);G.map=genMap();G.kind='fight';G.enc=['crab','crab'];startCombat();C.p.block=99;await endTurn();n++}
-P('diver',[],['crab']);G.relics=['bolts'];C.press=17;C.p.block=99;{const h=G.hp;C.hand=[];await endTurn();t('bolts limit',G.hp,h)}await use('d_kick');t('bolts hit',H()[0],9);`;
+P('diver',[],['crab']);G.relics=['bolts'];C.press=17;C.p.block=99;{const h=G.hp;C.hand=[];await endTurn();t('bolts limit',G.hp,h)}await use('d_kick');t('bolts hit',H()[0],8);`;
 
 const creatures = String.raw`
 P('diver',[],['hermit']);C.en[0].max=C.en[0].hp=40;C.en[0].i=0;hurtFoe(C.en[0],20);t('teapot breaks',[C.en[0].ph,C.en[0].st.vuln,C.en[0].st.pot2||0,foeMove(C.en[0]).n],[1,9,0,'Where Is My Pot']);

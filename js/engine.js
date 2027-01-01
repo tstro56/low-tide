@@ -638,10 +638,10 @@ function calcHit(src, t, b, card) {
   if (src === 'p' && card) {
     if (inSet('allin') && C.owe >= 20) d += 4;
     if (inSet('side') && X.ebb()) d += 3;
-    if (has('bolts') && C.press >= 10) d += 3;
+    if (has('bolts') && C.press >= 10) d += 2;
     if (!C.crew.length)
       d += (has('chair') ? 3 : 0) + (ps('table') && C.atk <= (C.cur ? 1 : 0) && CARDS[card.id].y === 'A' ? 6 : 0);
-    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 2;
+    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 3;
     if (has('pteeth')) d += Math.floor(G.gold / 100);
     if (has('glassh') && CARDS[card.id].y === 'A') d *= 1.4;
     if (!C.whet && has('lastr')) d *= 2;

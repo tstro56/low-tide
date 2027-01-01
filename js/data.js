@@ -380,7 +380,7 @@ const CHARS={
   d:'Married the sea. Now he is keeping a Duchess at the bottom, and she would like a word. Plays the turning tide and lets Brine do the killing.',mech:'Tide and Brine'},
  cap:{n:'The Drowned Captain',lk:'captain',lock:'Beat Captain Fathom, the boss of the Wreckyard, to find out who.',sleeve:'skull',hp:66,relic:'call',deck:['k_cut','k_cut','k_cut','k_cut','k_coat','k_coat','k_coat','k_coat','k_muster','k_plank'],
   d:'Guarded the Duchess\'s door for ninety years. He would like his ship back. Commands a ghost crew that fights beside him, right up until he needs something to throw.',mech:'Ghosts and Overboard'},
- debt:{n:'The Debtor',lk:'debtor',lock:'Beat the Duchess with anyone to find out who.',sleeve:'dice',hp:70,relic:'iou',deck:['b_card','b_card','b_card','b_card','b_bluff','b_bluff','b_bluff','b_bluff','b_tab','b_double'],
+ debt:{n:'The Debtor',lk:'debtor',lock:'Beat the Duchess with anyone to find out who.',sleeve:'dice',hp:66,relic:'iou',deck:['b_card','b_card','b_card','b_card','b_bluff','b_bluff','b_bluff','b_bluff','b_tab','b_double'],
   d:'Lost his boat, his good name and one of his hands, in that order. He would like to bet the other one. Hits far too hard on borrowed money, and has five turns to win, pay up, or blame somebody else.',mech:'Debt and the Collector'}};
 const ENCHANTS={ // permanent changes to one card
  barbed:{n:'Barbed',i:'urchin',on:'A',d:'+4 damage on every hit.'},
@@ -395,10 +395,10 @@ const AFFLICT={ // enemies put these on your cards for one combat
  tang:{n:'Tangled',i:'kelp',d:'Costs 1 more. Beat any Stalk or Tangleweed and all your cards come free.'},
  stung:{n:'Stung',i:'drop',d:'Lose 2 HP when you play it.'}};
 const RELICS={
- gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 5 Pressure and 5 Block.',start:()=>{X.press(5);X.rawBlock(5)}},
- penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 2 Brine to ALL enemies.',start:()=>X.all('brine',2)},
- call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 8 Block.',over:()=>X.rawBlock(8)},
- iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Start each combat with 8 Block. Win while you owe money to heal 4 HP.',start:()=>X.rawBlock(8),win:()=>{if(C.owe)heal(4)}},
+ gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 7 Pressure.',start:()=>X.press(7)},
+ penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 3 Brine to ALL enemies.',start:()=>X.all('brine',3)},
+ call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 6 Block.',over:()=>X.rawBlock(6)},
+ iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Win a fight to heal 3 HP, or 10 HP if you still owe money.',win:()=>heal(C.owe?10:3)},
  flask:{n:'Warm Flask',r:'c',i:'bottle',d:'Heal 4 HP after each combat.',win:()=>heal(4)},
  plate:{n:'Barnacle Plate',r:'c',i:'plate',d:'Start each combat with 8 Block.',start:()=>X.rawBlock(8)},
  hookear:{n:'Fishhook Earring',r:'c',i:'hook',d:'Start each combat with 1 Strength.',start:()=>X.me('str',1)},
@@ -448,23 +448,23 @@ const KITS={
   {n:'The Leaky Suit',d:'Vent a little every turn, and never stop.',relic:'hose',deck:'d_kick*3 d_brace*4 d_pin*2 d_puff'},
   {n:'The Iron Suit',d:'Hold it all in. The Pressure makes you hit harder.',relic:'bolts',deck:'d_kick*4 d_brace*3 d_bear d_wind d_weight'}],
  salt:[{n:'Salt and Jars',d:'Cover them in Brine and wait.',relic:'penny',deck:CHARS.salt.deck.join(' ')},
-  {n:'The Moon\'s Almanac',d:'Turn the tide again and again.',relic:'almanac',deck:'s_hook*4 s_shawl*3 s_turn s_eddy s_lap'},
-  {n:'The Wrecker\'s Lamp',d:'Hit as the water leaves. Hide as it returns.',relic:'lampw',deck:'s_hook*4 s_shawl*4 s_under s_rub'}],
+  {n:'The Moon\'s Almanac',d:'Turn the tide again and again.',relic:'almanac',deck:'s_hook*4 s_shawl*4 s_eddy s_lap'},
+  {n:'The Wrecker\'s Lamp',d:'Hit as the water leaves. Hide as it returns.',relic:'lampw',deck:'s_hook*5 s_shawl*4 s_both'}],
  cap:[{n:'One for the Plank',d:'Bring them aboard to throw them off again.',relic:'call',deck:CHARS.cap.deck.join(' ')},
-  {n:'Full Watch',d:'Start with a crew, and keep them.',relic:'rolls',deck:'k_cut*4 k_coat*4 k_cut k_look'},
-  {n:'The Empty Ship',d:'No crew. Only you, and you are furious.',relic:'chair',deck:'k_cut*4 k_coat*3 k_duel*2 k_quiet'}],
+  {n:'Full Watch',d:'Start with a crew, and keep them.',relic:'rolls',deck:'k_cut*5 k_coat*4 k_look'},
+  {n:'The Empty Ship',d:'No crew. Only you, and you are furious.',relic:'chair',deck:'k_cut*3 k_coat*3 k_duel*2 k_quiet*2'}],
  debt:[{n:'The High Roller',d:'Borrow big and win before it is due.',relic:'iou',deck:CHARS.debt.deck.join(' ')},
   {n:'The Con Man',d:'Run up a debt and make them pay it.',relic:'badge',deck:'b_card*4 b_bluff*3 b_bill*2 b_ante'},
   {n:'The Honest Man',d:'Borrow, pay it back, feel wonderful.',relic:'piggy',deck:'b_card*3 b_bluff*3 b_coat b_change b_double b_tab'}]};
 Object.assign(RELICS,{
- hose:{n:'Leaky Hose',r:'s',i:'valve',d:'Gain 1 Pressure at the start of each turn. The first time you Vent each turn, draw 1 and gain 3 Block.',turn:()=>X.press(1),vent:()=>{if(C.hoseT!==C.turn){C.hoseT=C.turn;X.rawBlock(3);X.draw(1)}}},
- bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 3 more.'},
- almanac:{n:'Tide Almanac',r:'s',i:'book',d:'Every 7th time the Tide turns in a fight, gain 1 energy.',tide:()=>{if(C.tideN%7===0)X.energy(1)}},
- lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 2 more. Flow: start your turn with 1 Block.',turn:()=>{if(X.flow())X.rawBlock(1)}},
- rolls:{n:'Crew List',r:'s',i:'ribbon',d:'Start each combat with a Gunner aboard.',start:()=>X.aboard('gun')},
- chair:{n:'Empty Chair',r:'s',i:'door',d:'With no ghosts aboard, your hits deal 3 more and you gain 4 Block at the start of each turn.',turn:()=>{if(!C.crew.length)X.rawBlock(4)}},
- badge:{n:'Somebody Else\'s Badge',r:'s',i:'eye',d:'Start each combat owing 8. Whenever you Pin debt, apply 1 Weak.',start:()=>X.borrow(8),pinned:t=>X.st(t,'weak',1)},
- piggy:{n:'Cracked Piggy Bank',r:'s',i:'coin',d:'Whenever you Repay, gain 4 Block.',repaid:()=>X.rawBlock(4)}});
+ hose:{n:'Leaky Hose',r:'s',i:'valve',d:'Gain 1 Pressure at the start of each turn. The first time you Vent each turn, draw 1 and gain 2 Block.',turn:()=>X.press(1),vent:()=>{if(C.hoseT!==C.turn){C.hoseT=C.turn;X.rawBlock(2);X.draw(1)}}},
+ bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Start each combat with 2 Pressure. Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 2 more.',start:()=>X.press(2)},
+ almanac:{n:'Tide Almanac',r:'s',i:'book',d:'Every 8th time the Tide turns in a fight, gain 1 energy.',tide:()=>{if(C.tideN%8===0)X.energy(1)}},
+ lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 3 more. Flow: start your turn with 3 Block.',turn:()=>{if(X.flow())X.rawBlock(3)}},
+ rolls:{n:'Crew List',r:'s',i:'ribbon',d:'Start each combat with a Bosun aboard.',start:()=>X.aboard('bos')},
+ chair:{n:'Empty Chair',r:'s',i:'door',d:'Start each combat with 2 Strength. With no ghosts aboard, your hits deal 3 more and you gain 6 Block at the start of each turn.',start:()=>X.me('str',2),turn:()=>{if(!C.crew.length)X.rawBlock(6)}},
+ badge:{n:'Somebody Else\'s Badge',r:'s',i:'eye',d:'Start each combat owing 4. Whenever you Pin debt, apply 1 Weak.',start:()=>X.borrow(4),pinned:t=>X.st(t,'weak',1)},
+ piggy:{n:'Cracked Piggy Bank',r:'s',i:'coin',d:'Whenever you Repay, gain 6 Block.',repaid:()=>X.rawBlock(6)}});
 Object.assign(RELICS,{ // r:'b' is offered only after a boss: great power with a price, and you may say no
  blind:{n:'Bosun\'s Blindfold',r:'b',i:'blind',d:'Gain 1 energy each turn. You can no longer see what enemies are about to do.',e:1},
  glassh:{n:'Glass Harpoon',r:'b',i:'glassh',d:'Your attacks deal 40% more damage. Enemies hit you for 25% more.'},

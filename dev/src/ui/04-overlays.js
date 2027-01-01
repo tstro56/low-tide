@@ -224,6 +224,7 @@ const ovClick = e => {
   const x = e.target.closest('[data-x]')?.dataset.x;
   if (!x) return;
   if (x === 'close') closeOv();
+  if (x === 'restore') full.restore(t => UI.note(t));
   if (x === 'fast') {
     opt.fast = !opt.fast;
     store.set(OPT, opt);

@@ -1,4 +1,69 @@
 {
+// The store apps (window.LT_APP, set by the app build): the Diver is free and one purchase opens the rest.
+// The website and the claude.ai copy have everything. Purchases go through cordova-plugin-purchase, no server.
+// ?app on the website previews the free app, with no store behind it
+const APP = !!window.LT_APP || /[?&]app\b/.test(location.search),
+  FULL_ID = 'low_tide_full';
+const full = {
+  price: '$6.99',
+  has: () => !APP || !!store.get('lowtide.full'),
+  open: k => k === 'diver' || full.has(),
+  got() {
+    if (full.has()) return;
+    store.set('lowtide.full', 1);
+    UI.note('The full game is open. Thank you.');
+    if (typeof show === 'function') show();
+  },
+  S: () => window.CdvPurchase?.store,
+  init() {
+    const S = full.S();
+    if (!APP || !S) return;
+    const P = window.CdvPurchase.Platform,
+      plat = window.Capacitor?.getPlatform?.() === 'ios' ? P.APPLE_APPSTORE : P.GOOGLE_PLAY;
+    S.register([{ id: FULL_ID, type: window.CdvPurchase.ProductType.NON_CONSUMABLE, platform: plat }]);
+    S.when()
+      .productUpdated(p => {
+        if (p.id !== FULL_ID) return;
+        if (p.pricing?.price) full.price = p.pricing.price;
+        if (S.owned(FULL_ID)) full.got();
+      })
+      .approved(t => t.verify())
+      .verified(r => r.finish())
+      .finished(() => S.owned(FULL_ID) && full.got());
+    // shortcut: a refunded purchase stays open on that phone; checking refunds needs a server
+    S.initialize([plat]).then(() => S.owned(FULL_ID) && full.got());
+  },
+  async buy(say) {
+    const o = full.S()?.get(FULL_ID)?.getOffer();
+    if (!o) return say('The store is not reachable right now. Try again in a moment.');
+    const err = await o.order();
+    if (err && err.code !== window.CdvPurchase.ErrorCode.PAYMENT_CANCELLED)
+      say('The purchase did not go through. You were not charged.');
+  },
+  async restore(say) {
+    const S = full.S();
+    if (!S) return say('The store is not reachable right now. Try again in a moment.');
+    await S.restorePurchases();
+    say(S.owned(FULL_ID) ? 'Restored.' : 'No earlier purchase was found for this store account.');
+    if (S.owned(FULL_ID)) full.got();
+  },
+  pitch: () =>
+    `<p>The free game is the Diver. One payment of ${full.price} opens the full game: the Saltwife, the Drowned Captain, the Debtor and the daily dive, with every card and relic they bring. No ads, nothing else to buy.</p><p class="lead" id="fsay" role="status"></p>`,
+  foot: () =>
+    `<button class="btn low" data-o="restore">Restore purchase</button><button class="btn go" data-o="buy">Unlock for ${full.price}</button>`,
+  // handles the two buttons above; true if it did
+  act(o) {
+    const say = t => {
+      const e = $('#fsay');
+      if (e) e.textContent = t;
+    };
+    if (o === 'buy') full.buy(say);
+    else if (o === 'restore') full.restore(say);
+    else return false;
+    return true;
+  },
+};
+if (APP) document.addEventListener('deviceready', full.init, false);
 // Drawing, input and flow. Rules live in engine.js, content in data.js, pictures in art.js.
 const $ = s => document.querySelector(s),
   main = $('#main'),
@@ -553,6 +618,7 @@ const ovClick = e => {
   const x = e.target.closest('[data-x]')?.dataset.x;
   if (!x) return;
   if (x === 'close') closeOv();
+  if (x === 'restore') full.restore(t => UI.note(t));
   if (x === 'fast') {
     opt.fast = !opt.fast;
     store.set(OPT, opt);
@@ -605,6 +671,7 @@ const ovClick = e => {
 ov.onclick = ovClick;
 // outside Claude, on a phone, say how to keep it as an app
 const HOME =
+  !APP &&
   !window.claude &&
   !(navigator.standalone || matchMedia('(display-mode:standalone)').matches) &&
   matchMedia('(pointer:coarse)').matches
@@ -613,7 +680,7 @@ const HOME =
 const menu = () =>
   overlay(
     'Menu',
-    `<div class="mid"><button class="opt" data-x="fast"><span><b>Fast fights: ${opt.fast ? 'on' : 'off'}</b>Quicker effects and shorter pauses.</span></button><button class="opt" data-x="sound"><span><b>Sound: ${opt.sound ? 'on' : 'off'}</b>Hits, cards and creatures.</span></button><button class="opt" data-x="music"><span><b>Music: ${opt.music ? 'on' : 'off'}</b>Quiet between fights, drums inside them.</span></button>${G ? '' : '<button class="opt" data-x="learn"><span><b>Guided first fight</b>A few minutes with someone talking you through it.</span></button>'}<button class="opt" data-x="builds"><span><b>Builds and fusions</b>Three ways to play each character, and which cards join together.</span></button><button class="opt" data-x="wear"><span><b>Wardrobe</b>Card sleeves and outfits you have won.</span></button><button class="opt" data-x="log"><span><b>Past dives</b>How each one ended, and the deck you had.</span></button><button class="opt" data-x="locker"><span><b>Salvage locker</b>What you have found, and the feats left to do.</span></button>${G ? '' : '<button class="opt" data-x="move"><span><b>Move your save</b>Carry your progress to another phone or copy of the game.</span></button>'}<button class="opt" data-x="test"><span><b>Test sound</b><span id="tst">Plays three bells and a thud.</span></span></button>${G ? '<button class="opt" data-x="codex"><span><b>All cards</b>Every card your character can find.</span></button><button class="opt" data-x="quit"><span><b>Give up run</b>Ends the dive. You keep its salvage.</span></button>' : ''}<p class="lead">${cloud.state === 'on' ? 'Your progress is saved to your Claude account.' : cloud.state === 'wait' ? 'Connecting to your Claude account to save progress.' : `Your progress is saved on this device only.${HOME ? ' ' + HOME : ''}`}</p><p class="lead">In a fight, drag a card up to play it, or tap it and then tap a target. On a keyboard: 1 to 0 pick a card, Enter plays it, arrows change target, E ends the turn, Z takes back a card. The Drowned Captain\'s cards may ask you to tap a ghost. The Debtor pays off debt with the Repay button, or R. Tap or hover over an enemy to read its next move and every effect on it. Your run saves itself between rooms.</p></div><dl>${[...Object.entries(KEYWORDS), ...Object.values({ ...AFFLICT, ...ENCHANTS }).map(x => [x.n, x.d])].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`,
+    `<div class="mid"><button class="opt" data-x="fast"><span><b>Fast fights: ${opt.fast ? 'on' : 'off'}</b>Quicker effects and shorter pauses.</span></button><button class="opt" data-x="sound"><span><b>Sound: ${opt.sound ? 'on' : 'off'}</b>Hits, cards and creatures.</span></button><button class="opt" data-x="music"><span><b>Music: ${opt.music ? 'on' : 'off'}</b>Quiet between fights, drums inside them.</span></button>${G ? '' : '<button class="opt" data-x="learn"><span><b>Guided first fight</b>A few minutes with someone talking you through it.</span></button>'}<button class="opt" data-x="builds"><span><b>Builds and fusions</b>Three ways to play each character, and which cards join together.</span></button><button class="opt" data-x="wear"><span><b>Wardrobe</b>Card sleeves and outfits you have won.</span></button><button class="opt" data-x="log"><span><b>Past dives</b>How each one ended, and the deck you had.</span></button><button class="opt" data-x="locker"><span><b>Salvage locker</b>What you have found, and the feats left to do.</span></button>${G ? '' : '<button class="opt" data-x="move"><span><b>Move your save</b>Carry your progress to another phone or copy of the game.</span></button>'}${APP ? '<button class="opt" data-x="restore"><span><b>Restore purchase</b>Opens the full game again if you bought it on this store account.</span></button>' : ''}<button class="opt" data-x="test"><span><b>Test sound</b><span id="tst">Plays three bells and a thud.</span></span></button>${G ? '<button class="opt" data-x="codex"><span><b>All cards</b>Every card your character can find.</span></button><button class="opt" data-x="quit"><span><b>Give up run</b>Ends the dive. You keep its salvage.</span></button>' : ''}<p class="lead">${cloud.state === 'on' ? 'Your progress is saved to your Claude account.' : cloud.state === 'wait' ? 'Connecting to your Claude account to save progress.' : `Your progress is saved on this device only.${HOME ? ' ' + HOME : ''}`}</p><p class="lead">In a fight, drag a card up to play it, or tap it and then tap a target. On a keyboard: 1 to 0 pick a card, Enter plays it, arrows change target, E ends the turn, Z takes back a card. The Drowned Captain\'s cards may ask you to tap a ghost. The Debtor pays off debt with the Repay button, or R. Tap or hover over an enemy to read its next move and every effect on it. Your run saves itself between rooms.</p></div><dl>${[...Object.entries(KEYWORDS), ...Object.values({ ...AFFLICT, ...ENCHANTS }).map(x => [x.n, x.d])].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`,
   );
 // A save code carries everything from one copy of the game to another
 const b64 = {
@@ -1103,14 +1170,17 @@ const kitCards = (k, q) => {
 const pickWho = () => {
   const k = CHARS[opt.who] ? opt.who : 'diver',
     c = CHARS[k],
-    open = avail(c),
+    found = avail(c),
+    open = found && full.open(k),
     kit = opt.kits?.[k] || 0,
     q = KITS[k][kit];
   stage(
     img('s_' + k, 'sc') + heroPic(k),
     open
       ? `<h1>${c.n}</h1><p class="bio">${c.d}</p><div class="kits">${KITS[k].map((x, i) => `<button class="kit ${i === kit ? 'on' : ''}" data-o="k_${i}" aria-pressed="${i === kit}"><i>${motif(RELICS[x.relic].i)}</i>${x.n}</button>`).join('')}</div><p class="how"><b>${q.d}</b> <em>${RELICS[q.relic].n}.</em> ${RELICS[q.relic].d} <button class="lnk" data-o="cards">See the cards</button></p>${ladder()}`
-      : `<h1>Someone else</h1><p>${c.lock}</p>`,
+      : found
+        ? `<h1>${c.n}</h1><p class="bio">${c.d}</p>${full.pitch()}`
+        : `<h1>Someone else</h1><p>${c.lock}</p>${full.has() ? '' : '<p>Part of the full game.</p>'}`,
     `<div class="whos">${Object.entries(CHARS)
       .map(
         ([q, x]) =>
@@ -1118,10 +1188,11 @@ const pickWho = () => {
       )
       .join(
         '',
-      )}</div><button class="btn go" data-o="dive" ${open ? '' : 'disabled'}>${open ? 'Dive' : 'Locked'}</button>`,
-    open ? '' : 'shut',
+      )}</div>${found && !open ? full.foot() : `<button class="btn go" data-o="dive" ${open ? '' : 'disabled'}>${open ? 'Dive' : 'Locked'}</button>`}`,
+    found ? '' : 'shut',
   );
   on(o => {
+    if (full.act(o)) return;
     if (o === 'back') {
       ts = 'title';
       return show();
@@ -1154,6 +1225,18 @@ const dayCard = () => {
   const p = dailyPlan(dayNow()),
     b = store.get('lowtide.best'),
     r = RELICS[p.twist];
+  if (!full.has()) {
+    stage(
+      img('s_' + p.c, 'sc') + heroPic(p.c),
+      `<h1>Daily dive</h1><p>A new dive every day, the same for everyone, with a deck built for you.</p>${full.pitch()}`,
+      full.foot(),
+    );
+    return on(o => {
+      if (full.act(o)) return;
+      ts = 'title';
+      show();
+    });
+  }
   stage(
     img('s_' + p.c, 'sc') + heroPic(p.c),
     `<h1>${p.n}</h1><p>Today's dive is ${CHARS[p.c].n} in ${ACTS[p.act].n}, with a deck built for you. One act, tougher foes, one score.</p><p><em>${r.n}.</em> ${r.d}</p>${b?.day === p.day ? `<p><em>Your best today: ${b.sc}</em></p>` : ''}`,
