@@ -23,7 +23,7 @@ const ICON={fight:47,event:48,chest:49,shop:50,rest:51,elite:52,boss:53};
 const ROWS=[[[22,'fight'],[52,'fight'],[80,'fight']],[[30,'event'],[62,'fight']],[[18,'fight'],[46,'shop'],[76,'elite']],[[30,'chest'],[66,'chest']],[[20,'fight'],[50,'event'],[82,'rest']],[[36,'elite'],[70,'fight']],[[28,'rest'],[64,'rest']]];
 const TO=[[[0],[0,1],[1]],[[0,1],[1,2]],[[0],[0,1],[1]],[[0,1],[1,2]],[[0],[0,1],[1]],[[0],[1]],[[0],[0]]];
 const PATH=['0,1','1,1'],AT='1,1',NEXT=['2,1','2,2'];
-const W=360,H=700,TOP=110,STEP=72,px=x=>x/100*(W-40)+20,py=r=>TOP+r*STEP,BOSS=[W/2,TOP+7*STEP+30];
+const W=360,H=700,TOP=126,STEP=72,px=x=>x/100*(W-40)+20,py=r=>TOP+r*STEP,BOSS=[W/2,TOP+7*STEP+30];
 const nodes=ROWS.flatMap((row,r)=>row.map(([x,t],i)=>({r,i,x:px(x),y:py(r)+((r*7+i*5)%9-4),t,k:r+','+i})));
 const N=k=>nodes.find(n=>n.k===k),edges=[];
 nodes.forEach(n=>(TO[n.r][n.i]||[]).forEach(j=>edges.push([n,n.r===6?{x:BOSS[0],y:BOSS[1]}:N(n.r+1+','+j)])));
@@ -36,12 +36,12 @@ const wrap=s=>`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">$
 // 1. Dive ropes
 {let s=`<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4a4d"/><stop offset=".5" stop-color="#0e2a2f"/><stop offset="1" stop-color="#060d10"/></linearGradient>${hatch('h1','#8fd6cc',9,.16,2)}</defs><rect width="${W}" height="${H}" fill="url(#g1)"/><rect width="${W}" height="${H}" fill="url(#h1)"/>`;
  // surface and boat
- s+=`<path d="M0 78Q45 72 90 78T180 78T270 78T360 78" stroke="${K.bone}" stroke-width="2" fill="none" opacity=".7"/><path d="M118 70h124l-14 16H132Z" fill="${K.ink}" stroke="${K.bone}" stroke-width="2"/><path d="M176 70V46M176 48l22 16h-22" stroke="${K.bone}" stroke-width="2" fill="none"/>`;
+ s+=`<path d="M0 94Q45 88 90 94T180 94T270 94T360 94" stroke="${K.bone}" stroke-width="2" fill="none" opacity=".7"/><path d="M128 86h104l-12 14H140Z" fill="${K.ink}" stroke="${K.bone}" stroke-width="2"/><path d="M176 86V66M176 68l18 14h-18" stroke="${K.bone}" stroke-width="2" fill="none"/>`;
  // depth marks on the right
  for(let r=0;r<8;r++)s+=`<path d="M${W-12} ${py(r)}h10" stroke="${K.dim}" stroke-width="1.5"/><text x="${W-16}" y="${py(r)+4}" text-anchor="end" font-size="11" fill="${K.dim}" opacity=".8">${(r+1)*10}</text>`;
  // ropes from the boat to row 0, then between tags
  const rope=(a,b,c,w)=>`<path d="M${a.x} ${a.y}Q${(a.x+b.x)/2} ${(a.y+b.y)/2+10} ${b.x} ${b.y}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/><path d="M${a.x} ${a.y}Q${(a.x+b.x)/2} ${(a.y+b.y)/2+10} ${b.x} ${b.y}" stroke="${K.ink}" stroke-width="1.6" stroke-dasharray="2 4" fill="none" opacity=".8"/>`;
- nodes.filter(n=>!n.r).forEach(n=>s+=rope({x:180,y:86},n,n.k==='0,1'?K.ochre:'#8a8370',3));
+ nodes.filter(n=>!n.r).forEach(n=>s+=rope({x:180,y:100},n,n.k==='0,1'?K.ochre:'#8a8370',3));
  edges.forEach(e=>s+=rope(e[0],e[1],was(e)?K.ochre:next(e)?K.bone:'#6f6a5a',was(e)||next(e)?4:2.5));
  nodes.forEach(n=>{const go=NEXT.includes(n.k),at=n.k===AT,done=PATH.includes(n.k);
   s+=`<g transform="translate(${n.x} ${n.y})"><path d="M-21 -14L-9 -24H21V22H-21Z" fill="${go?K.coral:done?'#8c6a2e':'#b98d3d'}" stroke="${at?K.bone:K.ink}" stroke-width="${at?3:2}"/><circle cx="-11" cy="-15" r="3" fill="${K.ink}"/>${icon(n.t,2,1,32)}</g>`});
@@ -56,7 +56,7 @@ const wrap=s=>`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">$
  // soundings
  for(let i=0;i<46;i++){const x=(i*73)%340+10,y=90+(i*137)%590;s+=`<text x="${x}" y="${y}" font-size="10" fill="${K.dim}" opacity=".45" font-style="italic">${8+(i*7)%60}</text>`}
  // compass rose and depth scale
- s+=`<g transform="translate(314 120)" stroke="${K.bone}" fill="none" opacity=".8"><circle r="22"/><circle r="16" stroke-dasharray="2 3"/><path d="M0 -30L5 0L0 30L-5 0Z" fill="${K.bone}"/><path d="M-30 0L0 5L30 0L0 -5Z"/></g><text x="314" y="84" text-anchor="middle" font-family="Grenze" font-size="13" fill="${K.bone}">N</text>`;
+ s+=`<g transform="translate(322 606)" stroke="${K.bone}" fill="none" opacity=".8"><circle r="22"/><circle r="16" stroke-dasharray="2 3"/><path d="M0 -30L5 0L0 30L-5 0Z" fill="${K.bone}"/><path d="M-30 0L0 5L30 0L0 -5Z"/></g><text x="322" y="570" text-anchor="middle" font-family="Grenze" font-size="13" fill="${K.bone}">N</text>`;
  s+=`<path d="M10 ${py(0)}V${BOSS[1]}" stroke="${K.bone}" stroke-width="1.5"/>`;for(let r=0;r<8;r++)s+=`<path d="M10 ${py(r)}h8" stroke="${K.bone}" stroke-width="1.5"/>`;
  // course lines: ruled, with ticks; chosen course in coral
  edges.forEach(e=>{const w=was(e),g=next(e);s+=`<path d="M${e[0].x} ${e[0].y}L${e[1].x} ${e[1].y}" stroke="${w?K.coral:K.bone}" stroke-width="${w?3:1.4}" stroke-dasharray="${w?'none':g?'10 4 2 4':'3 6'}" opacity="${w||g?1:.55}" fill="none"/>`});
@@ -73,7 +73,7 @@ const wrap=s=>`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">$
   if(g)for(let t=.25;t<1;t+=.25)s+=`<path d="M${e[0].x+(e[1].x-e[0].x)*t-5} ${e[0].y+(e[1].y-e[0].y)*t}l5 -6l5 6" stroke="${K.bone}" stroke-width="2" fill="none"/>`});
  nodes.forEach(n=>{const go=NEXT.includes(n.k),on=lit(n);
   s+=on?`<g transform="translate(${n.x} ${n.y})"><circle r="27" fill="${go?K.coral:'#2a2820'}" stroke="${n.k===AT?K.ochre:K.bone}" stroke-width="2.5"/>${icon(n.t,0,0,34)}</g>`
-       :`<g transform="translate(${n.x} ${n.y})" opacity=".4"><circle r="20" fill="none" stroke="${K.bone}" stroke-width="1" stroke-dasharray="2 3"/>${icon(n.t,0,0,26)}</g>`});
+       :`<g transform="translate(${n.x} ${n.y})" opacity=".5"><circle r="20" fill="none" stroke="${K.bone}" stroke-width="1" stroke-dasharray="2 3"/>${icon(n.t,0,0,26)}</g>`});
  s+=`<g transform="translate(${BOSS[0]} ${BOSS[1]})" opacity=".55"><circle r="30" fill="none" stroke="${K.coral}" stroke-width="2"/>${icon('boss',0,0,44)}</g>`;
  s+=head('The Kelp Forest','Your lamp shows what is near');
  document.getElementById('m3').insertAdjacentHTML('beforeend',wrap(s))}
