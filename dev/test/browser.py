@@ -144,8 +144,12 @@ async def hands(b, url):
     for size in (SMALL, PHONE, LAND, LAND2):
         g = await Game.open(b, url, size); S = f' at {size[0]}x{size[1]}'; M = g.p.mouse
         await g.fight('diver', D, ['crab', 'octo']); await g.js('()=>{C.hand=G.deck.slice(0,10);sync()}'); await g.p.wait_for_timeout(500)
+        if size[0] > size[1]:
+            await g.js('()=>{C.hand=G.deck.slice(0,7);sync()}'); await g.p.wait_for_timeout(600)
+            check('seven cards show all their words' + S, await g.js("[...document.querySelectorAll('.card.h')].filter(e=>{const t=e.querySelector('.tx span').getBoundingClientRect(),n=e.querySelector('.nm').getBoundingClientRect(),c=e.getBoundingClientRect();return e.classList.contains('cut')||t.top<n.bottom-2||t.bottom>innerHeight||t.left<c.left||t.right>c.right+1}).length"), 0)
+            await g.js('()=>{C.hand=G.deck.slice(0,10);sync()}'); await g.p.wait_for_timeout(500)
         l, top, w = await g.js("(()=>{const r=document.querySelector('#hand').getBoundingClientRect();return[r.left,r.top,r.width]})()"); seen = set()
-        rows = [(top + 50, 152, w - 152)] if size[0] > size[1] else [(top + 100, 30, w - 30), (top + 215, 30, w - 30)]
+        rows = [(top + 50, 80, w - 125)] if size[0] > size[1] else [(top + 100, 30, w - 30), (top + 215, 30, w - 30)]
         await M.move(w / 2, rows[0][0]); await M.down()
         for y, x0, x1 in rows:
             for k in range(25): await M.move(x0 + (x1 - x0) * k / 24, y); await g.p.wait_for_timeout(25); seen.add(await g.js("document.querySelector('.card.sel')?.dataset.uid"))

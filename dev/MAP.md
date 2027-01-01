@@ -45,7 +45,7 @@ The check says what is missing, so add the data first and let it tell you.
 - **The Captain's orders:** `canOrder` and `giveOrder` in `08-turns`, once a turn, free.
 - **Strange relics:** `14b`. `r:'b'` are bargains, two offered after a boss and optional. Growing ones use `grown(id)` and `growR(id)`.
 - **Balance knobs:** ODDS (card rarity) in 03-run, TOUGH (enemy HP by act) in 01-state, KITS in 14a.
-- **Phones:** upright sizes in `11-screen-sizes.css`, on its side in `12-phone-sideways.css` (`sideways()` in code). More than 6 cards upright become two rows. `LAND=1 python3 test/look.py ...` shows two phones on their side.
+- **Phones:** upright sizes in `11-screen-sizes.css`, on its side in `12-phone-sideways.css` (`sideways()` in code). More than 6 cards upright become two rows. On its side, cards in the hand are cut short to cost, name and words, and `fitText` in `17-hand` picks the letter size. `LAND=1 python3 test/look.py ...` shows two phones on their side.
 - **Mr. Pockle:** `rules/05a-pockle.js`, all in `G.pk` (`mood`, `stole`, `met`). The thief hunt is beside him: `G.hunt`, a `hunt` node on the map. Relics `r:'p'` only come from him.
 - **Foe tricks already there:** `shed` (new shape at half HP, picture `f_<id>2`), `spill` (who climbs out), `hatch` with status `egg`, `filch`, `snatch`, `flee`, `leaks`, `mend`, `guard`, status `guardf`.
 - **Kit:** ten cards, at most two of any build, never both halves of a fusion, or it starts too strong.

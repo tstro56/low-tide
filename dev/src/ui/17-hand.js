@@ -1,5 +1,54 @@
 const LIFT = 1.28; // how big a picked card gets there
 const sideways = () => innerHeight < 501 && innerWidth > innerHeight; // a phone on its side
+// On its side the hand fills the space between the counters and End turn, side by side so every card can be read
+const fan = n => {
+  const H = $('#hand').getBoundingClientRect(),
+    a = $('#lft').getBoundingClientRect().right + 8,
+    b = $('#rgt').getBoundingClientRect().left - 8,
+    cw = parseFloat(getComputedStyle($('#hand')).getPropertyValue('--cw')),
+    step = Math.min(cw + 2, (b - a) / Math.max(1, n));
+  return { mid: (a + b) / 2 - H.left - H.width / 2, step, w: Math.floor(step - 2) };
+};
+// Biggest letters that fit: first with a strip of picture above the name, then without it
+function fitText(el, w) {
+  const nm = el.querySelector('.nm'),
+    box = el.querySelector('.tx');
+  if (!box) return;
+  const key = w + el._h,
+    flags = () => {
+      for (const k of ['full', 'wrap', 'cut']) el.classList.toggle(k, el._fit[k]);
+    };
+  if (el._fit?.key === key) return flags();
+  el._fit = { key, full: false, wrap: false, cut: false };
+  flags();
+  const t = box.firstElementChild,
+    name = () => {
+      for (let f = 15; f > 10; f--) {
+        nm.style.setProperty('--nf', f + 'px');
+        if (nm.scrollWidth <= nm.clientWidth && nm.scrollHeight <= nm.clientHeight) return true;
+      }
+    },
+    words = sizes =>
+      sizes.some(f => {
+        box.style.setProperty('--tf', f + 'px');
+        return t.scrollHeight <= box.clientHeight + 1 && t.scrollWidth <= box.clientWidth - 2;
+      });
+  if (!name()) {
+    el._fit.wrap = true;
+    flags();
+    name();
+  }
+  if (words([15, 14, 13])) return;
+  if (w >= 84) {
+    // wide enough for the name to sit beside the cost
+    el._fit.full = true;
+    flags();
+    name();
+  }
+  if (words([14, 13, 12, 11])) return;
+  el._fit.cut = true; // a very full hand: show the start, sliding a finger across reads the rest
+  flags();
+}
 // Two rows: where card i of n sits. The picked card stands above the front row, so the others stay in reach
 const TWO = 0.62;
 const slot = (i, n, W) => {
@@ -29,10 +78,10 @@ const cardAt = (x, y) => {
     n = C.hand.length,
     cw = parseFloat(getComputedStyle(H).getPropertyValue('--cw'));
   if (sideways()) {
-    const step = Math.min(cw * 0.92, n > 1 ? (r.width - 290 - cw) / (n - 1) : 1);
+    const { mid, step } = fan(n);
     return y < r.top
       ? null
-      : C.hand[Math.max(0, Math.min(n - 1, Math.round((x - r.left - r.width / 2) / step + (n - 1) / 2)))];
+      : C.hand[Math.max(0, Math.min(n - 1, Math.round((x - r.left - r.width / 2 - mid) / step + (n - 1) / 2)))];
   }
   const gap = Math.min(cw * 1.4 * TWO * 0.76, 88),
     dy = y - r.top - (parseFloat(getComputedStyle(H).getPropertyValue('--ct')) || 72);
@@ -50,12 +99,14 @@ function hand() {
     cw = parseFloat(getComputedStyle(H).getPropertyValue('--cw')),
     phone = innerWidth < 641,
     land = sideways(),
-    W = H.clientWidth - (phone ? 16 : land ? 290 : 320),
+    W = H.clientWidth - (phone ? 16 : 320),
     two = phone && n > 6, // a crowded hand on a phone becomes two rows
     step = Math.min(cw * 0.92, n > 1 ? (W - cw) / (n - 1) : 0),
+    row = land ? fan(n) : null,
     live = new Set();
   H.classList.toggle('busy', busy);
   H.classList.toggle('two', two);
+  if (land) H.style.setProperty('--w', row.w + 'px');
   const t = alive()[aim];
   C.hand.forEach((c, i) => {
     live.add(c.uid);
@@ -83,6 +134,7 @@ function hand() {
     el.tabIndex = 0;
     el.setAttribute('aria-label', f.getAttribute('aria-label'));
     if (el._h !== f.innerHTML) el.innerHTML = el._h = f.innerHTML;
+    if (land && !s) fitText(el, row.w);
     el.style.zIndex = i + 1;
     const o = i - (n - 1) / 2,
       set = () => {
@@ -97,10 +149,10 @@ function hand() {
         el.style.setProperty('--r', s ? '0deg' : o * (n > 6 ? 2 : 2.6) + 'deg');
         el.style.setProperty('--s', s ? sc : 1);
         if (land) {
-          // the hand peeks in from below; the picked card stands up in full
-          el.style.setProperty('--x', o * step + 'px');
-          el.style.setProperty('--y', s ? 102 - cw * 1.4 * (0.9 + 0.1 * LIFT) + 'px' : Math.abs(o) ** 1.4 * 0.8 + 'px');
-          el.style.setProperty('--r', s ? '0deg' : o * 0.8 + 'deg');
+          // the picked card stands up in full
+          el.style.setProperty('--x', row.mid + o * row.step + 'px');
+          el.style.setProperty('--y', s ? H.clientHeight - 10 - cw * 1.4 * (0.9 + 0.1 * LIFT) + 'px' : '0px');
+          el.style.setProperty('--r', '0deg');
           el.style.setProperty('--s', s ? LIFT : 1);
         }
         if (two) spot(el, i, n, s, cw, H.clientWidth);

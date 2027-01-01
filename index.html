@@ -866,8 +866,26 @@ dd{margin:0}
   .gh:nth-child(3){left:0;bottom:84px}
   #cb:has(.gh) #foes{margin-left:104px}
   #coll{bottom:44px;left:20px}
-  #deckrow{height:112px}
-  .card.h{top:6px}
+  #deckrow{height:124px}
+  .card.h{top:5px}
+  /* a card in the hand shows its cost, name and words; picking it stands up the whole card */
+  .card.h:not(.sel):not(.cast):not(.dk){width:var(--w);margin-left:calc(var(--w)/-2);overflow:hidden}
+  .card.h{--tc:#97a19b}
+  .card.h.A{--tc:var(--coral)}
+  .card.h.S{--tc:var(--teal)}
+  .card.h.P{--tc:var(--ochre)}
+  .card.h.Q{--tc:var(--plum)}
+  .card.h:not(.sel):not(.cast) .fr{width:var(--cw);clip-path:inset(0 0 56% 0)}
+  .card.h:not(.sel):not(.cast) .co{left:calc(var(--cw)*.0325);width:calc(var(--cw)*.2)}
+  .card.h:not(.sel):not(.cast) .ar{left:0;width:100%;top:0;height:60px;object-fit:cover;object-position:50% 35%}
+  .card.h:not(.sel):not(.cast) .gm{display:none}
+  .card.h:not(.sel):not(.cast) .nm{left:3px;width:calc(100% - 6px);top:29px;height:20px;font-size:var(--nf,15px);background:var(--tc);grid-template-columns:minmax(0,1fr);justify-items:stretch;padding:0 2px;border-radius:2px;box-shadow:0 0 0 2px var(--ink)}
+  .card.h:not(.sel):not(.cast) .tx{left:3px;width:calc(100% - 6px);top:51px;bottom:auto;height:65px;padding:0 3px;background:var(--ink);box-shadow:0 60px 0 var(--ink);font-size:var(--tf,15px);line-height:1.06}
+  .card.h.full:not(.sel):not(.cast) .nm{left:28px;width:calc(100% - 31px);top:4px;height:25px}
+  .card.h:is(.full,.wrap):not(.sel):not(.cast) .nm{white-space:normal;line-height:.85}
+  .card.h.cut:not(.sel):not(.cast) .tx{align-items:flex-start;overflow:hidden;padding:0 1px}
+  .card.h.full:not(.sel):not(.cast) .tx{top:31px;height:85px}
+  .card.h:not(.sel):not(.cast) .tag{left:28px;top:5px;bottom:auto;transform:none;font-size:12px;line-height:1.2;max-width:calc(100% - 31px);overflow:hidden}
   .side{bottom:6px;gap:5px}
   #lft{left:calc(10px + var(--sl))}
   #rgt{right:calc(10px + var(--sr));align-items:stretch}
