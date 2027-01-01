@@ -56,6 +56,7 @@ export function build() {
 
   // claude.ai
   fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(path.join(DEV, 'out'), { recursive: true });
   for (const [n, s] of Object.entries(js)) put(OUT, n, s);
   put(OUT, 'index.html', page);
 
@@ -69,6 +70,7 @@ export function build() {
     .replace(/<link rel="stylesheet" href="https:\/\/fonts[^>]*>\n/, '');
   site = swap(site, '<style>\n', `<style>\n${faces}\n`);
   for (const n of Object.keys(js)) site = swap(site, `src="${n}"`, `src="js/${n}"`);
+  fs.writeFileSync(path.join(DEV, 'out/.site.html'), site);
   site = swap(
     site,
     '</body>',
@@ -120,4 +122,22 @@ export function build() {
   return { version, files: files.length };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log('built', build());
+// The store apps: the website copy without the offline worker, marked as the app. Capacitor serves it from app/www.
+export function buildApp() {
+  build();
+  const www = path.join(ROOT, 'app/www');
+  fs.rmSync(www, { recursive: true, force: true });
+  for (const d of ['img', 'fonts', 'js']) fs.cpSync(path.join(ROOT, d), path.join(www, d), { recursive: true });
+  put(
+    www,
+    'index.html',
+    swap(
+      fs.readFileSync(path.join(DEV, 'out/.site.html'), 'utf8'),
+      '<script src="js/data.js">',
+      '<script>window.LT_APP=1</script><script src="js/data.js">',
+    ),
+  );
+  return { www };
+}
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  console.log(JSON.stringify(process.argv[2] === 'app' ? buildApp() : build()));

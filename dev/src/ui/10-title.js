@@ -15,14 +15,17 @@ const kitCards = (k, q) => {
 const pickWho = () => {
   const k = CHARS[opt.who] ? opt.who : 'diver',
     c = CHARS[k],
-    open = avail(c),
+    found = avail(c),
+    open = found && full.open(k),
     kit = opt.kits?.[k] || 0,
     q = KITS[k][kit];
   stage(
     img('s_' + k, 'sc') + heroPic(k),
     open
       ? `<h1>${c.n}</h1><p class="bio">${c.d}</p><div class="kits">${KITS[k].map((x, i) => `<button class="kit ${i === kit ? 'on' : ''}" data-o="k_${i}" aria-pressed="${i === kit}"><i>${motif(RELICS[x.relic].i)}</i>${x.n}</button>`).join('')}</div><p class="how"><b>${q.d}</b> <em>${RELICS[q.relic].n}.</em> ${RELICS[q.relic].d} <button class="lnk" data-o="cards">See the cards</button></p>${ladder()}`
-      : `<h1>Someone else</h1><p>${c.lock}</p>`,
+      : found
+        ? `<h1>${c.n}</h1><p class="bio">${c.d}</p>${full.pitch()}`
+        : `<h1>Someone else</h1><p>${c.lock}</p>${full.has() ? '' : '<p>Part of the full game.</p>'}`,
     `<div class="whos">${Object.entries(CHARS)
       .map(
         ([q, x]) =>
@@ -30,10 +33,11 @@ const pickWho = () => {
       )
       .join(
         '',
-      )}</div><button class="btn go" data-o="dive" ${open ? '' : 'disabled'}>${open ? 'Dive' : 'Locked'}</button>`,
+      )}</div>${found && !open ? full.foot() : `<button class="btn go" data-o="dive" ${open ? '' : 'disabled'}>${open ? 'Dive' : 'Locked'}</button>`}`,
     open ? '' : 'shut',
   );
   on(o => {
+    if (full.act(o)) return;
     if (o === 'back') {
       ts = 'title';
       return show();
@@ -66,6 +70,18 @@ const dayCard = () => {
   const p = dailyPlan(dayNow()),
     b = store.get('lowtide.best'),
     r = RELICS[p.twist];
+  if (!full.has()) {
+    stage(
+      img('s_' + p.c, 'sc') + heroPic(p.c),
+      `<h1>Daily dive</h1><p>A new dive every day, the same for everyone, with a deck built for you.</p>${full.pitch()}`,
+      full.foot(),
+    );
+    return on(o => {
+      if (full.act(o)) return;
+      ts = 'title';
+      show();
+    });
+  }
   stage(
     img('s_' + p.c, 'sc') + heroPic(p.c),
     `<h1>${p.n}</h1><p>Today's dive is ${CHARS[p.c].n} in ${ACTS[p.act].n}, with a deck built for you. One act, tougher foes, one score.</p><p><em>${r.n}.</em> ${r.d}</p>${b?.day === p.day ? `<p><em>Your best today: ${b.sc}</em></p>` : ''}`,

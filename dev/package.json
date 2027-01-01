@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "app": "node build.mjs app",
     "check": "node check.mjs",
     "quick": "node check.mjs quick",
     "format": "prettier --write --log-level warn \"src/{rules,ui}/*.js\" src/art.js src/fx.js src/audio.js src/sw.js \"*.mjs\" \"test/*.mjs\"",
