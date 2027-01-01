@@ -7,7 +7,7 @@ await inGame(String.raw`
 const env=process.env,N=+env.N||200,S0=+env.SEED||1,bad=new Map(),seen={};
 const say=(k,d)=>{const b=bad.get(k)||{n:0,d};b.n++;bad.set(k,b)};
 let q=1;const R=()=>{q=(q*48271)%2147483647;return q/2147483647},any=l=>l[Math.floor(R()*l.length)],num=x=>Number.isInteger(x);
-UI.open=()=>env.LOCK!=='1';UI.fork=async()=>1+(R()<.5);UI.ghost=async l=>R()<.7?any(l):null;UI.fuse=async l=>R()<.8?any(l):null;
+UI.arrived=0;UI.open=()=>env.LOCK!=='1';UI.fork=async()=>1+(R()<.5);UI.ghost=async l=>R()<.7?any(l):null;UI.fuse=async l=>R()<.8?any(l):null;
 UI.pick=async(t,l,n)=>{if(!l.length)say('empty pick',t);l=[...l].sort(()=>R()-.5);return /^Choose a card|^Give him/.test(t)&&R()<.15?[]:l.slice(0,n)};
 let at='',gone=new Set();
 function sane(){
@@ -35,16 +35,17 @@ async function fight(){gone=new Set();startCombat();at='start of '+G.enc;sane();
   sane()}
  if(!C.over){C.over=R()<.5?'win':'lose'}seen['fight '+G.enc]=(seen['fight '+G.enc]||0)+1;
  if(C.over==='lose'){G.hp=G.max;C.over='win'}// keep going: the point is to see every room
- at='spoils';finishCombat();sane()}
+ for(const e of C.en)if(FOES[e.id].part)seen['fight '+e.id]=1;at='spoils';finishCombat();sane()}
 async function dive(ch,seed){q=seed*7919%2147483646+1;if(ch==='daily')newDaily(seed);else newRun(ch,seed*77,seed%6,seed%3);let n=0;
  while(!['won','dead'].includes(G.screen)){if(n++>400){say('run never ends',[ch,seed,G.screen]);return}
   const s=G.screen;at=s;if(R()<.2){G=JSON.parse(JSON.stringify(G));C=null}
   if(s==='bless')await takeGift(any(G.gifts));
-  else if(s==='map'){trackHunt();const l=nextNodes();if(!l.length||l.some(n=>!n)){say('nowhere to go',[ch,seed,G.pos]);return}if(R()<.3&&canDare())G.dare=Math.floor(R()*3);enterNode(any(l))}
+  else if(s==='map'){trackHunt();const l=nextNodes();if(!l.length||l.some(n=>!n)){say('nowhere to go',[ch,seed,G.pos]);return}if(R()<.3&&canDare())G.bet=Math.floor(R()*4);if(R()<.3&&canDare())G.dare=Math.floor(R()*3);enterNode(any(l))}
   else if(s==='combat')await fight();
   else if(s==='reward'){const r=G.reward;if(r.mend)await upgradePick(1);G.gold+=r.gold;if(r.relic)gainRelic(r.relic);if(r.deal?.length&&R()<.6)gainRelic(any(r.deal));if(r.potion)gainPotion(r.potion);if(r.cards&&R()<.6){G.deck.push(any(r.cards));r.cards=null}leaveReward()}
   else if(s==='event'){const id=G.ev.id,e=EVENTS[id],l=(typeof e.o==='function'?e.o():e.o).filter(o=>!o.when||o.when()).filter(o=>!o.if||o.if());if(!l.length){say('no choice in '+id,1);G.screen='map';continue}const o=any(l);at='event '+id+': '+o.t;seen[at]=(seen[at]||0)+1;const r=await o.do();if(/undefined|null|NaN/.test(r||''))say('odd words',[at,r]);if(r&&G.screen==='event')G.screen='map'}
-  else if(s==='chest'){gainRelic(G.chest.id);if(has('skkey'))gainRelic(randRelic());G.screen='map'}
+  else if(s==='chest'){gainRelic(G.chest.id);if(has('skkey'))gainRelic(randRelic());if(!G.daily&&R()<.7)takeCursed(cursed());G.screen='map'}
+  else if(s==='squeeze'){any(SQUEEZE().filter(o=>!o.if||o.if())).do();G.screen='map'}
   else if(s==='shop'){const p=G.shop;if(R()<.5&&wares(p).length)haggle();for(const x of wares(p)){if(!num(x.p)||x.p<1)say('price',[x.p]);if(R()<.25&&!p.shut){if(swipe('c')){if(x.c)G.deck.push(x.c);else if(RELICS[x.id])gainRelic(x.id)}}else if(G.gold>=x.p&&!p.shut){G.gold-=x.p;if(x.c)G.deck.push(x.c);else if(RELICS[x.id])gainRelic(x.id);else gainPotion(x.id)}}if(ready().length&&R()<.7)await fusePick();G.screen='map'}
   else if(s==='rest'){if(R()<.3&&ready().length)await fusePick();else if(R()<.5)await upgradePick(1);else heal(restHeal());G.screen='map'}
   else if(s==='hold'){while(G.hold&&!G.hold.bust&&G.hold.step<HOLD.length&&R()<.7)holdPush();holdLeave()}

@@ -41,6 +41,7 @@ const vals = c => {
   const d = CARDS[c.id],
     v = { ...d.v, ...(c.up === 1 ? d.u : {}) };
   if (c.g) v[d.grow] += c.g; // grown during this fight
+  if (d.rot) v[d.rot] += Math.floor((c.w || 0) / (d.every || 1)); // cursed: worse for the rest of the run
   return v;
 };
 const kw = (c, k) => {
@@ -101,6 +102,7 @@ const addCard = (id, up = 0) => {
 const gainRelic = id => {
   if (!id) return;
   G.relics.push(id);
+  (G.fresh = G.fresh || []).push(id); // shown on its own screen before you move on
   RELICS[id].get?.();
   UI.note('Relic: ' + RELICS[id].n);
 };
@@ -302,7 +304,10 @@ function genMap() {
       }
     }
   if (placeOf().rule) for (const n of g.flat()) if (n?.type === 'fight' && n.r && rnd() < 0.4) n.rule = placeOf().rule;
-  if (!G.daily) markMap(g);
+  if (!G.daily) {
+    markMap(g);
+    cutMap(g);
+  }
   return g;
 }
 // One marked monster on every map. There is always a way around it, and what it guards is there to see
@@ -334,7 +339,8 @@ const nextNodes = () => {
   if (G.pos.r === ROWS - 1) return [{ r: ROWS, c: 2, type: ferryHere() ? 'ferry' : 'boss' }];
   if (G.pos.r === ROWS) return [{ r: ROWS + 1, c: 2, type: 'boss' }];
   if (G.free) return G.map[G.pos.r + 1].filter(Boolean);
-  return G.map[G.pos.r][G.pos.c].to.map(c => G.map[G.pos.r + 1][c]);
+  const at = G.map[G.pos.r][G.pos.c];
+  return at.to.map(c => G.map[hop(at)][c]);
 };
 function newRun(char, seed, depth = 0, kit = 0) {
   const d = CHARS[char],
@@ -410,10 +416,13 @@ function enterNode(n) {
   G.kind = n.type;
   G.rule = n.rule || null;
   G.cornered = n.type === 'hunt' ? 1 : 0;
+  G.chase = G.brute = 0;
+  G.wager = null;
   G.stake = 0;
   if (canDare() && DARES.includes(n.type)) {
     G.stake = G.dare || 0;
     G.dare = 0;
+    placeBet();
   }
   if (n.type === 'fight') {
     const l = (G.fights++ < 2 ? a.easy : a.hard).filter(e => e.join() !== G.last);
@@ -424,6 +433,8 @@ function enterNode(n) {
     G.kind = 'fight';
     G.enc = [G.hunt.id];
     G.screen = 'combat';
+  } else if (n.type === 'cut') {
+    enterCut(n);
   } else if (n.type === 'mark') {
     G.kind = 'elite';
     G.enc = n.enc;
@@ -657,11 +668,137 @@ function below() {
     for (const n of l)
       if (!seen.has(n)) {
         seen.add(n);
-        if (n.r < ROWS - 1) for (const c of n.to) nx.push(G.map[n.r + 1][c]);
+        if (n.r < ROWS - 1) for (const c of n.to) nx.push(G.map[hop(n)][c]);
       }
     l = nx;
   }
   return seen;
+}
+// Trouble you ask for: cursed loot, what follows you for it, shortcuts, and bets on yourself
+/* ---------- cursed loot: always optional, and it gets worse the longer you keep it ---------- */
+const isFoul = id => RELICS[id]?.r === 'h' || CARDS[id]?.r === 'h',
+  foul = () => G.relics.filter(isFoul).length + G.deck.filter(c => isFoul(c.id)).length;
+// One thing you do not own yet, or null
+const cursed = () => {
+  const l = [...Object.keys(RELICS), ...Object.keys(CARDS)].filter(
+    k => isFoul(k) && !G.relics.includes(k) && !G.deck.some(c => c.id === k),
+  );
+  return l.length ? one(l) : null;
+};
+function takeCursed(id) {
+  if (!id) return;
+  if (RELICS[id]) gainRelic(id);
+  else addCard(id);
+  if (!G.follow) G.follow = { v: 0, n: 0 };
+}
+/* ---------- what follows you. G.follow: v times driven off, n ordinary fights since, here it is in this one ---------- */
+const FOLLOW = 4, // this many fights after you take something, or after you last saw it
+  followIn = () => (G.follow && foul() && !G.daily ? Math.max(1, FOLLOW - G.follow.n) : 0), // how many ordinary fights until it comes
+  following = () => G.kind === 'fight' && !G.cornered && followIn() === 1;
+function arrive() {
+  const v = G.follow.v || 0,
+    id = 'stalk' + Math.min(3, v + 1),
+    d = FOES[id],
+    [hp] = sized(d, Math.round(ri(...d.hp) * (1 + 0.2 * Math.max(0, v - 2))));
+  const e = { uid: 900 + v, id, hp, max: hp, block: 0, st: born(d), i: 0, ph: 0 };
+  e.st.purse = 30 + 15 * Math.min(3, v);
+  C.en.push(e);
+  G.follow = { ...G.follow, here: 1, off: 0 };
+  UI.fx('arrive', e);
+}
+/* ---------- a shortcut: one on the map in Acts 1 and 2. It jumps two rows, and something is in it ---------- */
+const WAYS = {
+  brute: { n: 'Something big', d: 'A fight harder than any elite. Beat it for a rare relic and a rare card.' },
+  chase: { n: 'Something fast', d: 'Stay alive for 4 turns and you are through. Beat it instead and you get a relic.' },
+  squeeze: { n: 'A tight squeeze', d: 'No fight. You will not fit through with everything you have, so choose what to lose.' },
+};
+const WAYROWS = 3; // from the shortcut, this many rows down
+function cutMap(g) {
+  if (G.act >= ACTS.length - 1) return;
+  const spots = [];
+  for (let r = 1; r + WAYROWS < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      if (g[r][c]) continue;
+      const up = g[r - 1].filter(n => n && Math.abs(n.c - c) < 2),
+        dn = g[r + WAYROWS].filter(n => n && Math.abs(n.c - c) < 2);
+      if (up.length && dn.length) spots.push([r, c, up, dn]);
+    }
+  if (!spots.length) return;
+  const [r, c, up, dn] = one(spots),
+    way = one(Object.keys(WAYS));
+  const n = (g[r][c] = { r, c, to: dn.slice(0, 2).map(x => x.c), type: 'cut', way, dark: rnd() < 0.35 ? 1 : 0 });
+  if (way === 'brute') n.enc = one(placeOf().elite);
+  for (const p of up.slice(0, 2)) p.to.push(c);
+}
+// Which rows a room leads to: the next one, or further for a shortcut
+const hop = n => n.r + (n.type === 'cut' ? WAYROWS : 1);
+function enterCut(n) {
+  G.screen = 'combat';
+  if (n.way === 'squeeze') {
+    G.screen = 'squeeze';
+    return;
+  }
+  G.kind = 'elite';
+  if (n.way === 'chase') {
+    G.chase = 4;
+    G.enc = ['mako'];
+    return;
+  }
+  G.brute = 1;
+  G.enc = n.enc || one(placeOf().elite);
+  const rare = Object.keys(RELICS).filter(k => RELICS[k].r === 'r' && avail(RELICS[k]) && !taken(k));
+  G.guard = rare.length ? one(rare) : randRelic();
+}
+const SQUEEZE = () => {
+  const hp = Math.ceil(G.max * 0.2),
+    gold = Math.max(60, Math.floor(G.gold / 2)),
+    r = G.relics.filter(x => !isFoul(x) && RELICS[x].r !== 's' && !RELICS[x].get).at(-1),
+    up = G.deck.filter(c => c.up);
+  return [
+    { t: 'Skin', s: `Lose ${hp} HP.`, ic: 'heart', if: () => G.hp > hp, do: () => loseOut(hp) },
+    { t: 'Pearls', s: `Drop ${gold} pearls.`, ic: 'coin', if: () => G.gold >= gold, do: () => (G.gold -= gold) },
+    {
+      t: 'A relic',
+      s: r ? `Leave your ${RELICS[r].n} behind.` : 'You have none you could leave.',
+      ic: r ? RELICS[r].i : 'crate',
+      if: () => !!r,
+      do: () => G.relics.splice(G.relics.indexOf(r), 1),
+    },
+    {
+      t: 'What your cards learned',
+      s: up.length > 1 ? 'Two random upgrades rub off.' : 'You need two upgraded cards for this.',
+      ic: 'book',
+      if: () => up.length > 1,
+      do: () => shuffle(up).slice(0, 2).forEach(c => (c.up = 0)),
+    },
+    // never a dead end
+    { t: 'Breath', s: 'Lose 6 max HP.', ic: 'lungs', do: () => { G.max = Math.max(10, G.max - 6); G.hp = Math.min(G.hp, G.max); } },
+  ];
+};
+/* ---------- betting on yourself. G.bet: what you asked for on the map. G.wager: the bet on this fight ---------- */
+const BETS = [
+  { n: 'Bet on yourself' },
+  { k: 'clean', n: 'Bet: no blood', d: 'win without losing any HP' },
+  { k: 'less', n: 'Bet: one hand tied', d: 'win with 1 less energy each turn', pay: 3 },
+  { k: 'nopow', n: 'Bet: no Powers', d: 'win without playing a Power' },
+];
+const betSize = () => [30, 50, 70][G.act],
+  betPay = i => BETS[i].pay || 2, // times your stake, if you win
+  // no easy money: the Powers bet needs a deck that would miss them
+  betOk = i => !i || (G.gold >= betSize() && (BETS[i].k !== 'nopow' || G.deck.filter(c => CARDS[c.id].y === 'P').length >= 3)),
+  nextBet = () => {
+    let i = G.bet || 0;
+    do i = (i + 1) % BETS.length;
+    while (!betOk(i));
+    return i;
+  };
+function placeBet() {
+  const i = G.bet || 0;
+  G.bet = 0;
+  G.wager = null;
+  if (!i || !betOk(i)) return;
+  G.gold -= betSize();
+  G.wager = { k: BETS[i].k, n: betSize(), pay: betPay(i) };
 }
 /* ---------- combat ---------- */
 // The Duchess: every relic is a grudge, and pearls make her skip her worst attack. The price doubles each time.
@@ -733,6 +870,7 @@ function calcHit(src, t, b, card) {
   if (src === 'p' && t?.st.rooted && alive().some(e => e.id === 'stalk')) d *= 0.5;
   if (src === 'p' && t && !t.st.guardf && alive().some(e => e.st.guardf)) d *= 0.5;
   if (src === 'p' && card && ps('thick') && CARDS[card.id].y === 'A' && C.atk === (C.cur ? 1 : 0)) d *= 0.5;
+  if ((src === 'p' || src === 'crew') && t?.st.split) d += 2 * (t.hits || 0);
   if (src === 'p') {
     d += ps('str');
     if (card?.ench === 'barbed') d += 4;
@@ -749,6 +887,7 @@ function calcHit(src, t, b, card) {
     if (!C.crew.length)
       d += (has('chair') ? 3 : 0) + (ps('table') && C.atk <= (C.cur ? 1 : 0) && CARDS[card.id].y === 'A' ? 6 : 0);
     if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 2;
+    if (has('xmirror') && CARDS[card.id].y === 'A') d += 4;
     if (has('pteeth')) d += Math.floor(G.gold / 100);
     if (has('glassh') && CARDS[card.id].y === 'A') d *= 1.4;
     if (!C.whet && has('lastr')) d *= 2;
@@ -771,7 +910,10 @@ const calcBlock = (n, card) => {
 };
 const foeMove = e => {
   const d = FOES[e.id];
+  if (e.st.dazed) return { n: 'Caught Out' };
   const m = (e.ph ? d.m2 : d.m)[e.i];
+  if (m.wall) return { ...m, d: Math.min(m.wall, e.block) }; // what is left of the wall lands on you
+  if (m.x && e.st.arms) return { ...m, x: Math.max(1, m.x - Math.floor((e.took || 0) / 12)) };
   if (e.paid) return m.easy || d.pay;
   if (m.echo) return { ...m, d: Math.max(m.d, Math.min(30, C.big || 0)) }; // your own biggest hit this turn
   return m.flee && G.cornered ? d.m.reduce((a, b) => ((b.d || 0) > (a.d || 0) ? b : a)) : m; // nowhere left to run
@@ -813,6 +955,14 @@ const loose = e => {
     C.en.splice(C.en.indexOf(e), 1, ...l);
     UI.fx('spill', e, l);
   }
+  if (FOES[e.id].blast && C.en.some(o => o !== e && o.hp > 0)) {
+    UI.note('It goes off among them');
+    for (const o of alive()) hurtFoe(o, FOES[e.id].blast);
+  }
+  if (FOES[e.id].part) {
+    G.follow = { ...G.follow, v: (G.follow?.v || 0) + 1, n: 0, off: 1 };
+    UI.note('It lets go, and sinks out of sight');
+  }
   if (FOES[e.id].vine) {
     let n = 0;
     for (const c of [...C.draw, ...C.disc, ...C.hand])
@@ -845,6 +995,22 @@ function hurtFoe(e, n, pierce) {
     UI.fx('blocked', e, 1);
     return;
   }
+  // only the heavier of the pair can be hurt
+  if (!pierce && e.st.even && alive().some(o => o.st.even && o.hp > e.hp)) {
+    UI.fx('blocked', e, 1);
+    return;
+  }
+  if (!pierce) {
+    if (e.st.split) e.hits = (e.hits || 0) + 1;
+    if (FOES[e.id].st?.slip) {
+      if (e.st.slip) n = Math.ceil(n / 2);
+      e.st.slip = e.st.slip ? 0 : 1;
+    }
+    if (e.st.soak) {
+      n = Math.min(n, 8);
+      if (!--e.st.soak) UI.note('It is wrung out');
+    }
+  }
   if (e.st.shell && !pierce) {
     e.st.shell = 0;
     UI.note('The shell cracks open');
@@ -864,7 +1030,27 @@ function hurtFoe(e, n, pierce) {
     e.st.bone = Math.max(0, e.st.bone - 2);
     UI.note('Two bones break off');
   }
+  if (b && e.st.plated) n = 0;
+  if (b && !e.block && e.st.lurk && e.i === 1) {
+    e.st.dazed = 1;
+    UI.note('Caught out');
+  }
+  const spare = n - e.hp;
   e.hp = Math.max(0, e.hp - n);
+  e.took = (e.took || 0) + n;
+  for (const k of ['stitch', 'hose', 'lit'])
+    if (e.st[k] && n) {
+      e.st[k] = Math.max(0, e.st[k] - n);
+      if (e.st[k]) continue;
+      if (k === 'hose') e.st.str = 0;
+      if (k === 'lit') e.st.dazed = 1;
+      UI.note({ stitch: 'The stitches tear', hose: 'It lets off steam', lit: 'The fuse goes out' }[k]);
+    }
+  if (!e.hp && e.st.getup && spare < e.st.getup) {
+    e.hp = Math.ceil(e.max / 3);
+    e.st.getup = 0;
+    UI.note('He gets back up');
+  }
   if (UI.src === 'card' && n + b >= 100) UI.feat('hit');
   UI.fx(n ? 'hit' : 'blocked', e, n || b);
   if (e.hp > 0 && n) {
@@ -885,6 +1071,7 @@ function hurtFoe(e, n, pierce) {
     G.kills++;
     UI.fx('die', e);
     loose(e);
+    if (e.st.pop && spare > 0) for (const o of alive()) hurtFoe(o, spare);
     fire('kill', e);
   }
 }
@@ -944,6 +1131,11 @@ function hurtMe(n, pierce) {
 }
 const FALL = 12;
 const jobVal = g => JOBS[g.j].v + (g.j === 'cook' ? 0 : ps('rank') + (inSet('crew') && C.crew.length >= 3 ? 2 : 0));
+// What happened while this card was played. lately('vent'): did the card before this one do that?
+const did = k => {
+    if (C.now) C.now[k] = 1;
+  },
+  lately = k => !!C?.prev?.[k];
 const X = {
   hit(t, d, n = 1) {
     for (let i = 0; i < n; i++) {
@@ -975,6 +1167,7 @@ const X = {
   },
   st(t, k, n) {
     if (!t || t.hp <= 0 || !n) return;
+    if (k === 'brine') did('brine');
     if (k === 'brine' && inSet('brine')) n++;
     t.st[k] = (t.st[k] || 0) + n;
     if (k === 'brine' && t.st[k] >= 40) UI.feat('pickle');
@@ -990,6 +1183,7 @@ const X = {
   press(n) {
     if (!n) return;
     C.press += n;
+    did('press');
     UI.fx('press', 'p', n);
     fire('pressed', n);
   },
@@ -1018,6 +1212,8 @@ const X = {
   vent() {
     const p = C.press;
     if (p) {
+      did('vent');
+      if (p >= BURST) did('burst');
       C.press = p >= BURST && inSet('burst') ? 3 : 0;
       C.vented = 1;
       C.vents = (C.vents || 0) + 1;
@@ -1035,6 +1231,7 @@ const X = {
     if (!n || C.over) return;
     if (!C.owe) C.due = DUE;
     C.owe += n;
+    did('borrow');
     UI.fx('owe', 'p', n);
     fire('borrow', n);
   },
@@ -1048,6 +1245,7 @@ const X = {
   repay(n) {
     n = X.settle(n);
     if (!n) return 0;
+    did('repay');
     UI.fx('repay', 'p', n);
     fire('repaid', n);
     if (!C.owe) fire('cleared');
@@ -1074,6 +1272,7 @@ const X = {
   },
   turnTide() {
     C.tide = C.tide === 'ebb' ? 'flow' : 'ebb';
+    did('tide');
     C.tides = (C.tides || 0) + 1;
     C.tideN = (C.tideN || 0) + 1;
     UI.fx('tide');
@@ -1086,6 +1285,13 @@ const X = {
   flow: () => C.slack || ps('storm') || C.tide === 'flow',
   energy(n) {
     C.energy += n;
+  },
+  // a cursed card gets worse for the rest of the run, not only this fight
+  rot() {
+    const c = C.cur,
+      o = G.deck.find(x => x.uid === c.uid);
+    c.w = (c.w || 0) + 1;
+    if (o) o.w = c.w;
   },
   lose(n) {
     hurtMe(n, true);
@@ -1109,6 +1315,7 @@ const X = {
   },
   // the crew
   aboard(j) {
+    did('aboard');
     const g = { uid: 'g' + ++C.gid, j };
     if (C.crew.length >= 3) {
       UI.note(`No room for a fourth. The ${JOBS[j].n} does his job once and leaves.`);
@@ -1121,6 +1328,7 @@ const X = {
   drop(g) {
     C.crew = C.crew.filter(x => x.uid !== g.uid);
     C.lost++;
+    did('over');
     C.back = g.j;
     if (C.lost >= 6) UI.feat('crew');
     UI.fx('over', g);
@@ -1192,6 +1400,7 @@ function payDebt() {
   if (!canRepay()) return false;
   C.energy--;
   X.repay(RATE);
+  C.prev = { repay: 1 };
   check();
   return true;
 }
@@ -1223,11 +1432,16 @@ const exhaust = c => {
   C.exh.push(c);
   fire('exhaust', c);
 };
-const canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cost(c) <= C.energy;
+const noPow = c => G.wager?.k === 'nopow' && CARDS[c.id].y === 'P', // you bet you could do without
+  canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cost(c) <= C.energy && !noPow(c);
 // A foe's HP and extra Strength: act, daily, depth, and the stakes you raised. R: relics she holds against you
 const sized = (d, hp, R = 0) => {
   let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
     st = Math.floor(R / 3);
+  if (G.brute) {
+    q *= 1.25;
+    st++;
+  }
   if (G.stake) {
     q *= STAKES[G.stake].hp;
     st += G.stake * (G.act ? 2 : 1);
@@ -1280,7 +1494,7 @@ function startCombat() {
         block: 0,
         st: born(d, R),
         i:
-          d.boss || (d.elite && n === 1) || id === 'cannon'
+          d.boss || (d.elite && n === 1) || id === 'cannon' || d.first
             ? 0
             : n > 1
               ? (k + ri(0, 1)) % d.m.length
@@ -1295,7 +1509,10 @@ function startCombat() {
     phase: 'you',
     over: null,
   };
-  for (const e of C.en) if (e.st.bone) e.block = e.st.bone * 4;
+  for (const e of C.en) {
+    if (e.st.bone) e.block = e.st.bone * 4;
+    if (e.st.knit && C.en.filter(o => o.id === e.id).length < 2) e.st.knit = 0; // nobody to sing with
+  }
   if (G.cornered && G.hunt) {
     const e = C.en[0];
     e.hp = Math.ceil(e.max * 0.8);
@@ -1307,6 +1524,7 @@ function startCombat() {
       e.st.swag = 1;
     }
   }
+  if (G.chase) C.p.st.chase = G.chase;
   if (G.rule && G.kind === 'fight') C.p.st[G.rule] = G.rule === 'bones' ? 3 : 1;
   if (deep(1)) C.p.st.air = 10;
   if (deep(4))
@@ -1329,11 +1547,17 @@ function startTurn() {
   C.slack = 0;
   C.atk = 0;
   C.n = 0;
+  C.prev = C.now = null;
   C.big = 0;
   C.step = null;
   C.vented = 0;
   C.tides = 0;
   C.p.st.cover = 0;
+  for (const e of C.en) {
+    // what is counted turn by turn starts again
+    e.took = e.hits = 0;
+    for (const k of ['soak', 'stitch', 'hose']) if (FOES[e.id].st?.[k]) e.st[k] = FOES[e.id].st[k];
+  }
   if (C.turn > 1 && C.p.st.air) {
     C.p.st.air--;
     if (!C.p.st.air) {
@@ -1341,7 +1565,8 @@ function startTurn() {
       UI.note('Your air has run out');
     }
   }
-  C.energy = 3 + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
+  if (C.turn === 2 && following()) arrive();
+  C.energy = (G.wager?.k === 'less' ? 2 : 3) + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
   C.bonusE = 0;
   if (G.char === 'salt') {
     if (ps('neap')) C.p.st.neap = 0;
@@ -1364,6 +1589,14 @@ function startTurn() {
   check();
 }
 const check = () => {
+  // what followed you leaves with the last of the others
+  if (!C.over && alive().length && alive().every(e => FOES[e.id].part)) {
+    for (const e of alive()) {
+      e.hp = 0;
+      e.st = {};
+      UI.fx('flee', e);
+    }
+  }
   if (!C.over && !alive().length) C.over = 'win';
   return C.over;
 };
@@ -1386,6 +1619,7 @@ async function playCard(c, t) {
   c.aff = null;
   if (!C.over) {
     C.cur = c;
+    C.now = {};
     if (d.y === 'A') C.atk++;
     if (c.ench === 'swift' && !c.sw) {
       c.sw = 1;
@@ -1396,6 +1630,8 @@ async function playCard(c, t) {
     C.cur = null;
     if (d.y === 'A') C.whet = 1;
     fire('played', c);
+    C.prev = C.now;
+    C.now = null;
     for (const e of alive()) {
       if (FOES[e.id].wary) e.st.closed = d.y === 'A' ? 1 : 0;
       if (e.st.keeps) e.st.count = (e.st.count || 0) + 1;
@@ -1499,11 +1735,29 @@ async function endTurn() {
       e.fresh = 1;
       UI.fx('relight', e);
     }
+  // back on its feet, if another of its kind is still standing
+  for (const e of C.en) {
+    const a = FOES[e.id].again;
+    if (!a || e.hp > 0) continue;
+    if (!alive().some(o => o.id === e.id && !o.fresh)) continue;
+    e.wait = (e.wait ?? a) - 1;
+    if (e.wait > 0) continue;
+    delete e.wait;
+    e.hp = Math.ceil(e.max / 2);
+    e.block = 0;
+    e.st = born(FOES[e.id]);
+    e.fresh = 1;
+    UI.fx('relight', e);
+  }
   const hadV = ps('vuln');
   UI.fx('foes');
   UI.fx('sync');
   await UI.beat(1);
-  for (const e of alive()) e.block = 0; // all at once, so Block given to a friend lasts
+  for (const e of alive()) {
+    // all at once, so Block given to a friend lasts
+    if (e.block && e.st.tight) X.st(e, 'str', 2);
+    if (!e.st.mortar) e.block = 0;
+  }
   for (const e of [...C.en]) {
     if (e.hp <= 0) continue;
     if (e.st.brine) {
@@ -1535,6 +1789,8 @@ async function endTurn() {
     e.paid = 0;
     for (const k of ['weak', 'vuln', 'frail']) if (e.st[k]) e.st[k]--;
     const d = FOES[e.id];
+    e.st.dazed = 0;
+    if (e.st.lit && d.m[e.i].d) e.st.lit = 0;
     if (d.leaks && e.st.purse) e.st.purse = Math.max(0, e.st.purse - d.leaks);
     if (e.st.egg && !--e.st.egg) {
       const n = FOES[d.hatch];
@@ -1561,6 +1817,12 @@ async function endTurn() {
       else UI.note(d.n + ' changes');
     } else e.i = (e.i + 1) % (e.ph ? d.m2 : d.m).length;
   }
+  if (ps('chase') && !--C.p.st.chase) {
+    C.fled = 1;
+    C.over = 'win';
+    for (const e of alive()) UI.fx('flee', e);
+    return;
+  }
   startTurn();
 }
 function regrow(o) {
@@ -1579,6 +1841,11 @@ function filch(e, n) {
 }
 async function foeAct(e) {
   const m = foeMove(e);
+  if (e.st.stitch && e.took) {
+    const n = Math.min(e.took, e.max - e.hp);
+    e.hp += n;
+    UI.fx('heal', e, n);
+  }
   UI.fx('act', e, m);
   if (giftNow(e)) {
     UI.note('He plays your card');
@@ -1616,6 +1883,14 @@ async function foeAct(e) {
       if (C.over) return;
       if (m.x) await UI.beat(0.35);
     }
+  if (m.wall) e.block = 0;
+  if (m.boom) {
+    e.hp = 0;
+    e.st = {};
+    UI.fx('die', e);
+    check();
+    return;
+  }
   if (m.d && e.st.count) e.st.count = 0;
   if (m.swallow) return swallowed(e);
   if (m.b) {
@@ -1716,6 +1991,8 @@ function finishCombat() {
   // call after C.over==='win'
   fire('win');
   const k = G.kind,
+    fled = C.fled,
+    bled = C.bled,
     rw = {
       gold: Math.floor(
         (k === 'boss' ? ri(85, 100) : k === 'elite' ? ri(32, 42) : ri(14, 22)) *
@@ -1730,8 +2007,9 @@ function finishCombat() {
     for (const c of G.stake > 1 ? rw.cards : rw.cards.slice(0, 1)) c.up = c.up || 1;
     rw.potion = G.stake > 1 ? randPotion() : null;
   }
+  if (G.brute && rw.cards) rw.cards[0] = make(one(pool('r')), 1);
   if (G.daily && k !== 'boss' && G.deck.some(canUp)) rw.mend = 1;
-  if (k === 'elite') {
+  if (k === 'elite' && !fled) {
     G.elites = (G.elites || 0) + 1;
     if (!C.bled) UI.feat('clean');
   }
@@ -1750,8 +2028,29 @@ function finishCombat() {
   if (k === 'boss' && !G.daily && G.act < ACTS.length - 1)
     rw.deal = shuffle(Object.keys(RELICS).filter(r => RELICS[r].r === 'b' && !G.relics.includes(r))).slice(0, 2);
   if (!rw.potion && rnd() < 0.4) rw.potion = randPotion();
-  rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win'])); // first, since a quest may hand you a relic
-  if (k === 'elite') rw.relic = G.guard && !taken(G.guard) ? G.guard : randRelic();
+  // the bet you made on yourself
+  if (G.wager) {
+    const w = G.wager;
+    G.wager = null;
+    if (w.k === 'clean' && bled) rw.notes.push(`You bled, so the bet is lost. ${w.n} pearls, gone.`);
+    else {
+      rw.gold += w.n * w.pay;
+      rw.notes.push(`You win your bet: ${w.n * w.pay} pearls.`);
+    }
+  }
+  // what follows you
+  if (G.follow?.here) {
+    if (G.follow.off) rw.notes.push('It let go of you for now. Whatever it is, you have only seen part of it.');
+    G.follow = { v: G.follow.v || 0, n: G.follow.off ? 0 : 1 };
+  } else if (foul() && k === 'fight') G.follow = { v: 0, ...G.follow, n: Math.min(FOLLOW, (G.follow?.n || 0) + 1) };
+  if (G.enc[0] === 'mako')
+    rw.notes.push(
+      fled
+        ? 'You come out the far side with it snapping at your boots. It does not fit through the gap. You check twice.'
+        : 'It sinks past you, still swimming, out of habit.',
+    );
+  rw.notes.push(...quests(k === 'elite' && !fled ? ['win', 'elite'] : ['win'])); // first, since a quest may hand you a relic
+  if (k === 'elite' && !fled) rw.relic = G.guard && !taken(G.guard) ? G.guard : randRelic();
   if (G.hunt && G.cornered) {
     rw.gold += 25;
     rw.notes.push('It gives everything back, and looks at you as if you were the thief.');
@@ -1826,7 +2125,7 @@ function incoming() {
   const held = [C.p.st, ...alive().map(e => e.st)],
     me = (C.p.st = { ...C.p.st }),
     foes = alive();
-  for (const e of foes) e.st = { ...e.st };
+  for (const e of foes) e.st = { ...e.st, ...(e.st.tight && e.block ? { str: (e.st.str || 0) + 2 } : {}) };
   let b = C.p.block,
     raw = 0,
     fall = 0,
@@ -1879,7 +2178,8 @@ function incoming() {
     const seeds = C.hand.filter(c => c.id === 'seed').length;
     for (const e of hold) if (FOES[e.id].heart) fed.set(e, 10 * seeds);
     for (const e of hold) {
-      if (gone.has(e) || e.fresh || (e.st.brine || 0) >= Math.min(e.max, e.hp + (fed.get(e) || 0))) continue;
+      const kill = Math.min(e.max, e.hp + (fed.get(e) || 0)) + (e.st.getup ? e.st.getup : 0); // one that gets back up still hits you
+      if (gone.has(e) || e.fresh || (e.st.brine || 0) >= kill) continue;
       const m = foeMove(e);
       if (giftNow(e)) hit(calcHit(e, null, e.st.gifta));
       const o = m.row && hold.find(o => o.id === FOES[e.id].ex);

@@ -24,6 +24,7 @@ const addCard = (id, up = 0) => {
 const gainRelic = id => {
   if (!id) return;
   G.relics.push(id);
+  (G.fresh = G.fresh || []).push(id); // shown on its own screen before you move on
   RELICS[id].get?.();
   UI.note('Relic: ' + RELICS[id].n);
 };

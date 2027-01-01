@@ -83,7 +83,7 @@ function sync() {
   const on = tips(nowOn(C.p.st, C.p.block));
   if (on) $('#me').dataset.tip = on;
   else delete $('#me').dataset.tip;
-  const mx = 3 + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0);
+  const mx = (G.wager?.k === 'less' ? 2 : 3) + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0);
   $('#en').textContent = `${C.energy}/${mx}`;
   $('#en').setAttribute('aria-label', `${C.energy} energy`);
   $('#en').classList.toggle('z', !C.energy);
@@ -132,5 +132,5 @@ function hint() {
   const d = CARDS[sel.id],
     ex = explain(sel, 1).filter(([k]) => !(k === 'Pressure' && d.vent)),
     dl = ex.length ? gist(ex) : '';
-  h.innerHTML = `<span>${canPlay(sel) ? (d.t && alive().length > 1 ? 'Tap a target.' : 'Tap again to play.') : cost(sel) == null ? "This card can't be played." : 'Not enough energy.'} ${dl}</span>`;
+  h.innerHTML = `<span>${canPlay(sel) ? (d.t && alive().length > 1 ? 'Tap a target.' : 'Tap again to play.') : cost(sel) == null ? "This card can't be played." : noPow(sel) ? 'You bet you could do without Powers.' : 'Not enough energy.'} ${dl}</span>`;
 }

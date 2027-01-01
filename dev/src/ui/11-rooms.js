@@ -153,6 +153,48 @@ const SCREENS = {
       pan();
     });
   },
+  // Everything you just picked up, in one place: read it, then take it along
+  relics() {
+    const l = [...new Set(G.fresh)].filter(r => RELICS[r]);
+    let cur = l.length === 1 ? l[0] : null;
+    page(
+      `<h2>${l.length > 1 ? 'You found these' : 'You found this'}</h2><div class="got n${Math.min(l.length, 4)}">${l.map(r => `<button class="gt ${isFoul(r) ? 'foul' : ''}" data-o="g_${r}"><i>${motif(RELICS[r].i)}</i><span>${RELICS[r].n}</span></button>`).join('')}</div><div class="panel" id="pan"></div><button class="btn go" data-o="take">Collect</button>`,
+      'one',
+    );
+    const pan = () => {
+      main.querySelectorAll('.gt').forEach(x => x.classList.toggle('on', x.dataset.o === 'g_' + cur));
+      const r = RELICS[cur];
+      $('#pan').innerHTML = r
+        ? r.bad
+          ? `<p>${r.d.split(' Cursed: ')[0]}</p><p class="bad"><b>Cursed</b> ${r.bad}</p>`
+          : `<p>${r.d}</p>${defList(defs(r.d))}`
+        : '<p class="soft">Tap one to read what it does.</p>';
+    };
+    pan();
+    on(o => {
+      if (o === 'take') {
+        G.fresh = [];
+        AU.sfx('coin');
+        return show();
+      }
+      cur = o.slice(2);
+      AU.sfx('pick');
+      pan();
+    });
+  },
+  squeeze() {
+    const l = SQUEEZE();
+    page(
+      `<span class="epic">${img('e_squeeze')}</span><h2>A tight squeeze</h2><p class="lead">You fit. Your gear does not. Something has to stay on this side.</p>${l.map((o, i) => optBtn(i, o.t, o.s, o.ic, o.if && !o.if())).join('')}`,
+      'ev',
+    );
+    on(i => {
+      l[+i].do();
+      AU.sfx('hurt', 0.4);
+      G.screen = 'map';
+      show();
+    });
+  },
   event() {
     const e = EVENTS[G.ev.id],
       fn = v => (typeof v === 'function' ? v() : v),
@@ -195,11 +237,20 @@ const SCREENS = {
   chest() {
     const c = G.chest,
       r = RELICS[c.id];
+    // the other box: cursed, and nobody makes you
+    if (c.open && !G.daily && c.foul === undefined) c.foul = cursed();
+    const x = c.open && c.foul,
+      xr = x && RELICS[x],
+      xc = x && !xr && { uid: -5, id: x, up: 0 };
     page(
-      `<span class="portrait" style="width:170px;height:170px">${motif(c.open && r ? r.i : 'n_chest')}</span><h2>${c.open ? (r ? r.n : 'Empty') : 'A sea chest'}</h2><p class="lead">${c.open ? (r ? gloss(r.d) : 'You already own everything worth owning.') : 'Still locked, but the hinges gave up years ago.'}</p><button class="btn" data-o="${c.open ? 'go' : 'open'}">${c.open ? 'Swim on' : 'Open it'}</button>${c.open && !c.more ? `<button class="opt" data-o="more"><i>${motif('doub')}</i><span><b>Reach deeper</b>${gloss('Gain 75 pearls and a Bad Omen.')}</span></button>` : ''}`,
+      `<span class="portrait" style="width:170px;height:170px">${motif(c.open && r ? r.i : 'n_chest')}</span><h2>${c.open ? (r ? r.n : 'Empty') : 'A sea chest'}</h2><p class="lead">${c.open ? (r ? gloss(r.d) : 'You already own everything worth owning.') : 'Still locked, but the hinges gave up years ago.'}</p><button class="btn" data-o="${c.open ? 'go' : 'open'}">${c.open ? 'Swim on' : 'Open it'}</button>${c.open && !c.more ? `<button class="opt" data-o="more"><i>${motif('doub')}</i><span><b>Reach deeper</b>${gloss('Gain 75 pearls and a Bad Omen.')}</span></button>` : ''}${x ? `<div class="box2"><h3>And a second box, chained shut</h3><p>Somebody did not want this one opened. ${xr ? `Inside: <b>${xr.n}</b>.` : 'Inside, a card:'}</p>${xr ? `<div class="xr"><i>${motif(xr.i)}</i><div><p>${xr.d.split(' Cursed: ')[0]}</p><p class="bad"><b>Cursed</b> ${xr.bad}</p></div></div>` : `<div class="row cards n1">${card(xc, { tag: 'div' })}</div>`}<p class="bad">${G.follow ? 'The more you carry, the more there is to follow.' : 'Take it, and something will come looking for it.'}</p><button class="btn low" data-o="foul">Take it anyway</button></div>` : ''}`,
     );
     on(o => {
-      if (o === 'more') {
+      if (o === 'foul') {
+        takeCursed(c.foul);
+        c.foul = null;
+        AU.sfx('debuff');
+      } else if (o === 'more') {
         c.more = 1;
         G.gold += 75;
         addCard('omen');
@@ -504,7 +555,7 @@ function show() {
   busy = false;
   C = null;
   if (G) save();
-  SCREENS[G ? G.screen : 'title']();
+  SCREENS[!G ? 'title' : G.fresh?.length && G.screen !== 'combat' && G.screen !== 'dead' && G.screen !== 'won' ? 'relics' : G.screen]();
   bar();
   tune();
 }

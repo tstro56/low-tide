@@ -5,6 +5,7 @@ const vals = c => {
   const d = CARDS[c.id],
     v = { ...d.v, ...(c.up === 1 ? d.u : {}) };
   if (c.g) v[d.grow] += c.g; // grown during this fight
+  if (d.rot) v[d.rot] += Math.floor((c.w || 0) / (d.every || 1)); // cursed: worse for the rest of the run
   return v;
 };
 const kw = (c, k) => {

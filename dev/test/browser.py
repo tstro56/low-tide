@@ -226,7 +226,7 @@ async def fixed(b, url):
     check('a dive you leave still pays', await g.js("[JSON.parse(localStorage['lowtide.prog']).sal,JSON.parse(localStorage['lowtide.log'])[0].floor,G.floor,G.screen]"), [48, 6, 0, 'bless'])
     await g.fight('diver', ['d_kick'] * 5, ['gull'], extra="G.relics.push('barn','friend');G.grow={barn:15};"); await p.wait_for_timeout(2500); check('a fight won before the first card ends', await g.js('G.screen'), 'reward')
     await g.fight('diver', ['d_kick'] * 5, ['crab'], extra="G.relics.push('leaky');G.hp=2;"); await p.wait_for_timeout(2500); check('and one lost that way', [await g.js('G.screen'), g.errs], ['dead', []]); await g.ctx.close()
-    g = await Game.open(b, url, SMALL); await g.tap('[data-o=new]'); check('the scene behind a diver fills a small phone', await g.js("Math.round(document.querySelector('.pk .sc').getBoundingClientRect().width)"), SMALL[0]); await g.ctx.close()
+    g = await Game.open(b, url, SMALL); await g.tap('[data-o=new]'); check('four windows in the submarine', await g.js("Math.round(document.querySelectorAll('.pw').length)"), 4); await g.ctx.close()
 
 async def main(only):
     async with async_playwright() as pw:

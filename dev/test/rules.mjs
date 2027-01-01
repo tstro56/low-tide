@@ -193,7 +193,7 @@ P('diver',[],['pale']);C.en[0].st={asleep:3};C.en[0].i=0;hurtFoe(C.en[0],31);t('
 P('diver',[],['pale']);C.en[0].st={asleep:1};C.en[0].i=0;await endTurn();t('wakes by itself',[C.en[0].ph,C.en[0].st.str,C.en[0].st.vuln||0,foeMove(C.en[0]).n],[1,2,0,'Who Woke Me']);
 P('diver',[],['gloom']);C.en[0].st={eats:1};C.p.block=99;await use('d_brace');await use('d_kick');await endTurn();t('eats the last card',C.exh.map(c=>c.id),['d_kick']);
 // the map: one marked monster, always avoidable, and the Ferryman before the Duchess
-{let none=0;for(let i=0;i<400;i++){newRun('diver',i+1);G.act=i%3;G.map=genMap();const m=G.map.flat().filter(n=>n?.type==='mark');if(!m.length)none++;if(m.length>1)bad.push('two marked monsters');for(const n of m){if(!n.relic||!n.enc)bad.push('a marked monster guards nothing');if(G.map[n.r-1].some(p=>p?.to.includes(n.c)&&p.to.length<2))bad.push('a marked monster cannot be avoided')}}n++;if(none>40)bad.push('no marked monster on '+none+' of 400 maps')}
+{let none=0;for(let i=0;i<400;i++){newRun('diver',i+1);G.act=i%3;G.map=genMap();const m=G.map.flat().filter(n=>n?.type==='mark');if(!m.length)none++;if(m.length>1)bad.push('two marked monsters');for(const n of m){if(!n.relic||!n.enc)bad.push('a marked monster guards nothing');if(G.map[n.r-1].some(p=>p&&p.type!=='cut'&&p.to.includes(n.c)&&p.to.length<2))bad.push('a marked monster cannot be avoided')}}n++;if(none>40)bad.push('no marked monster on '+none+' of 400 maps')}
 newRun('diver',3);G.act=2;G.map=genMap();G.pos={r:8,c:0};t('the Ferryman waits',nextNodes()[0].type,'ferry');enterNode(nextNodes()[0]);startCombat();C.en[0].hp=0;C.over='win';G.hp=10;finishCombat();t('he lets you sleep',G.hp>10,true);leaveReward();t('then the Duchess',[G.screen,nextNodes()[0].type],['map','boss']);enterNode(nextNodes()[0]);t('it is her',G.enc,['thirst']);
 newRun('diver',3);G.foil=undefined;G.act=2;G.map=genMap();G.pos={r:8,c:0};t('an old save goes straight to her',[nextNodes()[0].type,bossOf(0)[0]],['boss','mender']);
 newRun('diver',3);UI.open=()=>false;{let g=0;for(let i=0;i<60;i++){newRun('diver',i+1);if(G.foil[1])g++}t('Fathom first',g,0)}
@@ -216,6 +216,63 @@ P('diver',['q_bottle']);G.relics=Object.keys(RELICS).filter(r=>'curf'.includes(R
 newRun('diver',5);G.relics=Object.keys(RELICS).filter(r=>'curf'.includes(RELICS[r].r)&&r!=='whale');G.hunt={id:'ray',relic:'whale',gold:0,at:null};t('a stolen relic is not handed out again',randRelic(),null);
 {const see=d=>{newDaily(d);return JSON.stringify([G.map,G.relics,G.deck,G.rng])};let same=0;for(let d=0;d<40;d++){UI.open=()=>true;const a=see(d);UI.open=()=>false;same+=a===see(d)}t('the daily is the same for everyone',same,40)}`;
 
+// v0.18: enemies you beat in different ways, cards that care what came before, cursed loot, shortcuts, bets
+const trouble = String.raw`
+const Z=(en,ch='diver')=>{newRun(ch,5);G.relics=[];G.map=genMap();G.kind='fight';G.enc=en;G.act=0;startCombat();C.hand=[];C.p.block=999};
+const hit=(e,n)=>{UI.src='card';hurtFoe(e,n);UI.src=''};
+Z(['brick']);let e=C.en[0];await endTurn();await endTurn();t('mortar keeps',e.block,14);hit(e,10);C.p.block=999;await endTurn();t('third course',e.block,13);t('the wall is what is left',foeMove(e).d,13);C.hand=[];C.p.block=0;const wh=G.hp,ws=incoming().net;await endTurn();t('wall lands',[wh-G.hp,ws,C.en[0].block],[13,13,0]);
+Z(['sprat','sprat']);hit(C.en[0],99);await endTurn();t('still down',C.en[0].hp,0);C.p.block=999;await endTurn();t('back after two',C.en[0].hp,Math.ceil(C.en[0].max/2));hit(C.en[0],99);hit(C.en[1],99);check();t('together wins',C.over,'win');
+Z(['eyes','snuff']);t('one polyp alone stays down',C.en[0].st.knit,0);
+Z(['barrel','hand']);const hh=C.en[1].hp;hit(C.en[0],99);t('goes off among them',hh-C.en[1].hp,20);
+Z(['barrel','hand']);C.p.block=999;for(let i=0;i<3;i++){C.p.block=999;await endTurn()}t('bang',[C.en[0].hp,C.en[1].hp>0,999-C.p.block>=0],[0,true,true]);
+Z(['sponge']);e=C.en[0];for(let i=0;i<3;i++)hit(e,30);t('soaks',e.max-e.hp,24);hit(e,10);t('wrung out',e.max-e.hp,34);C.p.block=999;await endTurn();t('full again',e.st.soak,3);
+Z(['pan','pan']);C.en[0].hp=30;C.en[1].hp=40;hit(C.en[0],10);hit(C.en[1],15);t('only the heavier',C.en.map(e=>e.hp),[30,25]);
+Z(['seam']);e=C.en[0];hit(e,20);await endTurn();t('sewn up',e.hp,e.max);hit(e,24);C.p.block=999;await endTurn();t('torn',e.max-e.hp,24);
+Z(['crab']);e=C.en[0];e.block=3;await endTurn();t('tight',e.st.str,2);hit(e,0);
+Z(['slug']);e=C.en[0];hit(e,10);hit(e,10);hit(e,5);t('slippery',e.max-e.hp,18);
+Z(['gull','gull','gull']);hit(C.en[0],C.en[0].hp+6);t('pops',C.en.slice(1).map(e=>e.max-e.hp),[6,6]);
+Z(['pike']);e=C.en[0];e.i=1;e.block=5;hit(e,6);t('caught out',foeMove(e).n,'Caught Out');C.p.block=0;const ph=G.hp;await endTurn();t('loses the move',[ph-G.hp,e.i,e.st.dazed],[0,2,0]);
+Z(['cannon']);e=C.en[0];C.p.block=999;await endTurn();C.p.block=999;await endTurn();t('lit',e.st.lit,16);hit(e,e.block+16);t('out',e.st.dazed,1);
+Z(['hand']);e=C.en[0];hit(e,e.hp+2);t('gets up',e.hp,Math.ceil(e.max/3));hit(e,e.hp);t('once',e.hp,0);Z(['hand']);e=C.en[0];hit(e,e.hp+6);t('stays down',e.hp,0);
+Z(['figure']);e=C.en[0];C.cur=null;t('first',calcHit('p',e,5),5);hit(e,5);hit(e,5);t('splits',calcHit('p',e,5),9);
+Z(['worm']);e=C.en[0];e.st.str=6;hit(e,22);t('steam',e.st.str,0);
+Z(['pod']);e=C.en[0];e.block=4;hit(e,40);t('plated',[e.block,e.max-e.hp],[0,0]);
+Z(['squid']);e=C.en[0];e.i=1;hit(e,25);t('arms',foeMove(e).x,2);
+// order
+P('diver');C.press=5;await use('d_blow');await use('d_snap');t('snap',[B(),C.press],[7,5]);
+P('diver');await use('d_snap');t('snap alone',[B(),C.press],[7,0]);
+P('diver');await use('d_brace');await use('d_trail');const a1=H()[0];await use('d_bear');await use('d_trail');t('trail',[a1,H()[0]-a1],[7,11]);
+P('diver');C.press=3;await use('d_blow');const en1=C.energy;await use('d_kettle2');t('kettle whistle',C.energy-en1,1);
+P('diver');C.press=10;await use('d_blow');const a2=H()[1];await use('d_after');t('aftershock',H()[1]-a2,26);
+P('salt');await use('s_twist');const se=C.energy;await use('s_crest');t('crest',C.energy-se,0);
+P('salt');await use('s_lick');const sb=C.en[0].st.brine;await use('s_rime');t('rime',C.en[0].st.brine,(sb+6)*2);
+P('salt');C.tide='ebb';await use('s_twist');await use('s_seventh');t('seventh',C.en[1].st.brine,5);
+P('cap');await use('k_look');await use('k_ho');t('all hands',B(),17);
+P('cap');X.aboard('gun');await use('k_mutiny');const ks=H()[1];await use('k_splash');t('splash',H()[1]-ks,14);
+P('cap');X.aboard('gun');await use('k_mutiny');await use('k_rise');t('rise',C.crew.map(g=>g.j),['gun']);
+P('debt');await use('b_ante');const ba=H()[0];await use('b_flash');t('flash',H()[0]-ba,14);
+P('debt');await use('b_ante');await use('b_sober');t('sober',[B(),C.owe],[7,0]);
+P('debt');C.owe=20;C.due=3;payDebt();const be=C.energy;await use('b_receipt');t('receipt',C.energy-be,1);
+P('debt');await use('b_ante');await use('b_bolt');t('bolt',[B(),C.due],[12,6]);
+P('debt');await use('b_ante');await endTurn();t('a new turn forgets',lately('borrow'),false);
+// cursed
+P('diver',['x_letter']);{const c=[...C.hand,...C.draw].find(c=>c.id==='x_letter');C.draw=C.draw.filter(x=>x!==c);C.hand=[c];const h=G.hp;await playCard(c);t('letter costs more',h-G.hp,1);t('and remembers',vals(G.deck.find(c=>c.id==='x_letter')).h,2)}
+for(const r in RELICS)if(RELICS[r].r==='h'){newRun('diver',5);G.relics=[r];G.hp=3;G.gold=0;for(let i=0;i<9;i++){G.kind='fight';G.enc=['crab'];startCombat();t(r+' never kills you at the door',G.hp>0,true);C.en[0].hp=0;C.over='win';finishCombat();G.hp=3}}
+newRun('diver',5);G.relics=[];takeCursed('xcrown');const win=()=>{C.en.forEach(e=>e.hp=0);C.over='win';finishCombat()};const nxt=()=>{G.kind='fight';G.enc=['crab'];startCombat()};
+nxt();await endTurn();t('not yet',C.en.length,1);win();nxt();win();nxt();win();t('right behind you',followIn(),1);nxt();C.p.block=999;await endTurn();t('joins',C.en.map(e=>e.id),['crab','stalk1']);hurtFoe(C.en[1],999);t('driven off',G.follow.v,1);win();t('stays away a while',followIn(),4);
+nxt();win();nxt();win();nxt();win();nxt();C.p.block=999;await endTurn();t('a bigger part',C.en[1].id,'stalk2');hurtFoe(C.en[0],999);check();t('leaves with the others',C.over,'win');finishCombat();t('but not for long',followIn(),3);
+G.relics=[];t('nothing cursed, nothing follows',followIn(),0);
+// shortcuts
+{let got=0;for(let i=0;i<300;i++){newRun('diver',i+1);G.act=i%3;G.map=genMap();const l=G.map.flat().filter(n=>n?.type==='cut');if(G.act===2){if(l.length)bad.push('a shortcut in Act 3');continue}got+=l.length;for(const c of l){if(!c.to.length||c.to.some(x=>!G.map[hop(c)]?.[x]))bad.push('a shortcut to nowhere');if(!G.map[c.r-1].some(p=>p&&p.to.includes(c.c)))bad.push('a shortcut nobody can reach');G.pos={r:c.r,c:c.c};if(nextNodes()[0].r!==c.r+3)bad.push('a shortcut that is not short')}}n++;if(got<160)bad.push('only '+got+' shortcuts on 200 maps')}
+newRun('diver',5);enterCut({way:'chase'});startCombat();for(let i=0;i<4;i++){C.p.block=999;C.hand=[];await endTurn()}t('got away',[C.over,C.fled],['win',1]);finishCombat();t('no relic for running',[G.reward.relic,G.elites],[undefined,0]);
+newRun('diver',5);enterCut({way:'brute',enc:['warden']});startCombat();win();t('the big one pays',[!!G.reward.relic,CARDS[G.reward.cards[0].id].r],[true,'r']);
+newRun('diver',5);enterCut({way:'squeeze'});t('squeeze',[G.screen,SQUEEZE().some(o=>!o.if||o.if())],['squeeze',true]);
+// bets
+const bet=i=>{newRun('diver',5);G.relics=[];G.gold=100;G.bet=i;G.pos=null;enterNode(nextNodes()[0]);startCombat()};
+bet(1);t('stake paid',[G.gold,G.wager.k],[70,'clean']);win();t('clean pays',G.reward.notes.some(n=>n.includes('60')),true);
+bet(1);hurtMe(1,true);win();t('blood loses',G.reward.notes.some(n=>n.includes('lost')),true);
+bet(2);t('one hand tied',C.energy,2);bet(3);t('no easy money',G.wager,null);`;
+
 const everyCard = String.raw`
 for(const id in CARDS){const d=CARDS[id];if(!CHARS[d.c])continue;for(const up of[0,1,2]){try{P(d.c);C.owe=9;C.due=5;C.press=6;C.crew=[{uid:'g1',j:'gun'}];await use(id,up);n++;if(![C.p.block,C.energy,C.press,C.owe,...C.en.map(e=>e.hp)].every(Number.isFinite))bad.push(id+up+': made something that is not a number')}catch(e){bad.push(id+up+': '+e.message)}}}`;
 
@@ -230,6 +287,7 @@ export async function rules() {
     pockle,
     foils,
     fixed,
+    trouble,
     everyCard,
   })) {
     const r = await inGame(`${setup}${code}\nreturn {bad,n}`);

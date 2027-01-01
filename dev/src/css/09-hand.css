@@ -34,3 +34,6 @@
 #hand.two .card.h:not(.sel) .tx{visibility:hidden}
 #hand.two .card.h:not(.sel) .nm{left:3%;width:94%;top:46%;height:30%;white-space:normal;font-size:1.78em;line-height:.92;padding:.12em .1em;background:var(--bone);border-radius:.15em}
 #hand.two .card.h:not(.sel) .co{width:28%;height:20%;left:1%;top:1%;font-size:2em;background:var(--bone);border-radius:50%}
+/* the card before this one did what it was waiting for */
+.card.h.cue:not(.sel):not(.drag){box-shadow:0 0 0 .16em var(--ink),0 0 0 .42em var(--ochre)}
+.card.h.cue:not(.sel)::after{content:"";position:absolute;left:50%;top:-.55em;width:1.5em;height:1.5em;margin-left:-.75em;background:var(--ochre);border:.16em solid var(--ink);transform:rotate(45deg);border-radius:.2em}

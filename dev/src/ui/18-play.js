@@ -20,7 +20,7 @@ async function after() {
 async function doPlay(c, t) {
   if (busy) return;
   if (!canPlay(c)) {
-    UI.note(cost(c) == null ? "That card can't be played" : 'Not enough energy');
+    UI.note(cost(c) == null ? "That card can't be played" : noPow(c) ? 'You bet you could do without Powers' : 'Not enough energy');
     sel = null;
     return sync();
   }

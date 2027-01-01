@@ -15,6 +15,8 @@ function finishCombat() {
   // call after C.over==='win'
   fire('win');
   const k = G.kind,
+    fled = C.fled,
+    bled = C.bled,
     rw = {
       gold: Math.floor(
         (k === 'boss' ? ri(85, 100) : k === 'elite' ? ri(32, 42) : ri(14, 22)) *
@@ -29,8 +31,9 @@ function finishCombat() {
     for (const c of G.stake > 1 ? rw.cards : rw.cards.slice(0, 1)) c.up = c.up || 1;
     rw.potion = G.stake > 1 ? randPotion() : null;
   }
+  if (G.brute && rw.cards) rw.cards[0] = make(one(pool('r')), 1);
   if (G.daily && k !== 'boss' && G.deck.some(canUp)) rw.mend = 1;
-  if (k === 'elite') {
+  if (k === 'elite' && !fled) {
     G.elites = (G.elites || 0) + 1;
     if (!C.bled) UI.feat('clean');
   }
@@ -49,8 +52,29 @@ function finishCombat() {
   if (k === 'boss' && !G.daily && G.act < ACTS.length - 1)
     rw.deal = shuffle(Object.keys(RELICS).filter(r => RELICS[r].r === 'b' && !G.relics.includes(r))).slice(0, 2);
   if (!rw.potion && rnd() < 0.4) rw.potion = randPotion();
-  rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win'])); // first, since a quest may hand you a relic
-  if (k === 'elite') rw.relic = G.guard && !taken(G.guard) ? G.guard : randRelic();
+  // the bet you made on yourself
+  if (G.wager) {
+    const w = G.wager;
+    G.wager = null;
+    if (w.k === 'clean' && bled) rw.notes.push(`You bled, so the bet is lost. ${w.n} pearls, gone.`);
+    else {
+      rw.gold += w.n * w.pay;
+      rw.notes.push(`You win your bet: ${w.n * w.pay} pearls.`);
+    }
+  }
+  // what follows you
+  if (G.follow?.here) {
+    if (G.follow.off) rw.notes.push('It let go of you for now. Whatever it is, you have only seen part of it.');
+    G.follow = { v: G.follow.v || 0, n: G.follow.off ? 0 : 1 };
+  } else if (foul() && k === 'fight') G.follow = { v: 0, ...G.follow, n: Math.min(FOLLOW, (G.follow?.n || 0) + 1) };
+  if (G.enc[0] === 'mako')
+    rw.notes.push(
+      fled
+        ? 'You come out the far side with it snapping at your boots. It does not fit through the gap. You check twice.'
+        : 'It sinks past you, still swimming, out of habit.',
+    );
+  rw.notes.push(...quests(k === 'elite' && !fled ? ['win', 'elite'] : ['win'])); // first, since a quest may hand you a relic
+  if (k === 'elite' && !fled) rw.relic = G.guard && !taken(G.guard) ? G.guard : randRelic();
   if (G.hunt && G.cornered) {
     rw.gold += 25;
     rw.notes.push('It gives everything back, and looks at you as if you were the thief.');
@@ -125,7 +149,7 @@ function incoming() {
   const held = [C.p.st, ...alive().map(e => e.st)],
     me = (C.p.st = { ...C.p.st }),
     foes = alive();
-  for (const e of foes) e.st = { ...e.st };
+  for (const e of foes) e.st = { ...e.st, ...(e.st.tight && e.block ? { str: (e.st.str || 0) + 2 } : {}) };
   let b = C.p.block,
     raw = 0,
     fall = 0,
@@ -178,7 +202,8 @@ function incoming() {
     const seeds = C.hand.filter(c => c.id === 'seed').length;
     for (const e of hold) if (FOES[e.id].heart) fed.set(e, 10 * seeds);
     for (const e of hold) {
-      if (gone.has(e) || e.fresh || (e.st.brine || 0) >= Math.min(e.max, e.hp + (fed.get(e) || 0))) continue;
+      const kill = Math.min(e.max, e.hp + (fed.get(e) || 0)) + (e.st.getup ? e.st.getup : 0); // one that gets back up still hits you
+      if (gone.has(e) || e.fresh || (e.st.brine || 0) >= kill) continue;
       const m = foeMove(e);
       if (giftNow(e)) hit(calcHit(e, null, e.st.gifta));
       const o = m.row && hold.find(o => o.id === FOES[e.id].ex);

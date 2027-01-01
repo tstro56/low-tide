@@ -43,6 +43,15 @@ const at = u => {
 };
 // which effect each attack uses; anything not listed is a plain smash
 const CARDFX = {
+  d_trail: 'punch',
+  d_after: 'ring',
+  s_crest: 'splash',
+  s_seventh: 'splash',
+  k_heave: 'punch',
+  k_splash: 'splash',
+  b_flash: 'slash',
+  b_bolt: 'punch',
+  x_knife: 'slash',
   d_rivet: 'punch',
   d_hammer: 'punch',
   d_toll: 'ring',
@@ -120,6 +129,16 @@ const CARDFX = {
   b_forge: 'slash',
 };
 const FOEFX = {
+  brick: 'smash',
+  sprat: 'spit',
+  barrel: 'blast',
+  sponge: 'splash',
+  pan: 'smash',
+  seam: 'slash',
+  mako: 'bite',
+  stalk1: 'spark',
+  stalk2: 'claw',
+  stalk3: 'bite',
   mort: 'claw',
   dot: 'smash',
   gulp: 'bite',
@@ -546,6 +565,20 @@ async function perform(e) {
     await wait(420);
     return;
   }
+  if (k === 'arrive') {
+    // the lights go, and then there is one more of them
+    cb.classList.add('hush');
+    AU.sfx('charge');
+    await wait(calm ? 120 : 520);
+    units();
+    cls(uel(u), 'loom', 900);
+    cb.classList.remove('hush');
+    AU.sfx('burst');
+    quake(0.8);
+    shout('It found you');
+    await wait(calm ? 200 : 620);
+    return;
+  }
   if (k === 'swallow' || k === 'spit') {
     // the dark closes over you, and when it opens you are somewhere else
     const inn = k === 'swallow',
@@ -606,8 +639,9 @@ async function perform(e) {
     AU.sfx('buff');
     units();
     FX.rise(at(u));
-    pop(u, u.id === 'stalk' ? 'Grows back' : 'Relit', '#ffcb55', 1);
-    if (u.id !== 'stalk') UI.note('The other lamp relights it. Put both out in the same turn.');
+    pop(u, u.id === 'stalk' ? 'Grows back' : FOES[u.id].again ? 'Back again' : 'Relit', '#ffcb55', 1);
+    if (FOES[u.id].again) UI.note('Finish them within a turn of each other, or they come back');
+    else if (u.id !== 'stalk') UI.note('The other lamp relights it. Put both out in the same turn.');
     await wait(420);
     return;
   }

@@ -76,7 +76,10 @@ function genMap() {
       }
     }
   if (placeOf().rule) for (const n of g.flat()) if (n?.type === 'fight' && n.r && rnd() < 0.4) n.rule = placeOf().rule;
-  if (!G.daily) markMap(g);
+  if (!G.daily) {
+    markMap(g);
+    cutMap(g);
+  }
   return g;
 }
 // One marked monster on every map. There is always a way around it, and what it guards is there to see
@@ -108,7 +111,8 @@ const nextNodes = () => {
   if (G.pos.r === ROWS - 1) return [{ r: ROWS, c: 2, type: ferryHere() ? 'ferry' : 'boss' }];
   if (G.pos.r === ROWS) return [{ r: ROWS + 1, c: 2, type: 'boss' }];
   if (G.free) return G.map[G.pos.r + 1].filter(Boolean);
-  return G.map[G.pos.r][G.pos.c].to.map(c => G.map[G.pos.r + 1][c]);
+  const at = G.map[G.pos.r][G.pos.c];
+  return at.to.map(c => G.map[hop(at)][c]);
 };
 function newRun(char, seed, depth = 0, kit = 0) {
   const d = CHARS[char],
@@ -184,10 +188,13 @@ function enterNode(n) {
   G.kind = n.type;
   G.rule = n.rule || null;
   G.cornered = n.type === 'hunt' ? 1 : 0;
+  G.chase = G.brute = 0;
+  G.wager = null;
   G.stake = 0;
   if (canDare() && DARES.includes(n.type)) {
     G.stake = G.dare || 0;
     G.dare = 0;
+    placeBet();
   }
   if (n.type === 'fight') {
     const l = (G.fights++ < 2 ? a.easy : a.hard).filter(e => e.join() !== G.last);
@@ -198,6 +205,8 @@ function enterNode(n) {
     G.kind = 'fight';
     G.enc = [G.hunt.id];
     G.screen = 'combat';
+  } else if (n.type === 'cut') {
+    enterCut(n);
   } else if (n.type === 'mark') {
     G.kind = 'elite';
     G.enc = n.enc;

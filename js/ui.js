@@ -414,7 +414,7 @@ const group = l => {
 const times = n => (n > 1 ? `<b class="x">×${n}</b>` : '');
 const showCards = (title, l) => {
   const total = l.length;
-  const o = ['basic', 'c', 'u', 'r', 'quest', 'status', 'curse'];
+  const o = ['basic', 'c', 'u', 'r', 'h', 'quest', 'status', 'curse'];
   l = [...l].sort((a, b) => o.indexOf(CARDS[a.id].r) - o.indexOf(CARDS[b.id].r) || a.id.localeCompare(b.id));
   overlay(
     `${title} (${total})`,
@@ -1190,57 +1190,97 @@ const kitCards = (k, q) => {
     l.map(id => ({ id, up: 0, uid: id })),
   );
 };
+// Inside the submarine: each diver waits at a lit window. Upright you swipe between them, otherwise all four are in a row
+const record = k => {
+  const w = (store.get('lowtide.wins') || []).filter(x => x.char === k);
+  if (!w.length) return '';
+  const d = Math.max(...w.map(x => x.depth || 0));
+  return `<p class="rec"><i>${motif('crown')}</i>${w.length} win${w.length > 1 ? 's' : ''}${d ? `, deepest at Depth ${d}` : ''}</p>`;
+};
 const pickWho = () => {
-  const k = CHARS[opt.who] ? opt.who : 'diver',
-    c = CHARS[k],
-    found = avail(c),
-    open = found && full.open(k),
-    kit = opt.kits?.[k] || 0,
-    q = KITS[k][kit];
-  stage(
-    img('s_' + k, 'sc') + heroPic(k),
-    open
-      ? `<h1>${c.n}</h1><p class="bio">${c.d}</p><div class="kits">${KITS[k].map((x, i) => `<button class="kit ${i === kit ? 'on' : ''}" data-o="k_${i}" aria-pressed="${i === kit}"><i>${motif(RELICS[x.relic].i)}</i>${x.n}</button>`).join('')}</div><p class="how"><b>${q.d}</b> <em>${RELICS[q.relic].n}.</em> ${RELICS[q.relic].d} <button class="lnk" data-o="cards">See the cards</button></p>${saved ? '<p class="how">Diving ends the run you left. You keep its salvage.</p>' : ''}${ladder()}`
-      : found
-        ? `<h1>${c.n}</h1><p class="bio">${c.d}</p>${full.pitch()}`
-        : `<h1>Someone else</h1><p>${c.lock}</p>${full.has() ? '' : '<p>Part of the full game.</p>'}`,
-    `<div class="whos">${Object.entries(CHARS)
-      .map(
-        ([q, x]) =>
-          `<button class="wh ${q === k ? 'on' : ''} ${avail(x) ? '' : 'shut'}" data-o="w_${q}" aria-label="${avail(x) ? x.n : 'Someone else'}" aria-pressed="${q === k}">${heroPic(q)}</button>`,
-      )
-      .join(
-        '',
-      )}</div>${found && !open ? full.foot() : `<button class="btn go" data-o="dive" ${open ? '' : 'disabled'}>${open ? 'Dive' : 'Locked'}</button>`}`,
-    found ? '' : 'shut',
-  );
+  const ids = Object.keys(CHARS),
+    who = () => (CHARS[opt.who] ? opt.who : 'diver'),
+    kitOf = k => opt.kits?.[k] || 0;
+  main.innerHTML = `<div class="sb"><img class="hull" src="img/hull.webp" alt="" draggable="false"><button class="btn low back" data-o="back">Back</button><div class="wins">${ids
+    .map(
+      k =>
+        `<button class="pw ${avail(CHARS[k]) ? '' : 'shut'}" data-o="w_${k}" aria-label="${avail(CHARS[k]) ? CHARS[k].n : 'Someone else'}"><span class="gl">${img('s_' + k, 'sc')}${heroPic(k)}</span><img class="ring" src="img/porthole.webp" alt="" draggable="false"></button>`,
+    )
+    .join('')}</div><div class="say"></div><div class="ft"></div></div>`;
+  const wins = main.querySelector('.wins'),
+    win = k => wins.querySelector(`[data-o=w_${k}]`),
+    draw = () => {
+      const k = who(),
+        c = CHARS[k],
+        found = avail(c),
+        open = found && full.open(k),
+        kit = kitOf(k),
+        q = KITS[k][kit];
+      for (const x of ids) {
+        win(x).classList.toggle('on', x === k);
+        win(x).setAttribute('aria-pressed', x === k);
+      }
+      main.querySelector('.say').innerHTML = open
+        ? `<h1>${c.n}</h1>${record(k)}<p class="bio">${c.d}</p><div class="kits">${KITS[k].map((x, i) => `<button class="kit ${i === kit ? 'on' : ''}" data-o="k_${i}" aria-pressed="${i === kit}"><i>${motif(RELICS[x.relic].i)}</i>${x.n}</button>`).join('')}</div><p class="how"><b>${q.d}</b> <em>${RELICS[q.relic].n}.</em> ${RELICS[q.relic].d} <button class="lnk" data-o="cards">See the cards</button></p>${saved ? '<p class="how">Diving ends the run you left. You keep its salvage.</p>' : ''}${ladder()}`
+        : found
+          ? `<h1>${c.n}</h1><p class="bio">${c.d}</p>${full.pitch()}`
+          : `<h1>Someone else</h1><p>${c.lock}</p>${full.has() ? '' : '<p>Part of the full game.</p>'}`;
+      main.querySelector('.ft').innerHTML =
+        found && !open
+          ? full.foot()
+          : `<button class="btn go" data-o="dive" ${open ? '' : 'disabled'}>${open ? 'Dive' : 'Locked'}</button>`;
+    },
+    to = (k, smooth) => {
+      const b = win(k);
+      wins.scrollTo({ left: b.offsetLeft - (wins.clientWidth - b.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'instant' });
+    },
+    pick = k => {
+      if (k === who()) return;
+      opt.who = k;
+      store.set(OPT, opt);
+      AU.sfx('pick');
+      draw();
+    };
+  draw();
+  to(who());
+  // a swipe ends on a window, and whoever is at it is the one you picked
+  let t = 0;
+  wins.onscroll = () => {
+    if (wins.scrollWidth <= wins.clientWidth + 2) return;
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (!wins.isConnected) return;
+      const mid = wins.scrollLeft + wins.clientWidth / 2,
+        far = k => Math.abs(win(k).offsetLeft + win(k).offsetWidth / 2 - mid);
+      pick(ids.reduce((a, b) => (far(b) < far(a) ? b : a)));
+    }, 110);
+  };
   on(o => {
     if (full.act(o)) return;
+    const k = who();
     if (o === 'back') {
       ts = 'title';
       return show();
     }
     if (o.startsWith('w_')) {
-      opt.who = o.slice(2);
-      store.set(OPT, opt);
-      AU.sfx('pick');
-      return pickWho();
+      pick(o.slice(2));
+      return to(o.slice(2), !calm);
     }
     if (o.startsWith('k_')) {
       opt.kits = { ...opt.kits, [k]: +o.slice(2) };
       store.set(OPT, opt);
       AU.sfx('pick');
-      return pickWho();
+      return draw();
     }
-    if (o === 'cards') return kitCards(k, q);
+    if (o === 'cards') return kitCards(k, KITS[k][kitOf(k)]);
     if (o === 'up' || o === 'down') {
       opt.depth = (opt.depth || 0) + (o === 'down' ? 1 : -1);
       store.set(OPT, opt);
-      return pickWho();
+      return draw();
     }
     if (o === 'dive') {
       leaveRun();
-      newRun(k, (Math.random() * 2 ** 31) | 0, opt.depth || 0, kit);
+      newRun(k, (Math.random() * 2 ** 31) | 0, opt.depth || 0, kitOf(k));
       show();
     }
   });
@@ -1432,6 +1472,48 @@ const SCREENS = {
       pan();
     });
   },
+  // Everything you just picked up, in one place: read it, then take it along
+  relics() {
+    const l = [...new Set(G.fresh)].filter(r => RELICS[r]);
+    let cur = l.length === 1 ? l[0] : null;
+    page(
+      `<h2>${l.length > 1 ? 'You found these' : 'You found this'}</h2><div class="got n${Math.min(l.length, 4)}">${l.map(r => `<button class="gt ${isFoul(r) ? 'foul' : ''}" data-o="g_${r}"><i>${motif(RELICS[r].i)}</i><span>${RELICS[r].n}</span></button>`).join('')}</div><div class="panel" id="pan"></div><button class="btn go" data-o="take">Collect</button>`,
+      'one',
+    );
+    const pan = () => {
+      main.querySelectorAll('.gt').forEach(x => x.classList.toggle('on', x.dataset.o === 'g_' + cur));
+      const r = RELICS[cur];
+      $('#pan').innerHTML = r
+        ? r.bad
+          ? `<p>${r.d.split(' Cursed: ')[0]}</p><p class="bad"><b>Cursed</b> ${r.bad}</p>`
+          : `<p>${r.d}</p>${defList(defs(r.d))}`
+        : '<p class="soft">Tap one to read what it does.</p>';
+    };
+    pan();
+    on(o => {
+      if (o === 'take') {
+        G.fresh = [];
+        AU.sfx('coin');
+        return show();
+      }
+      cur = o.slice(2);
+      AU.sfx('pick');
+      pan();
+    });
+  },
+  squeeze() {
+    const l = SQUEEZE();
+    page(
+      `<span class="epic">${img('e_squeeze')}</span><h2>A tight squeeze</h2><p class="lead">You fit. Your gear does not. Something has to stay on this side.</p>${l.map((o, i) => optBtn(i, o.t, o.s, o.ic, o.if && !o.if())).join('')}`,
+      'ev',
+    );
+    on(i => {
+      l[+i].do();
+      AU.sfx('hurt', 0.4);
+      G.screen = 'map';
+      show();
+    });
+  },
   event() {
     const e = EVENTS[G.ev.id],
       fn = v => (typeof v === 'function' ? v() : v),
@@ -1474,11 +1556,20 @@ const SCREENS = {
   chest() {
     const c = G.chest,
       r = RELICS[c.id];
+    // the other box: cursed, and nobody makes you
+    if (c.open && !G.daily && c.foul === undefined) c.foul = cursed();
+    const x = c.open && c.foul,
+      xr = x && RELICS[x],
+      xc = x && !xr && { uid: -5, id: x, up: 0 };
     page(
-      `<span class="portrait" style="width:170px;height:170px">${motif(c.open && r ? r.i : 'n_chest')}</span><h2>${c.open ? (r ? r.n : 'Empty') : 'A sea chest'}</h2><p class="lead">${c.open ? (r ? gloss(r.d) : 'You already own everything worth owning.') : 'Still locked, but the hinges gave up years ago.'}</p><button class="btn" data-o="${c.open ? 'go' : 'open'}">${c.open ? 'Swim on' : 'Open it'}</button>${c.open && !c.more ? `<button class="opt" data-o="more"><i>${motif('doub')}</i><span><b>Reach deeper</b>${gloss('Gain 75 pearls and a Bad Omen.')}</span></button>` : ''}`,
+      `<span class="portrait" style="width:170px;height:170px">${motif(c.open && r ? r.i : 'n_chest')}</span><h2>${c.open ? (r ? r.n : 'Empty') : 'A sea chest'}</h2><p class="lead">${c.open ? (r ? gloss(r.d) : 'You already own everything worth owning.') : 'Still locked, but the hinges gave up years ago.'}</p><button class="btn" data-o="${c.open ? 'go' : 'open'}">${c.open ? 'Swim on' : 'Open it'}</button>${c.open && !c.more ? `<button class="opt" data-o="more"><i>${motif('doub')}</i><span><b>Reach deeper</b>${gloss('Gain 75 pearls and a Bad Omen.')}</span></button>` : ''}${x ? `<div class="box2"><h3>And a second box, chained shut</h3><p>Somebody did not want this one opened. ${xr ? `Inside: <b>${xr.n}</b>.` : 'Inside, a card:'}</p>${xr ? `<div class="xr"><i>${motif(xr.i)}</i><div><p>${xr.d.split(' Cursed: ')[0]}</p><p class="bad"><b>Cursed</b> ${xr.bad}</p></div></div>` : `<div class="row cards n1">${card(xc, { tag: 'div' })}</div>`}<p class="bad">${G.follow ? 'The more you carry, the more there is to follow.' : 'Take it, and something will come looking for it.'}</p><button class="btn low" data-o="foul">Take it anyway</button></div>` : ''}`,
     );
     on(o => {
-      if (o === 'more') {
+      if (o === 'foul') {
+        takeCursed(c.foul);
+        c.foul = null;
+        AU.sfx('debuff');
+      } else if (o === 'more') {
         c.more = 1;
         G.gold += 75;
         addCard('omen');
@@ -1783,12 +1874,12 @@ function show() {
   busy = false;
   C = null;
   if (G) save();
-  SCREENS[G ? G.screen : 'title']();
+  SCREENS[!G ? 'title' : G.fresh?.length && G.screen !== 'combat' && G.screen !== 'dead' && G.screen !== 'won' ? 'relics' : G.screen]();
   bar();
   tune();
 }
 /* ---------- map ---------- */
-const nIcon = t => motif({ hold: 'crate', current: 'wave', hunt: 'hook' }[t] || 'n_' + t),
+const nIcon = t => motif({ hold: 'crate', current: 'wave', hunt: 'hook', cut: 'cut' }[t] || 'n_' + t),
   names = l =>
     l
       .map(e => FOES[e].n)
@@ -1796,8 +1887,14 @@ const nIcon = t => motif({ hold: 'crate', current: 'wave', hunt: 'hook' }[t] || 
       .join(' and ');
 // A boss fight may be more than one creature, so the name comes from the words on its name card
 const bossName = a => BOSS[bossOf(a)[0]].n || FOES[bossOf(a)[0]].n;
+const wayOf = n =>
+  n.dark
+    ? 'You cannot see what is in there.'
+    : `${WAYS[n.way].n}. ${n.way === 'brute' ? names(n.enc) + ', bigger than usual. Harder than any elite. Beat it for a rare relic and a rare card.' : WAYS[n.way].d}`;
 const about = n =>
-  n.type === 'mark'
+  n.type === 'cut'
+    ? `${wayOf(n)} You come out further down and miss the rooms on the way.`
+    : n.type === 'mark'
     ? `${names(n.enc)}. Meaner than an elite, and you can always swim around it. Guards ${RELICS[n.relic]?.n || 'a relic'}${n.relic ? ': ' + RELICS[n.relic].d : '.'}`
     : n.type === 'elite'
       ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
@@ -1829,6 +1926,7 @@ const NODE = {
   current: 'Strong current',
   hunt: 'The thief',
   mark: 'Marked monster',
+  cut: 'Shortcut',
   ferry: 'The Ferryman',
   boss: 'Boss',
 };
@@ -1854,9 +1952,9 @@ function drawMap(root, live) {
     Y0 = n => top + n.r * H + (((n.r * 53 + n.c * 29) % 15) - 7),
     a = placeOf();
   let ln = '';
-  const line = (p, q, x2, y2) => {
+  const line = (p, q, x2, y2, cut) => {
     const w = was(p) && (!q || was(q)) && (q || G.pos?.r >= ROWS);
-    ln += `<path d="M${X0(p)} ${Y0(p)}L${x2} ${y2}" stroke="${w ? K.ochre : K.bone}" stroke-width="${w ? 5 : 3}" stroke-dasharray="${w ? 'none' : '3 9'}" fill="none" vector-effect="non-scaling-stroke" opacity="${w ? 1 : 0.95}"/>`;
+    ln += `<path d="M${X0(p)} ${Y0(p)}L${x2} ${y2}" stroke="${w ? K.ochre : cut ? K.coral : K.bone}" stroke-width="${w ? 5 : 3}" stroke-dasharray="${w ? 'none' : '3 9'}" fill="none" vector-effect="non-scaling-stroke" opacity="${w ? 1 : 0.95}"/>`;
   };
   for (const row of G.map)
     for (const n of row)
@@ -1864,8 +1962,8 @@ function drawMap(root, live) {
         if (n.r === ROWS - 1) line(n, null, 50, top + ROWS * H + 30);
         else
           for (const c of n.to) {
-            const m = G.map[n.r + 1][c];
-            line(n, m, X0(m), Y0(m));
+            const m = G.map[hop(n)][c];
+            line(n, m, X0(m), Y0(m), n.type === 'cut');
           }
       }
   const bands =
@@ -1882,22 +1980,24 @@ function drawMap(root, live) {
     b = { r: ROWS + (two ? 1 : 0), c: 2, type: 'boss' },
     fy = { r: ROWS, c: 2, type: 'ferry' },
     dare = live && canDare() ? G.dare || 0 : -1,
+    bet = dare >= 0 && betOk(G.bet || 0) ? G.bet || 0 : 0,
+    near = live ? followIn() : 0,
     yB = top + ROWS * H + 45 + step;
   if (two)
     ln += `<path d="M50 ${yB - step}V${yB}" stroke="${G.pos?.r > ROWS ? K.ochre : K.bone}" stroke-width="3" stroke-dasharray="3 9" fill="none" vector-effect="non-scaling-stroke"/>`;
-  root.innerHTML = `<div id="map" style="background:${pal[4]}"><div class="mh"><h2>${a.n}</h2><p>${G.depth ? `Depth ${G.depth}. ` : ''}${live ? 'Choose where to dive next' : a.sub}</p>${!G.daily && G.act < ACTS.length - 1 ? `<p class="nx">Below this: ${placeOf(G.act + 1).n}, home of ${bossName(G.act + 1)}</p>` : ''}${dare >= 0 ? `<button id="dare" class="d${dare}" aria-pressed="${!!dare}"><i>${motif('doub')}</i>${STAKES[dare].n}</button>${dare ? `<p class="dd">${STAKES[dare].d}</p>` : ''}` : ''}</div><div id="mapin" style="height:${h}px"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${bands}${rep(Math.floor(h / 13), i => `<path d="M0 ${i * 13}Q${12 + (i % 5) * 3} ${i * 13 - 9} 28 ${i * 13 + 3}T58 ${i * 13}T100 ${i * 13 - 4}" fill="none" stroke="${SEAL[bgOf()]}" stroke-width="${(2.6 * (1 - (i * 13) / h) ** 1.3 + 0.5).toFixed(2)}" vector-effect="non-scaling-stroke" opacity=".42"/>`)}</svg><div id="nodes"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${ln}</svg>${G.map
+  root.innerHTML = `<div id="map" style="background:${pal[4]}"><div class="mh"><h2>${a.n}</h2><p>${G.depth ? `Depth ${G.depth}. ` : ''}${live ? 'Choose where to dive next' : a.sub}</p>${!G.daily && G.act < ACTS.length - 1 ? `<p class="nx">Below this: ${placeOf(G.act + 1).n}, home of ${bossName(G.act + 1)}</p>` : ''}${near ? `<p class="fol"><i>${motif('follow')}</i>${near > 1 ? `Something is following you. ${near - 1} more fight${near > 2 ? 's' : ''} before it catches up.` : 'Something is right behind you. It joins your next ordinary fight.'}</p>` : ''}${dare >= 0 ? `<div class="asks"><button id="dare" class="d${dare}" aria-pressed="${!!dare}"><i>${motif('doub')}</i>${STAKES[dare].n}</button>${bet || BETS.some((_, i) => i && betOk(i)) ? `<button id="bet" class="${bet ? 'd1' : ''}" aria-pressed="${!!bet}"><i>${motif('bet')}</i>${BETS[bet].n}</button>` : ''}</div>${dare ? `<p class="dd">${STAKES[dare].d}</p>` : ''}${bet ? `<p class="dd">Your bet: ${betSize()} pearls that you ${BETS[bet].d} in your next fight. Win it and get ${betSize() * betPay(bet)} back.</p>` : ''}` : ''}</div><div id="mapin" style="height:${h}px"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${bands}${rep(Math.floor(h / 13), i => `<path d="M0 ${i * 13}Q${12 + (i % 5) * 3} ${i * 13 - 9} 28 ${i * 13 + 3}T58 ${i * 13}T100 ${i * 13 - 4}" fill="none" stroke="${SEAL[bgOf()]}" stroke-width="${(2.6 * (1 - (i * 13) / h) ** 1.3 + 0.5).toFixed(2)}" vector-effect="non-scaling-stroke" opacity=".42"/>`)}</svg><div id="nodes"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${ln}</svg>${G.map
     .flat()
     .filter(Boolean)
     .map(
       n =>
-        `<button class="nd ${isGo(n) ? 'go' : ''} ${was(n) ? 'was' : ''} ${n.type === 'hunt' || n.type === 'mark' ? n.type : ''} ${dare > 0 && DARES.includes(n.type) ? 'dared' : ''}" style="left:${X0(n)}%;top:${Y0(n)}px" ${isGo(n) ? `data-n="${n.r},${n.c}"` : 'tabindex="-1"'} data-i="${n.r},${n.c}" ${touch ? '' : tipAttr(NODE[n.type], about(n))} aria-label="${NODE[n.type]}">${n.type === 'mark' ? foePic(n.enc[0]) : nIcon(n.type)}${n.rule ? `<em class="rl">${motif(STATUS[n.rule].i)}</em>` : ''}${n.type === 'mark' && n.relic && !was(n) ? `<em class="rl">${motif(RELICS[n.relic].i)}</em>` : ''}</button>`,
+        `<button class="nd ${isGo(n) ? 'go' : ''} ${was(n) ? 'was' : ''} ${['hunt', 'mark', 'cut'].includes(n.type) ? n.type : ''} ${(dare > 0 || bet) && DARES.includes(n.type) ? 'dared' : ''}" style="left:${X0(n)}%;top:${Y0(n)}px" ${isGo(n) ? `data-n="${n.r},${n.c}"` : 'tabindex="-1"'} data-i="${n.r},${n.c}" ${touch ? '' : tipAttr(NODE[n.type], about(n))} aria-label="${NODE[n.type]}">${n.type === 'mark' ? foePic(n.enc[0]) : nIcon(n.type)}${n.rule ? `<em class="rl">${motif(STATUS[n.rule].i)}</em>` : ''}${n.type === 'mark' && n.relic && !was(n) ? `<em class="rl">${motif(RELICS[n.relic].i)}</em>` : ''}</button>`,
     )
     .join(
       '',
     )}${two ? `<button class="nd boss gate ${isGo(fy) ? 'go' : ''} ${was(fy) ? 'was' : ''}" style="left:50%;top:${yB - step}px" ${isGo(fy) ? 'data-n="ferry"' : ''} ${tipAttr('The Ferryman', 'Stands between you and the Duchess. Each turn he asks for something, and uses what you give him. Beat him and he rows you across, and you wake with some HP back.')} aria-label="Boss: The Ferryman">${foePic('ferry')}</button>` : ''}<button class="nd boss ${isGo(b) ? 'go' : ''}" style="left:50%;top:${yB}px" ${isGo(b) ? 'data-n="boss"' : ''} ${tipAttr(bn, 'Waits at the bottom of ' + a.n + '.' + (boss.greed ? ` She counts every relic you carry as stolen, and she can be bought off with pearls. You carry ${G.relics.length} relics and ${G.gold} pearls.` : ''))} aria-label="Boss: ${bn}">${foePic(bossOf(G.act)[0])}</button></div></div><div class="leg">${Object.keys(
     NODE,
   )
-    .filter(k => !['boss', 'ferry', 'mark'].includes(k) && (k !== 'hunt' || G.hunt))
+    .filter(k => !['boss', 'ferry', 'mark'].includes(k) && (k !== 'cut' || G.map.flat().some(n => n?.type === 'cut')) && (k !== 'hunt' || G.hunt))
     .map(k => `<span><i>${nIcon(k)}</i>${NODE[k]}</span>`)
     .join('')}</div></div><div id="ninfo" hidden></div>`;
   const m = root.querySelector('#map');
@@ -1910,9 +2010,11 @@ function drawMap(root, live) {
       show();
     };
   root.onclick = e => {
-    if (live && e.target.closest('#dare')) {
-      G.dare = ((G.dare || 0) + 1) % STAKES.length;
-      AU.sfx(G.dare ? 'coin' : 'click');
+    const ask = live && e.target.closest('#dare,#bet');
+    if (ask) {
+      if (ask.id === 'dare') G.dare = ((G.dare || 0) + 1) % STAKES.length;
+      else G.bet = nextBet();
+      AU.sfx((ask.id === 'dare' ? G.dare : G.bet) ? 'coin' : 'click');
       const y = m.scrollTop;
       save();
       drawMap(root, live);
@@ -1927,7 +2029,7 @@ function drawMap(root, live) {
     } else {
       const n = G.map.flat().find(n => n && n.r + ',' + n.c === q.dataset.i),
         g = live && isGo(n),
-        slow = n.rule || ['elite', 'hold', 'current', 'hunt', 'mark'].includes(n.type);
+        slow = n.rule || ['elite', 'hold', 'current', 'hunt', 'mark', 'cut'].includes(n.type);
       if (g && (!slow || (info.dataset.at === q.dataset.i && !info.hidden))) return dive(n);
       root.querySelectorAll('.nd.pick').forEach(x => x.classList.remove('pick'));
       q.classList.add('pick');
@@ -1993,6 +2095,15 @@ const at = u => {
 };
 // which effect each attack uses; anything not listed is a plain smash
 const CARDFX = {
+  d_trail: 'punch',
+  d_after: 'ring',
+  s_crest: 'splash',
+  s_seventh: 'splash',
+  k_heave: 'punch',
+  k_splash: 'splash',
+  b_flash: 'slash',
+  b_bolt: 'punch',
+  x_knife: 'slash',
   d_rivet: 'punch',
   d_hammer: 'punch',
   d_toll: 'ring',
@@ -2070,6 +2181,16 @@ const CARDFX = {
   b_forge: 'slash',
 };
 const FOEFX = {
+  brick: 'smash',
+  sprat: 'spit',
+  barrel: 'blast',
+  sponge: 'splash',
+  pan: 'smash',
+  seam: 'slash',
+  mako: 'bite',
+  stalk1: 'spark',
+  stalk2: 'claw',
+  stalk3: 'bite',
   mort: 'claw',
   dot: 'smash',
   gulp: 'bite',
@@ -2496,6 +2617,20 @@ async function perform(e) {
     await wait(420);
     return;
   }
+  if (k === 'arrive') {
+    // the lights go, and then there is one more of them
+    cb.classList.add('hush');
+    AU.sfx('charge');
+    await wait(calm ? 120 : 520);
+    units();
+    cls(uel(u), 'loom', 900);
+    cb.classList.remove('hush');
+    AU.sfx('burst');
+    quake(0.8);
+    shout('It found you');
+    await wait(calm ? 200 : 620);
+    return;
+  }
   if (k === 'swallow' || k === 'spit') {
     // the dark closes over you, and when it opens you are somewhere else
     const inn = k === 'swallow',
@@ -2556,8 +2691,9 @@ async function perform(e) {
     AU.sfx('buff');
     units();
     FX.rise(at(u));
-    pop(u, u.id === 'stalk' ? 'Grows back' : 'Relit', '#ffcb55', 1);
-    if (u.id !== 'stalk') UI.note('The other lamp relights it. Put both out in the same turn.');
+    pop(u, u.id === 'stalk' ? 'Grows back' : FOES[u.id].again ? 'Back again' : 'Relit', '#ffcb55', 1);
+    if (FOES[u.id].again) UI.note('Finish them within a turn of each other, or they come back');
+    else if (u.id !== 'stalk') UI.note('The other lamp relights it. Put both out in the same turn.');
     await wait(420);
     return;
   }
@@ -2691,6 +2827,9 @@ function foeTip(e) {
     say.push(
       `Hits ${alive().find(o => o.id === d.ex) ? FOES[d.ex].n : 'nobody'} for ${m.row + (e.st.str || 0)}. Not you, this time`,
     );
+  if (m.wall) say.push(m.d ? 'Uses up all its Block. Break the Block and the wall does nothing' : 'The wall is down, so nothing happens');
+  if (m.boom) say.push('Then there is nothing left of it');
+  if (e.st.dazed) say.push('Does nothing this turn');
   if (m.swallow) say.push('Then swallows you. You fight from inside until you cut your way out');
   if (giftNow(e)) say.push(`Plays your card for ${calcHit(e, null, e.st.gifta)} more`);
   if (m.b) say.push(`Gains ${m.b} Block`);
@@ -2826,7 +2965,7 @@ function fight() {
   const boss = G.kind === 'boss' && BOSS[G.enc[0]];
   if (boss) entrance(G.enc[0]);
   else
-    banner((G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) + (G.stake ? `<small>${STAKES[G.stake].n}</small>` : ''));
+    banner((G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) + (G.stake ? `<small>${STAKES[G.stake].n}</small>` : '') + (G.wager ? `<small>${BETS.find(b => b.k === G.wager.k).n}</small>` : '') + (G.chase ? `<small>Last ${G.chase} turns, or beat it</small>` : ''));
 }
 const banner = t => {
   const b = $('#ban');
@@ -3239,7 +3378,7 @@ function sync() {
   const on = tips(nowOn(C.p.st, C.p.block));
   if (on) $('#me').dataset.tip = on;
   else delete $('#me').dataset.tip;
-  const mx = 3 + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0);
+  const mx = (G.wager?.k === 'less' ? 2 : 3) + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0);
   $('#en').textContent = `${C.energy}/${mx}`;
   $('#en').setAttribute('aria-label', `${C.energy} energy`);
   $('#en').classList.toggle('z', !C.energy);
@@ -3288,7 +3427,7 @@ function hint() {
   const d = CARDS[sel.id],
     ex = explain(sel, 1).filter(([k]) => !(k === 'Pressure' && d.vent)),
     dl = ex.length ? gist(ex) : '';
-  h.innerHTML = `<span>${canPlay(sel) ? (d.t && alive().length > 1 ? 'Tap a target.' : 'Tap again to play.') : cost(sel) == null ? "This card can't be played." : 'Not enough energy.'} ${dl}</span>`;
+  h.innerHTML = `<span>${canPlay(sel) ? (d.t && alive().length > 1 ? 'Tap a target.' : 'Tap again to play.') : cost(sel) == null ? "This card can't be played." : noPow(sel) ? 'You bet you could do without Powers.' : 'Not enough energy.'} ${dl}</span>`;
 }
 // The box at the top left of a fight: each diver's own resource. g is the box, w the moving water (Saltwife only).
 const GAUGE = {
@@ -3426,6 +3565,8 @@ const cardAt = (x, y) => {
     j = Math.round((x - r.left - r.width / 2) / step + (k - 1) / 2);
   return C.hand[(back ? 0 : top) + Math.max(0, Math.min(k - 1, j))];
 };
+// A card that cares what came before it, and just got what it wanted
+const cued = c => c.aff !== 'dark' && canPlay(c) && !!CARDS[c.id].after && lately(CARDS[c.id].after);
 function hand() {
   const H = $('#hand'),
     n = C.hand.length,
@@ -3455,7 +3596,7 @@ function hand() {
       tmp = document.createElement('div');
     tmp.innerHTML = card(c, {
       tag: 'div',
-      cls: `h ${canPlay(c) ? '' : 'no'} ${s ? 'sel' : ''}`,
+      cls: `h ${canPlay(c) ? '' : 'no'} ${s ? 'sel' : ''} ${cued(c) ? 'cue' : ''}`,
       t: s && CARDS[c.id].t ? t : null,
     });
     const f = tmp.firstChild;
@@ -3553,7 +3694,7 @@ async function after() {
 async function doPlay(c, t) {
   if (busy) return;
   if (!canPlay(c)) {
-    UI.note(cost(c) == null ? "That card can't be played" : 'Not enough energy');
+    UI.note(cost(c) == null ? "That card can't be played" : noPow(c) ? 'You bet you could do without Powers' : 'Not enough energy');
     sel = null;
     return sync();
   }

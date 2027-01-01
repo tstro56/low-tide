@@ -20,7 +20,7 @@ const group = l => {
 const times = n => (n > 1 ? `<b class="x">×${n}</b>` : '');
 const showCards = (title, l) => {
   const total = l.length;
-  const o = ['basic', 'c', 'u', 'r', 'quest', 'status', 'curse'];
+  const o = ['basic', 'c', 'u', 'r', 'h', 'quest', 'status', 'curse'];
   l = [...l].sort((a, b) => o.indexOf(CARDS[a.id].r) - o.indexOf(CARDS[b.id].r) || a.id.localeCompare(b.id));
   overlay(
     `${title} (${total})`,

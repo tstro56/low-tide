@@ -93,6 +93,8 @@ const cardAt = (x, y) => {
     j = Math.round((x - r.left - r.width / 2) / step + (k - 1) / 2);
   return C.hand[(back ? 0 : top) + Math.max(0, Math.min(k - 1, j))];
 };
+// A card that cares what came before it, and just got what it wanted
+const cued = c => c.aff !== 'dark' && canPlay(c) && !!CARDS[c.id].after && lately(CARDS[c.id].after);
 function hand() {
   const H = $('#hand'),
     n = C.hand.length,
@@ -122,7 +124,7 @@ function hand() {
       tmp = document.createElement('div');
     tmp.innerHTML = card(c, {
       tag: 'div',
-      cls: `h ${canPlay(c) ? '' : 'no'} ${s ? 'sel' : ''}`,
+      cls: `h ${canPlay(c) ? '' : 'no'} ${s ? 'sel' : ''} ${cued(c) ? 'cue' : ''}`,
       t: s && CARDS[c.id].t ? t : null,
     });
     const f = tmp.firstChild;

@@ -3,6 +3,7 @@ function payDebt() {
   if (!canRepay()) return false;
   C.energy--;
   X.repay(RATE);
+  C.prev = { repay: 1 };
   check();
   return true;
 }
@@ -34,11 +35,16 @@ const exhaust = c => {
   C.exh.push(c);
   fire('exhaust', c);
 };
-const canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cost(c) <= C.energy;
+const noPow = c => G.wager?.k === 'nopow' && CARDS[c.id].y === 'P', // you bet you could do without
+  canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cost(c) <= C.energy && !noPow(c);
 // A foe's HP and extra Strength: act, daily, depth, and the stakes you raised. R: relics she holds against you
 const sized = (d, hp, R = 0) => {
   let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
     st = Math.floor(R / 3);
+  if (G.brute) {
+    q *= 1.25;
+    st++;
+  }
   if (G.stake) {
     q *= STAKES[G.stake].hp;
     st += G.stake * (G.act ? 2 : 1);
@@ -91,7 +97,7 @@ function startCombat() {
         block: 0,
         st: born(d, R),
         i:
-          d.boss || (d.elite && n === 1) || id === 'cannon'
+          d.boss || (d.elite && n === 1) || id === 'cannon' || d.first
             ? 0
             : n > 1
               ? (k + ri(0, 1)) % d.m.length
@@ -106,7 +112,10 @@ function startCombat() {
     phase: 'you',
     over: null,
   };
-  for (const e of C.en) if (e.st.bone) e.block = e.st.bone * 4;
+  for (const e of C.en) {
+    if (e.st.bone) e.block = e.st.bone * 4;
+    if (e.st.knit && C.en.filter(o => o.id === e.id).length < 2) e.st.knit = 0; // nobody to sing with
+  }
   if (G.cornered && G.hunt) {
     const e = C.en[0];
     e.hp = Math.ceil(e.max * 0.8);
@@ -118,6 +127,7 @@ function startCombat() {
       e.st.swag = 1;
     }
   }
+  if (G.chase) C.p.st.chase = G.chase;
   if (G.rule && G.kind === 'fight') C.p.st[G.rule] = G.rule === 'bones' ? 3 : 1;
   if (deep(1)) C.p.st.air = 10;
   if (deep(4))
@@ -140,11 +150,17 @@ function startTurn() {
   C.slack = 0;
   C.atk = 0;
   C.n = 0;
+  C.prev = C.now = null;
   C.big = 0;
   C.step = null;
   C.vented = 0;
   C.tides = 0;
   C.p.st.cover = 0;
+  for (const e of C.en) {
+    // what is counted turn by turn starts again
+    e.took = e.hits = 0;
+    for (const k of ['soak', 'stitch', 'hose']) if (FOES[e.id].st?.[k]) e.st[k] = FOES[e.id].st[k];
+  }
   if (C.turn > 1 && C.p.st.air) {
     C.p.st.air--;
     if (!C.p.st.air) {
@@ -152,7 +168,8 @@ function startTurn() {
       UI.note('Your air has run out');
     }
   }
-  C.energy = 3 + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
+  if (C.turn === 2 && following()) arrive();
+  C.energy = (G.wager?.k === 'less' ? 2 : 3) + mine().reduce((s, r) => s + (RELICS[r].e || 0), 0) + (C.bonusE || 0);
   C.bonusE = 0;
   if (G.char === 'salt') {
     if (ps('neap')) C.p.st.neap = 0;
@@ -175,6 +192,14 @@ function startTurn() {
   check();
 }
 const check = () => {
+  // what followed you leaves with the last of the others
+  if (!C.over && alive().length && alive().every(e => FOES[e.id].part)) {
+    for (const e of alive()) {
+      e.hp = 0;
+      e.st = {};
+      UI.fx('flee', e);
+    }
+  }
   if (!C.over && !alive().length) C.over = 'win';
   return C.over;
 };
@@ -197,6 +222,7 @@ async function playCard(c, t) {
   c.aff = null;
   if (!C.over) {
     C.cur = c;
+    C.now = {};
     if (d.y === 'A') C.atk++;
     if (c.ench === 'swift' && !c.sw) {
       c.sw = 1;
@@ -207,6 +233,8 @@ async function playCard(c, t) {
     C.cur = null;
     if (d.y === 'A') C.whet = 1;
     fire('played', c);
+    C.prev = C.now;
+    C.now = null;
     for (const e of alive()) {
       if (FOES[e.id].wary) e.st.closed = d.y === 'A' ? 1 : 0;
       if (e.st.keeps) e.st.count = (e.st.count || 0) + 1;
@@ -310,11 +338,29 @@ async function endTurn() {
       e.fresh = 1;
       UI.fx('relight', e);
     }
+  // back on its feet, if another of its kind is still standing
+  for (const e of C.en) {
+    const a = FOES[e.id].again;
+    if (!a || e.hp > 0) continue;
+    if (!alive().some(o => o.id === e.id && !o.fresh)) continue;
+    e.wait = (e.wait ?? a) - 1;
+    if (e.wait > 0) continue;
+    delete e.wait;
+    e.hp = Math.ceil(e.max / 2);
+    e.block = 0;
+    e.st = born(FOES[e.id]);
+    e.fresh = 1;
+    UI.fx('relight', e);
+  }
   const hadV = ps('vuln');
   UI.fx('foes');
   UI.fx('sync');
   await UI.beat(1);
-  for (const e of alive()) e.block = 0; // all at once, so Block given to a friend lasts
+  for (const e of alive()) {
+    // all at once, so Block given to a friend lasts
+    if (e.block && e.st.tight) X.st(e, 'str', 2);
+    if (!e.st.mortar) e.block = 0;
+  }
   for (const e of [...C.en]) {
     if (e.hp <= 0) continue;
     if (e.st.brine) {
@@ -346,6 +392,8 @@ async function endTurn() {
     e.paid = 0;
     for (const k of ['weak', 'vuln', 'frail']) if (e.st[k]) e.st[k]--;
     const d = FOES[e.id];
+    e.st.dazed = 0;
+    if (e.st.lit && d.m[e.i].d) e.st.lit = 0;
     if (d.leaks && e.st.purse) e.st.purse = Math.max(0, e.st.purse - d.leaks);
     if (e.st.egg && !--e.st.egg) {
       const n = FOES[d.hatch];
@@ -372,6 +420,12 @@ async function endTurn() {
       else UI.note(d.n + ' changes');
     } else e.i = (e.i + 1) % (e.ph ? d.m2 : d.m).length;
   }
+  if (ps('chase') && !--C.p.st.chase) {
+    C.fled = 1;
+    C.over = 'win';
+    for (const e of alive()) UI.fx('flee', e);
+    return;
+  }
   startTurn();
 }
 function regrow(o) {
@@ -390,6 +444,11 @@ function filch(e, n) {
 }
 async function foeAct(e) {
   const m = foeMove(e);
+  if (e.st.stitch && e.took) {
+    const n = Math.min(e.took, e.max - e.hp);
+    e.hp += n;
+    UI.fx('heal', e, n);
+  }
   UI.fx('act', e, m);
   if (giftNow(e)) {
     UI.note('He plays your card');
@@ -427,6 +486,14 @@ async function foeAct(e) {
       if (C.over) return;
       if (m.x) await UI.beat(0.35);
     }
+  if (m.wall) e.block = 0;
+  if (m.boom) {
+    e.hp = 0;
+    e.st = {};
+    UI.fx('die', e);
+    check();
+    return;
+  }
   if (m.d && e.st.count) e.st.count = 0;
   if (m.swallow) return swallowed(e);
   if (m.b) {

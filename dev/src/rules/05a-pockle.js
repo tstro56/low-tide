@@ -111,7 +111,7 @@ function below() {
     for (const n of l)
       if (!seen.has(n)) {
         seen.add(n);
-        if (n.r < ROWS - 1) for (const c of n.to) nx.push(G.map[n.r + 1][c]);
+        if (n.r < ROWS - 1) for (const c of n.to) nx.push(G.map[hop(n)][c]);
       }
     l = nx;
   }

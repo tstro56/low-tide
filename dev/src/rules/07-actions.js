@@ -1,3 +1,8 @@
+// What happened while this card was played. lately('vent'): did the card before this one do that?
+const did = k => {
+    if (C.now) C.now[k] = 1;
+  },
+  lately = k => !!C?.prev?.[k];
 const X = {
   hit(t, d, n = 1) {
     for (let i = 0; i < n; i++) {
@@ -29,6 +34,7 @@ const X = {
   },
   st(t, k, n) {
     if (!t || t.hp <= 0 || !n) return;
+    if (k === 'brine') did('brine');
     if (k === 'brine' && inSet('brine')) n++;
     t.st[k] = (t.st[k] || 0) + n;
     if (k === 'brine' && t.st[k] >= 40) UI.feat('pickle');
@@ -44,6 +50,7 @@ const X = {
   press(n) {
     if (!n) return;
     C.press += n;
+    did('press');
     UI.fx('press', 'p', n);
     fire('pressed', n);
   },
@@ -72,6 +79,8 @@ const X = {
   vent() {
     const p = C.press;
     if (p) {
+      did('vent');
+      if (p >= BURST) did('burst');
       C.press = p >= BURST && inSet('burst') ? 3 : 0;
       C.vented = 1;
       C.vents = (C.vents || 0) + 1;
@@ -89,6 +98,7 @@ const X = {
     if (!n || C.over) return;
     if (!C.owe) C.due = DUE;
     C.owe += n;
+    did('borrow');
     UI.fx('owe', 'p', n);
     fire('borrow', n);
   },
@@ -102,6 +112,7 @@ const X = {
   repay(n) {
     n = X.settle(n);
     if (!n) return 0;
+    did('repay');
     UI.fx('repay', 'p', n);
     fire('repaid', n);
     if (!C.owe) fire('cleared');
@@ -128,6 +139,7 @@ const X = {
   },
   turnTide() {
     C.tide = C.tide === 'ebb' ? 'flow' : 'ebb';
+    did('tide');
     C.tides = (C.tides || 0) + 1;
     C.tideN = (C.tideN || 0) + 1;
     UI.fx('tide');
@@ -140,6 +152,13 @@ const X = {
   flow: () => C.slack || ps('storm') || C.tide === 'flow',
   energy(n) {
     C.energy += n;
+  },
+  // a cursed card gets worse for the rest of the run, not only this fight
+  rot() {
+    const c = C.cur,
+      o = G.deck.find(x => x.uid === c.uid);
+    c.w = (c.w || 0) + 1;
+    if (o) o.w = c.w;
   },
   lose(n) {
     hurtMe(n, true);
@@ -163,6 +182,7 @@ const X = {
   },
   // the crew
   aboard(j) {
+    did('aboard');
     const g = { uid: 'g' + ++C.gid, j };
     if (C.crew.length >= 3) {
       UI.note(`No room for a fourth. The ${JOBS[j].n} does his job once and leaves.`);
@@ -175,6 +195,7 @@ const X = {
   drop(g) {
     C.crew = C.crew.filter(x => x.uid !== g.uid);
     C.lost++;
+    did('over');
     C.back = g.j;
     if (C.lost >= 6) UI.feat('crew');
     UI.fx('over', g);

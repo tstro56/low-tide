@@ -68,6 +68,7 @@ function calcHit(src, t, b, card) {
   if (src === 'p' && t?.st.rooted && alive().some(e => e.id === 'stalk')) d *= 0.5;
   if (src === 'p' && t && !t.st.guardf && alive().some(e => e.st.guardf)) d *= 0.5;
   if (src === 'p' && card && ps('thick') && CARDS[card.id].y === 'A' && C.atk === (C.cur ? 1 : 0)) d *= 0.5;
+  if ((src === 'p' || src === 'crew') && t?.st.split) d += 2 * (t.hits || 0);
   if (src === 'p') {
     d += ps('str');
     if (card?.ench === 'barbed') d += 4;
@@ -84,6 +85,7 @@ function calcHit(src, t, b, card) {
     if (!C.crew.length)
       d += (has('chair') ? 3 : 0) + (ps('table') && C.atk <= (C.cur ? 1 : 0) && CARDS[card.id].y === 'A' ? 6 : 0);
     if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 2;
+    if (has('xmirror') && CARDS[card.id].y === 'A') d += 4;
     if (has('pteeth')) d += Math.floor(G.gold / 100);
     if (has('glassh') && CARDS[card.id].y === 'A') d *= 1.4;
     if (!C.whet && has('lastr')) d *= 2;
@@ -106,7 +108,10 @@ const calcBlock = (n, card) => {
 };
 const foeMove = e => {
   const d = FOES[e.id];
+  if (e.st.dazed) return { n: 'Caught Out' };
   const m = (e.ph ? d.m2 : d.m)[e.i];
+  if (m.wall) return { ...m, d: Math.min(m.wall, e.block) }; // what is left of the wall lands on you
+  if (m.x && e.st.arms) return { ...m, x: Math.max(1, m.x - Math.floor((e.took || 0) / 12)) };
   if (e.paid) return m.easy || d.pay;
   if (m.echo) return { ...m, d: Math.max(m.d, Math.min(30, C.big || 0)) }; // your own biggest hit this turn
   return m.flee && G.cornered ? d.m.reduce((a, b) => ((b.d || 0) > (a.d || 0) ? b : a)) : m; // nowhere left to run
@@ -148,6 +153,14 @@ const loose = e => {
     C.en.splice(C.en.indexOf(e), 1, ...l);
     UI.fx('spill', e, l);
   }
+  if (FOES[e.id].blast && C.en.some(o => o !== e && o.hp > 0)) {
+    UI.note('It goes off among them');
+    for (const o of alive()) hurtFoe(o, FOES[e.id].blast);
+  }
+  if (FOES[e.id].part) {
+    G.follow = { ...G.follow, v: (G.follow?.v || 0) + 1, n: 0, off: 1 };
+    UI.note('It lets go, and sinks out of sight');
+  }
   if (FOES[e.id].vine) {
     let n = 0;
     for (const c of [...C.draw, ...C.disc, ...C.hand])
@@ -180,6 +193,22 @@ function hurtFoe(e, n, pierce) {
     UI.fx('blocked', e, 1);
     return;
   }
+  // only the heavier of the pair can be hurt
+  if (!pierce && e.st.even && alive().some(o => o.st.even && o.hp > e.hp)) {
+    UI.fx('blocked', e, 1);
+    return;
+  }
+  if (!pierce) {
+    if (e.st.split) e.hits = (e.hits || 0) + 1;
+    if (FOES[e.id].st?.slip) {
+      if (e.st.slip) n = Math.ceil(n / 2);
+      e.st.slip = e.st.slip ? 0 : 1;
+    }
+    if (e.st.soak) {
+      n = Math.min(n, 8);
+      if (!--e.st.soak) UI.note('It is wrung out');
+    }
+  }
   if (e.st.shell && !pierce) {
     e.st.shell = 0;
     UI.note('The shell cracks open');
@@ -199,7 +228,27 @@ function hurtFoe(e, n, pierce) {
     e.st.bone = Math.max(0, e.st.bone - 2);
     UI.note('Two bones break off');
   }
+  if (b && e.st.plated) n = 0;
+  if (b && !e.block && e.st.lurk && e.i === 1) {
+    e.st.dazed = 1;
+    UI.note('Caught out');
+  }
+  const spare = n - e.hp;
   e.hp = Math.max(0, e.hp - n);
+  e.took = (e.took || 0) + n;
+  for (const k of ['stitch', 'hose', 'lit'])
+    if (e.st[k] && n) {
+      e.st[k] = Math.max(0, e.st[k] - n);
+      if (e.st[k]) continue;
+      if (k === 'hose') e.st.str = 0;
+      if (k === 'lit') e.st.dazed = 1;
+      UI.note({ stitch: 'The stitches tear', hose: 'It lets off steam', lit: 'The fuse goes out' }[k]);
+    }
+  if (!e.hp && e.st.getup && spare < e.st.getup) {
+    e.hp = Math.ceil(e.max / 3);
+    e.st.getup = 0;
+    UI.note('He gets back up');
+  }
   if (UI.src === 'card' && n + b >= 100) UI.feat('hit');
   UI.fx(n ? 'hit' : 'blocked', e, n || b);
   if (e.hp > 0 && n) {
@@ -220,6 +269,7 @@ function hurtFoe(e, n, pierce) {
     G.kills++;
     UI.fx('die', e);
     loose(e);
+    if (e.st.pop && spare > 0) for (const o of alive()) hurtFoe(o, spare);
     fire('kill', e);
   }
 }

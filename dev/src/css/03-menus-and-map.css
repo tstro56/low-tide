@@ -24,12 +24,16 @@
 .nd.mark{width:66px;height:66px;margin:-33px 0 0 -33px;border:3px solid var(--ochre);box-shadow:0 0 0 3px var(--ink);padding:5px}
 .nd.mark img{width:100%;height:100%;object-fit:contain}
 .nd.go.dared{box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--ochre)}
-#dare{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:6px 0 0;padding:4px 16px 4px 10px;border-radius:8px;border:2px solid #6f8f8c;background:var(--ink);color:var(--bone);font:700 18px/1 Grenze,serif;cursor:pointer;touch-action:manipulation}
-#dare{flex:none}
-#dare i{width:26px;height:26px;flex:none}
-#dare.d1,#dare.d2{border-color:var(--ochre);color:var(--ink);background:var(--ochre)}
+#dare,#bet{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:6px 0 0;padding:4px 16px 4px 10px;border-radius:8px;border:2px solid #6f8f8c;background:var(--ink);color:var(--bone);font:700 18px/1 Grenze,serif;cursor:pointer;touch-action:manipulation}
+#dare,#bet{flex:none}
+#dare i,#bet i{width:26px;height:26px;flex:none}
+#dare.d1,#dare.d2,#bet.d1{border-color:var(--ochre);color:var(--ink);background:var(--ochre)}
 #dare.d2{background:var(--coral);border-color:var(--bone)}
-#dare:active{transform:scale(.97)}
+#dare:active,#bet:active{transform:scale(.97)}
+.asks{display:flex;flex-wrap:wrap;gap:0 8px;justify-content:center}
+.nd.cut{border:3px dashed var(--coral);width:58px;height:58px;margin:-29px 0 0 -29px}
+.mh .fol{display:flex;gap:6px;align-items:center;justify-content:center;color:var(--coral);font-size:16px;line-height:1.25;margin:5px auto 0;max-width:520px;text-align:left}
+.fol i{width:26px;height:26px;flex:none}
 .mh .dd{font-size:15px;line-height:1.25;color:var(--ochre);max-width:520px;margin:5px auto 0}
 .mh{background:var(--ink);position:sticky;top:0;z-index:3;text-align:center;padding:12px 12px 10px}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;padding:4px 12px calc(26px + env(safe-area-inset-bottom));color:var(--dim);font-size:15px}
