@@ -29,7 +29,7 @@ const canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cos
 function startCombat() {
   const n = G.enc.length;
   const foe = (d, hp, R) => {
-    let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : [1, 1.12, 1.18][G.act]),
+    let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
       st = Math.floor(R / 3);
     /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
       q *= DAYQ[G.act][0];
@@ -147,7 +147,8 @@ function startTurn() {
       (has('t_hand') ? 3 : 0) +
       (has('bath') && G.deck.length <= 15 ? 1 : 0) +
       ps('songs') +
-      (has('hollow') ? 1 : 0) +
+      (has('hollow') ? 1 : 0) -
+      (has('cement') ? 1 : 0) +
       (C.turn === 1 && has('whistle') ? 2 : 0),
   );
   check();
@@ -287,7 +288,7 @@ async function endTurn() {
     if (e.st.egg && !--e.st.egg) {
       const n = FOES[d.hatch];
       e.id = d.hatch;
-      e.hp = e.max = Math.floor(ri(...n.hp) * (G.daily ? 1 : [1, 1.12, 1.18][G.act]));
+      e.hp = e.max = Math.floor(ri(...n.hp) * (G.daily ? 1 : TOUGH[G.act]));
       e.st = e.st.brine ? { brine: e.st.brine } : {};
       e.i = 0;
       UI.fx('change', e);

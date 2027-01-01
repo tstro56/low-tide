@@ -40,11 +40,12 @@ function calcHit(src, t, b, card) {
   if (src === 'p' && card) {
     if (inSet('allin') && C.owe >= 20) d += 4;
     if (inSet('side') && X.ebb()) d += 3;
-    if (has('bolts') && C.press >= 10) d += 2;
+    if (has('bolts') && C.press >= 10) d += 3;
     if (!C.crew.length)
       d += (has('chair') ? 3 : 0) + (ps('table') && C.atk <= (C.cur ? 1 : 0) && CARDS[card.id].y === 'A' ? 6 : 0);
-    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 3;
+    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 2;
     if (has('pteeth')) d += Math.floor(G.gold / 100);
+    if (has('glassh') && CARDS[card.id].y === 'A') d *= 1.4;
     if (!C.whet && has('lastr')) d *= 2;
   } else if (src === 'crew') {
     if (t?.st.vuln) d *= 1.5;
@@ -53,6 +54,7 @@ function calcHit(src, t, b, card) {
     if (ps('thick') && src === alive().find(e => foeMove(e).d)) d *= 0.5;
     if (src.st.weak) d *= 0.75;
     if (ps('vuln')) d *= 1.5;
+    if (has('glassh')) d *= 1.25;
   }
   if (has('t_loud')) d *= 1.5;
   return Math.max(0, Math.floor(d));

@@ -37,6 +37,10 @@ function finishCombat() {
   }
   if (C.pays >= 3) UI.feat('paid');
   if (G.enc[0] === 'thirst' && G.relics.length <= 8) UI.feat('light');
+  if (has('vow')) rw.gold = 0;
+  // a bargain after the first two bosses: take one of two, or neither
+  if (k === 'boss' && !G.daily && G.act < ACTS.length - 1)
+    rw.deal = shuffle(Object.keys(RELICS).filter(r => RELICS[r].r === 'b' && !G.relics.includes(r))).slice(0, 2);
   if (rnd() < 0.4) rw.potion = randPotion();
   if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
   rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win']));
@@ -70,6 +74,7 @@ function finishCombat() {
   G.screen = 'reward';
 }
 function leaveReward() {
+  if (G.reward?.cards && has('stubb')) growR('stubb');
   G.reward = null;
   if (G.kind === 'boss') {
     if (G.daily) {

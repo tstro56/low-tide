@@ -1,12 +1,61 @@
+const LIFT = 1.28; // how big a picked card gets there
+const sideways = () => innerHeight < 501 && innerWidth > innerHeight; // a phone on its side
+// Two rows: where card i of n sits. The picked card stands above the front row, so the others stay in reach
+const TWO = 0.62;
+const slot = (i, n, W) => {
+  const top = Math.ceil(n / 2),
+    back = i < top,
+    k = back ? top : n - top,
+    j = back ? i : i - top,
+    step = Math.min(92, (W - 8) / top);
+  return { back, x: (j - (k - 1) / 2) * step, step };
+};
+function spot(el, i, n, s, cw, W) {
+  const ch = cw * 1.4,
+    q = slot(i, n, W),
+    gap = Math.min(ch * TWO * 0.76, 88),
+    sc = s ? 1.2 : TWO,
+    m = (W - 12 - cw * sc) / 2;
+  el.style.setProperty('--x', (s ? Math.max(-m, Math.min(m, q.x)) : q.x) + 'px');
+  // cards grow around a point nine tenths down, so undo that to place the top (or, when picked, the bottom) edge
+  el.style.setProperty('--y', (s ? gap - 4 - ch * (0.9 + 0.1 * sc) : (q.back ? 0 : gap) - ch * 0.9 * (1 - sc)) + 'px');
+  el.style.setProperty('--r', '0deg');
+  el.style.setProperty('--s', sc);
+}
+// Which card of a crowded hand is under this finger, whatever is drawn on top
+const cardAt = (x, y) => {
+  const H = $('#hand'),
+    r = H.getBoundingClientRect(),
+    n = C.hand.length,
+    cw = parseFloat(getComputedStyle(H).getPropertyValue('--cw'));
+  if (sideways()) {
+    const step = Math.min(cw * 0.92, n > 1 ? (r.width - 290 - cw) / (n - 1) : 1);
+    return y < r.top
+      ? null
+      : C.hand[Math.max(0, Math.min(n - 1, Math.round((x - r.left - r.width / 2) / step + (n - 1) / 2)))];
+  }
+  const gap = Math.min(cw * 1.4 * TWO * 0.76, 88),
+    dy = y - r.top - (parseFloat(getComputedStyle(H).getPropertyValue('--ct')) || 72);
+  if (dy < -8) return null;
+  const top = Math.ceil(n / 2),
+    back = dy < gap,
+    k = back ? top : n - top,
+    { step } = slot(0, n, r.width),
+    j = Math.round((x - r.left - r.width / 2) / step + (k - 1) / 2);
+  return C.hand[(back ? 0 : top) + Math.max(0, Math.min(k - 1, j))];
+};
 function hand() {
   const H = $('#hand'),
     n = C.hand.length,
     cw = parseFloat(getComputedStyle(H).getPropertyValue('--cw')),
     phone = innerWidth < 641,
-    W = H.clientWidth - (phone ? 16 : 320),
+    land = sideways(),
+    W = H.clientWidth - (phone ? 16 : land ? 290 : 320),
+    two = phone && n > 6, // a crowded hand on a phone becomes two rows
     step = Math.min(cw * 0.92, n > 1 ? (W - cw) / (n - 1) : 0),
     live = new Set();
   H.classList.toggle('busy', busy);
+  H.classList.toggle('two', two);
   const t = alive()[aim];
   C.hand.forEach((c, i) => {
     live.add(c.uid);
@@ -47,6 +96,14 @@ function hand() {
         el.style.setProperty('--y', s ? '-40px' : Math.abs(o) ** 1.6 * (n > 6 ? 1.4 : 2.4) + 'px');
         el.style.setProperty('--r', s ? '0deg' : o * (n > 6 ? 2 : 2.6) + 'deg');
         el.style.setProperty('--s', s ? sc : 1);
+        if (land) {
+          // the hand peeks in from below; the picked card stands up in full
+          el.style.setProperty('--x', o * step + 'px');
+          el.style.setProperty('--y', s ? 102 - cw * 1.4 * (0.9 + 0.1 * LIFT) + 'px' : Math.abs(o) ** 1.4 * 0.8 + 'px');
+          el.style.setProperty('--r', s ? '0deg' : o * 0.8 + 'deg');
+          el.style.setProperty('--s', s ? LIFT : 1);
+        }
+        if (two) spot(el, i, n, s, cw, H.clientWidth);
       };
     if (isNew) {
       void el.offsetWidth;

@@ -1,8 +1,8 @@
 const RELICS={
- gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 5 Pressure.',start:()=>X.press(5)},
- penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 3 Brine to ALL enemies.',start:()=>X.all('brine',3)},
- call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 4 Block.',over:()=>X.rawBlock(4)},
- iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Win a fight while you owe money to heal 3 HP.',win:()=>{if(C.owe)heal(3)}},
+ gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 5 Pressure and 5 Block.',start:()=>{X.press(5);X.rawBlock(5)}},
+ penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 2 Brine to ALL enemies.',start:()=>X.all('brine',2)},
+ call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 8 Block.',over:()=>X.rawBlock(8)},
+ iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Start each combat with 8 Block. Win while you owe money to heal 4 HP.',start:()=>X.rawBlock(8),win:()=>{if(C.owe)heal(4)}},
  flask:{n:'Warm Flask',r:'c',i:'bottle',d:'Heal 4 HP after each combat.',win:()=>heal(4)},
  plate:{n:'Barnacle Plate',r:'c',i:'plate',d:'Start each combat with 8 Block.',start:()=>X.rawBlock(8)},
  hookear:{n:'Fishhook Earring',r:'c',i:'hook',d:'Start each combat with 1 Strength.',start:()=>X.me('str',1)},

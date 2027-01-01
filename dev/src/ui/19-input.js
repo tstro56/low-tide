@@ -27,6 +27,31 @@ main.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id || !C) return;
   const dx = e.clientX - drag.x,
     dy = e.clientY - drag.y;
+  // In a crowded hand, sliding along the cards reads them one by one; pulling up still plays
+  if ($('#hand.two') || sideways()) {
+    const c = cardAt(e.clientX, e.clientY);
+    if (c) {
+      if (drag.mv && drag.h.classList.contains('drag')) {
+        drag.h.classList.remove('drag');
+        $('#arrow').innerHTML = '';
+      }
+      if (!drag.scrub && Math.hypot(dx, dy) < 9) return;
+      drag.scrub = drag.mv = true;
+      drag.up = false;
+      if (sel !== c) {
+        sel = drag.c = c;
+        drag.h = els.get(c.uid);
+        pot = null;
+        sync();
+        AU.sfx('pick');
+      }
+      return;
+    }
+    if (drag.scrub && !drag.h.classList.contains('drag')) {
+      drag.h.classList.add('drag');
+      drag.bx = parseFloat(drag.h.style.getPropertyValue('--x')) - dx;
+    }
+  }
   if (!drag.mv) {
     if (Math.hypot(dx, dy) < 9) return;
     drag.mv = true;
@@ -73,6 +98,8 @@ const drop = e => {
   if (!C) return;
   if (d.mv) {
     if (d.up && e.type === 'pointerup') doPlay(d.c, CARDS[d.c.id].t ? alive()[aim] : null);
+    else if (d.scrub && e.type === 'pointerup')
+      sync(); // keep the one under the finger
     else {
       sel = null;
       sync();

@@ -27,6 +27,11 @@ const gainRelic = id => {
   RELICS[id].get?.();
   UI.note('Relic: ' + RELICS[id].n);
 };
+// Relics that grow: how far each has come this run
+const grown = k => G.grow?.[k] || 0;
+const growR = (k, max = 99) => {
+  G.grow = { ...G.grow, [k]: Math.min(max, grown(k) + 1) };
+};
 const randRelic = () => {
   const r = rnd(),
     w = r < 0.5 ? 'c' : r < 0.85 ? 'u' : 'r',
@@ -80,20 +85,24 @@ const addPick = async r => {
     .map(id => make(id));
   for (const c of await UI.pick('Choose a card', l, 1)) G.deck.push(c);
 };
+// How good the cards on offer are: percent rare and uncommon, how fast a rare comes due, and how often one is upgraded, by act
+const ODDS = { r: 3, u: 30, pity: 0.5, up: [0, 0.1, 0.25] };
 const rollCards = (kind, n = 3) => {
-  const out = [];
+  const out = [],
+    snob = has('snob') && kind !== 'shop';
+  if (snob) n = 1;
   while (out.length < n) {
     const x = rnd() * 100 - (kind === 'elite' ? 8 : 0),
-      r = kind === 'boss' ? 'r' : x < 5 + G.pity ? 'r' : x < 40 ? 'u' : 'c';
+      r = kind === 'boss' || snob ? 'r' : x < ODDS.r + G.pity ? 'r' : x < ODDS.r + ODDS.u ? 'u' : 'c';
     const l = pool(r).filter(k => !out.some(o => o.id === k));
     if (!l.length) continue;
     if (r === 'r') G.pity = 0;
-    else G.pity += 0.7;
+    else G.pity += ODDS.pity;
     const lead = setsFor().sort((a, b) => setCount(b) - setCount(a))[0],
       fit = setCount(lead) ? l.filter(k => SETOF[k] === lead) : [];
     /* rewards lean a little toward the build you have started */ const c = make(
       one(fit.length && rnd() < 0.25 ? fit : l),
-      rnd() < [0, 0.2, 0.35][G.act] ? 1 : 0,
+      rnd() < ODDS.up[G.act] ? 1 : 0,
     );
     out.push(c);
   }

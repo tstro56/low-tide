@@ -1252,11 +1252,12 @@ const SCREENS = {
         `Spend them in shops. You will have ${G.gold + r.gold}.`,
       ],
       r.potion && ['potion', vial(r.potion), POTIONS[r.potion].n, POTIONS[r.potion].n, POTIONS[r.potion].d],
+      ...(r.deal || []).map((k, i) => ['deal' + i, motif(RELICS[k].i), 'Bargain', RELICS[k].n, RELICS[k].d]),
       r.relic && ['relic', motif(RELICS[r.relic].i), RELICS[r.relic].n, RELICS[r.relic].n, RELICS[r.relic].d],
     ].filter(Boolean);
     page(
       `<h2>${G.kind === 'boss' ? placeOf().n + ' is behind you' : 'Spoils'}</h2>${r.notes.map(n => `<p class="lead">${n}</p>`).join('')}
- ${loot.length ? `<div class="loot">${loot.map(l => `<button class="lt" data-o="${l[0]}"><i>${l[1]}</i><span>${l[2]}</span></button>`).join('')}</div>` : ''}
+ ${loot.length ? `<div class="loot">${loot.map(l => `<button class="lt ${l[0].startsWith('deal') ? 'under' : ''}" data-o="${l[0]}"><i>${l[1]}</i><span>${l[2]}</span></button>`).join('')}</div>` : ''}
  ${r.cards ? `<div class="row cards n${r.cards.length}">${r.cards.map(c => card(c, { attr: `data-o="c${c.uid}" ${flagOf(c)}` })).join('')}</div>` : ''}<div class="panel" id="pan"></div>`,
       'one',
     );
@@ -1268,7 +1269,7 @@ const SCREENS = {
         ? `${defList(explain(c))}<button class="btn" data-o="take">Take ${CARDS[c.id].n}${c.up ? '+' : ''}</button>`
         : l
           ? `<p><b>${l[3]}</b> ${l[4]}</p>${defList(defs(l[4]))}<button class="btn low" data-o="take">Take it</button>`
-          : `<p class="soft">${r.cards ? 'Tap a card to read it, then take one. ' : ''}${loot.length ? 'Anything you leave in the row above comes with you.' : ''}</p>`;
+          : `<p class="soft">${r.cards ? 'Tap a card to read it, then take one. ' : ''}${r.deal?.length ? 'A bargain has a price, so it stays here unless you take it. Take one at most. Everything else in the row comes with you.' : loot.length ? 'Anything you leave in the row above comes with you.' : ''}</p>`;
       if (!c && !l)
         $('#pan').insertAdjacentHTML(
           'beforeend',
@@ -1283,6 +1284,9 @@ const SCREENS = {
       } else if (k === 'relic') {
         gainRelic(r.relic);
         r.relic = null;
+      } else if (k.startsWith('deal')) {
+        gainRelic(r.deal[+k.slice(4)]);
+        r.deal = null;
       } else if (k === 'potion') {
         if (gainPotion(r.potion)) r.potion = null;
         else return false;
@@ -1295,7 +1299,7 @@ const SCREENS = {
         await upgradePick(1);
       }
       for (const l of loot)
-        if (l[0] !== 'mend' && r[l[0]]) if (!grab(l[0])) UI.note('Your vial belt is full, so the vial stays behind');
+        if (r[l[0]] && l[0] !== 'mend') if (!grab(l[0])) UI.note('Your vial belt is full, so the vial stays behind');
       leaveReward();
     };
     pan();
@@ -1712,8 +1716,8 @@ const SEA = [
   ],
   SEAL = ['#5fb5a8', '#4a8d88', '#76649a', '#7fb58a', '#8fa9bb'];
 function drawMap(root, live) {
-  const H = 78,
-    top = 60,
+  const H = sideways() ? 64 : 78,
+    top = sideways() ? 40 : 60,
     h = top + ROWS * H + 120,
     go = live ? nextNodes() : [],
     isGo = n => go.some(g => g.r === n.r && g.c === n.c),
@@ -2037,6 +2041,7 @@ async function react(e) {
   if (me) AU.sfx('hurt', pw);
   cls(el, 'hitf', 90 + pw * 110);
   if (pw > 0.22) quake(pw);
+  jolt(u, pw);
   if (!calm) await wait(28 + pw * 85);
   cls(el, 'recoil', 380);
   if (me && pw > 0.35) cls($('#cb'), 'ouch', 420);
@@ -2065,6 +2070,7 @@ async function perform(e) {
       i.textContent = v.n;
       i.classList.add('now');
     }
+    if (v.d) windUp(u);
     await wait(230);
     if (!v.d) {
       cls(el, 'puffup', 420);
@@ -2100,7 +2106,11 @@ async function perform(e) {
       await wait(55);
     }
     if (from && !swing.size) cls(uel(from), from === 'p' || from.j ? 'atkR' : 'atkL', 420);
-    if (from && !swing.size) await wait(again ? 40 : 105);
+    if (from && !swing.size) {
+      if (from === 'p') windUp(from);
+      await wait(again ? 40 : 105);
+      lunge(from);
+    }
     // everyone hit by the same swing is struck together
     const group = [e];
     if (foe && kind !== 'brine') {
@@ -2139,6 +2149,7 @@ async function perform(e) {
     FX.die(at(u));
     AU.sfx(last ? 'final' : 'die');
     el.classList.add('dying');
+    for (const x of alive()) if (x !== u) jolt(x, 0.12);
     if (last && !calm) {
       FX.rate(rs * 0.45);
       cls(cb, 'finale', 900);
@@ -2159,6 +2170,7 @@ async function perform(e) {
     AU.sfx('burst');
     FX.burst(p);
     quake(1);
+    for (const x of alive()) jolt(x, 0.5);
     shout(`Burst ${v} ×2`);
     await wait(190);
     return;
@@ -2209,6 +2221,7 @@ async function perform(e) {
     if (u !== 'p' || !el) paint(u, e.hp, e.bl);
     else paint(u, e.hp, e.bl);
     FX.guard(at(u), v);
+    pose(u, 0.03, -0.07, 160);
     AU.sfx('block');
     pop(u, '+' + v, '#a9d2c8', 1);
     await wait(110);
@@ -2465,6 +2478,11 @@ const nowOn = (st, bl) => [
 ];
 // Everything about one enemy: its next move in full, what each effect means, and what is on it now
 function foeTip(e) {
+  if (has('blind'))
+    return tips([
+      [FOES[e.id].n, 'You cannot see what it will do. Watch how it stands: it looms before a big blow.'],
+      ...nowOn(e.st, e.block),
+    ]);
   const d = FOES[e.id],
     m = foeMove(e),
     say = [],
@@ -2514,6 +2532,7 @@ function foeTip(e) {
   return tips([[`${d.n}: ${m.n}`, say.join('. ') + '.'], ...more, ...nowOn(e.st, e.block)]);
 }
 function intent(e) {
+  if (has('blind')) return `<div class="int"><i>${motif('blind')}</i></div>`;
   const m = foeMove(e),
     o = [],
     ic = k => `<i>${motif(k)}</i>`;
@@ -2543,7 +2562,7 @@ const wasHp = new Map(),
 // Which picture: a shape changer has a second one
 const foeId = e => (FOES[e.id].pic || e.id) + (e.ph && FOES[e.id].shed ? '2' : '');
 const foeHtml = e =>
-  `<button class="unit foe" data-f="${e.uid}" data-p="${foeId(e)}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut', 'nurse', 'cutp', 'ray'].includes(e.id) ? 'drift' : ''}">${foePic(foeId(e))}</div><div class="inf"></div></button>`;
+  `<button class="unit foe" data-b="${BODYOF[e.id] || 'stand'}" data-f="${e.uid}" data-p="${foeId(e)}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut', 'nurse', 'cutp', 'ray'].includes(e.id) ? 'drift' : ''}">${foePic(foeId(e))}</div><div class="inf"></div></button>`;
 // Keep the creatures on screen in step with the fight: some climb out of a coat, some turn into something else
 const foesView = () => {
   const w = $('#foes');
@@ -2573,6 +2592,9 @@ function fight() {
   main.innerHTML = `<div id="cb">${scene(bgOf())}<div id="water">${rep(7, i => `<i style="top:${8 + i * 11}%;--t:${3.2 + ((i * 7) % 4)}s;--w:-${i * 1.3}s;--l:${90 + ((i * 53) % 120)}px"></i>`)}</div><div id="gauge"></div><div id="teach" hidden></div><div id="coach" hidden></div><div id="hint"></div><button class="btn" id="pay" hidden></button><button class="btn" id="keep" hidden>Tap a ghost to throw, or keep them</button><div id="field"><div id="crew"></div><div class="unit ${G.char === 'debt' ? 'owes' : ''}" id="me">${G.char === 'debt' ? `<div id="coll" data-due="0" aria-hidden="true">${img('g_coll')}</div>` : ''}<div class="it"></div><div class="pic">${heroPic(G.char)}</div><div class="inf"></div></div><div id="foes" class="n${C.en.length}">${C.en.map(foeHtml).join('')}</div></div>
  <div id="deckrow"><div id="hand"></div><div class="side" id="lft"><span id="en"></span><button class="pile" data-a="draw" data-k aria-label="Draw pile"></button></div><div class="side" id="rgt"><button class="btn low" id="un" aria-label="Undo" hidden>Undo</button><button class="btn" id="et">End turn</button><span class="ps"><button class="pile" data-a="exh" aria-label="Exhausted cards"></button><button class="pile" data-a="disc" data-k aria-label="Discard pile"></button></span></div></div><canvas id="fxc"></canvas><svg id="arrow"></svg><div id="ban"></div></div>`;
   FX.init($('#fxc'));
+  alivePics();
+  $('#cb').classList.add('enter');
+  setTimeout(() => $('#cb')?.classList.remove('enter'), 1100);
   AU.sfx('deal');
   sync();
   banner(G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n);
@@ -2589,6 +2611,177 @@ const banner = t => {
 };
 const els = new Map(),
   pile = (n, w) => `${n ? backPic('b1') + (n > 1 ? backPic('b2') : '') : ''}<b>${n}<small>${w}</small></b>`;
+// Living pictures. Each creature is one still picture, cut into thin rows that slide, so arms trail, kelp leans and
+// chests breathe. Two springs on top (lean and squash) carry every wind-up, blow and flinch.
+const live = new Map(); // .pic element -> its body
+// Row by row: v is 0 at the top and 1 at the bottom, t is seconds. Gives [sideways, width], in body heights.
+const IDLE = {
+  float: (v, t) => [0.03 * Math.sin(t * 2.1 - v * 5) * v ** 1.4, 1 + 0.018 * Math.sin(t * 2.1 - v * 3)],
+  swim: (v, t) => [0.011 * Math.sin(t * 3.2 - v * 6), 1 + 0.022 * Math.sin(t * 3.2)],
+  sway: (v, t) => [0.05 * Math.sin(t * 1.3 - (1 - v) * 2.6) * (1 - v) ** 1.5, 1],
+  crawl: (v, t) => [0.006 * Math.sin(t * 2.4 + v * 9) * v, 1 + 0.01 * Math.sin(t * 4.1)],
+  stand: (v, t) => [
+    0.008 * Math.sin(t * 1.1) * (1 - v),
+    1 + 0.022 * Math.sin(t * 1.9) * Math.exp(-(((v - 0.42) / 0.14) ** 2)),
+  ],
+  heavy: (v, t) => [0.004 * Math.sin(t * 0.8) * (1 - v), 1 + 0.02 * Math.sin(t * 1.2) * Math.sin(Math.PI * v)],
+  hang: (v, t) => [0.035 * Math.sin(t * 1.5) * v, 1],
+};
+const PIVOT = { float: 0.45, swim: 0.5, hang: 0.05 }; // where a lean turns around; everyone else stands on the floor
+const SOFT = { heavy: 0.55, hang: 0.8, stand: 0.85, crawl: 0.8, float: 1.3, sway: 1.5 };
+const spring = (s, k, dt, stiff, damp) => {
+  s[k + 'v'] += (-(s[k] - s[k + 't']) * stiff - s[k + 'v'] * damp) * dt;
+  s[k] += s[k + 'v'] * dt;
+};
+const bodyOf = u => live.get(uel(u)?.querySelector('.pic'));
+// A blow: pw from 0 to 1, away from whoever struck
+const jolt = (u, pw) => {
+  const s = bodyOf(u);
+  if (!s) return;
+  s.leanv += s.dir * (0.6 + pw * 2.6) * s.soft;
+  s.sqv -= (0.4 + pw * 1.8) * s.soft;
+  s.rip = pw;
+  s.ript = 0;
+};
+// Hold a pose for a moment, then let the springs bring it home
+const pose = (u, lean, sq, ms) => {
+  const s = bodyOf(u);
+  if (!s) return;
+  s.hold = [s.dir * lean, sq];
+  clearTimeout(s.holdT);
+  s.holdT = setTimeout(() => (s.hold = null), opt.fast ? ms * 0.5 : ms);
+};
+const windUp = u => pose(u, 0.13, -0.09, 340);
+const lunge = u => pose(u, -0.17, 0.08, 170);
+// How it carries itself: looming before a big blow, sagging when nearly done
+function mood2(s) {
+  const e = s.u === 'p' ? null : C?.en.find(e => e.uid === s.u);
+  s.weak = s.u === 'p' ? (G ? G.hp / G.max < 0.3 : 0) : e ? e.hp > 0 && e.hp / e.max < 0.3 : 0;
+  const m = e && e.hp > 0 && C.phase === 'you' ? foeMove(e) : null;
+  s.loom = m && (m.worst || (m.d && calcHit(e, null, m.d) * (m.x || 1) >= Math.max(16, G.max * 0.22)));
+}
+function findBodies() {
+  for (const p of live.keys()) if (!p.isConnected) live.delete(p);
+  for (const p of document.querySelectorAll('#cb .pic')) {
+    const im = p.querySelector('img'),
+      un = p.closest('.unit,.gh');
+    if (!im?.complete || !im.naturalWidth || !un) continue;
+    let s = live.get(p);
+    if (!s || s.im !== im) {
+      const me = un.id === 'me',
+        gh = un.matches('.gh'),
+        b = gh ? 'float' : me ? 'stand' : BODYOF[C.en.find(e => e.uid === +un.dataset.f)?.id] || 'stand';
+      un.dataset.b = b;
+      p.querySelector('canvas')?.remove();
+      const cv = document.createElement('canvas');
+      cv.setAttribute('aria-hidden', 'true');
+      p.append(cv);
+      s = {
+        im,
+        cv,
+        b,
+        u: me ? 'p' : gh ? un.dataset.g : +un.dataset.f,
+        dir: me || gh ? -1 : 1,
+        soft: SOFT[b] || 1,
+        ph: Math.random() * 9,
+        w: 0,
+        lean: 0,
+        leanv: 0,
+        leant: 0,
+        sq: 0,
+        sqv: 0,
+        sqt: 0,
+        rip: 0,
+        ript: 9,
+        fidget: 2 + Math.random() * 6,
+      };
+      live.set(p, s);
+    }
+    mood2(s);
+    const W = p.clientWidth,
+      H = p.clientHeight;
+    if (!W || !H || (s.W === W && s.H === H)) continue;
+    s.W = W;
+    s.H = H;
+    const dpr = Math.min(2, devicePixelRatio || 1),
+      k = Math.min(W / im.naturalWidth, H / im.naturalHeight) * dpr,
+      w = (s.w = Math.max(1, Math.round(im.naturalWidth * k))),
+      h = (s.h = Math.max(1, Math.round(im.naturalHeight * k)));
+    s.px = Math.round(h * 0.3);
+    s.py = Math.round(h * 0.16);
+    s.src = document.createElement('canvas');
+    s.src.width = w;
+    s.src.height = h;
+    const x = s.src.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(im, 0, 0, w, h);
+    s.cv.width = w + s.px * 2;
+    s.cv.height = h + s.py + 4;
+    s.cv.style.width = s.cv.width / dpr + 'px';
+    s.cv.style.height = s.cv.height / dpr + 'px';
+    s.c = s.cv.getContext('2d');
+    p.classList.add('live');
+  }
+}
+function drawBody(s, t, dt) {
+  const { c, w, h, px, b } = s;
+  s.fidget -= dt;
+  if (s.fidget < 0) {
+    s.fidget = 3 + Math.random() * 7;
+    s.leanv += (Math.random() - 0.5) * 0.7 * s.soft;
+    s.sqv += Math.random() * 0.45 * s.soft;
+  }
+  const [hl, hs] = s.hold || [0, 0];
+  s.leant = hl + (s.loom ? -0.035 * s.dir : 0) + (s.weak ? 0.03 * s.dir : 0);
+  s.sqt = hs + (s.loom ? 0.035 : 0) - (s.weak ? 0.045 : 0);
+  spring(s, 'lean', dt, 150, s.hold ? 20 : 8);
+  spring(s, 'sq', dt, 190, s.hold ? 20 : 10);
+  s.lean = Math.max(-0.3, Math.min(0.3, s.lean));
+  s.sq = Math.max(-0.16, Math.min(0.14, s.sq));
+  s.ript += dt;
+  const piv = PIVOT[b] ?? 1,
+    tt = t * (s.weak ? 0.7 : s.loom ? 1.5 : 1) + s.ph,
+    rip = s.ript < 0.9 ? s.rip * 0.05 * s.soft * Math.exp(-5 * s.ript) : 0,
+    shake = s.weak ? 0.0035 * Math.sin(t * 31 + s.ph) : 0,
+    sy = 1 + s.sq,
+    fat = 1 - s.sq * 0.6,
+    f = IDLE[b],
+    st = 3;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, s.cv.width, s.cv.height);
+  c.setTransform(1, 0, 0, sy, 0, s.py + h * (1 - sy));
+  for (let y = 0; y < h; y += st) {
+    const v = y / h,
+      [dx, sx] = f(v, tt),
+      ww = w * sx * fat,
+      lean = s.lean * (piv === 1 ? (1 - v) ** 1.25 : piv - v),
+      x = px + w / 2 - ww / 2 + (dx + lean + shake + rip * Math.sin(s.ript * 34 - v * 9)) * h,
+      n = Math.min(st + 1, h - y);
+    c.drawImage(s.src, 0, y, w, n, x, y, ww, n);
+  }
+}
+let aliveOn = false,
+  tick = 0,
+  lastT = 0;
+function alivePics() {
+  if (calm || aliveOn) return;
+  aliveOn = true;
+  const go = now => {
+    if (!$('#cb')) {
+      aliveOn = false;
+      live.clear();
+      return;
+    }
+    requestAnimationFrame(go);
+    if (tick++ % 12 === 0 && C) findBodies();
+    const busyBody = [...live.values()].some(s => s.hold || s.ript < 0.9 || Math.abs(s.leanv) > 0.12);
+    if (!busyBody && tick % 2) return; // half the frames are plenty while everyone is only breathing
+    const dt = Math.min(0.034, (now - lastT) / 1000);
+    lastT = now;
+    for (const s of live.values()) if (s.w) drawBody(s, now / 1000, dt);
+  };
+  requestAnimationFrame(go);
+}
 // Try a card on a copy of the fight, with the screen switched off, to see what it would do
 let pv = null,
   pvN = 0;
@@ -2728,6 +2921,7 @@ const teach = () => {
   }, 6500);
 };
 const incHtml = () => {
+  if (has('blind')) return '';
   const x = incoming();
   return x.raw || x.self
     ? `<div class="int me ${x.net ? '' : 'ok'}" data-tip="${`Coming at you|Enemies attack for ${x.raw - x.fall}.${x.fall ? ` Falling bones hit for ${x.fall}.` : ''}${x.stop ? ` Block stops ${x.stop}.` : ''}${x.self ? ` You lose ${x.self} from your own cards, Pressure or debt.` : ''} You ${x.net ? `will lose ${x.net} HP if you end your turn now.` : 'will not lose any HP.'}`}"><i>${motif(x.net ? 'n_fight' : 'plate')}</i>${x.net ? '−' + x.net : 'Safe'}</div>`
@@ -2742,7 +2936,7 @@ function units() {
   const tgt = (sel && CARDS[sel.id].t) || (pot != null && POTIONS[G.potions[pot]]?.t);
   $('#me .it').innerHTML = C.phase === 'you' || (busy && C.phase !== 'foe') ? incHtml() : '';
   $('#me .inf').innerHTML =
-    hpBar(G.hp, G.max, C.p.block, C.phase === 'foe' ? 0 : incoming().net, 'p') +
+    hpBar(G.hp, G.max, C.p.block, C.phase === 'foe' || has('blind') ? 0 : incoming().net, 'p') +
     `<div class="sts">${statuses(C.p.st)}</div>`;
   for (const e of C.en) {
     const el = uel(e);
@@ -2868,15 +3062,64 @@ const GAUGE = {
     if (collector) collector.dataset.due = o ? Math.min(5, n) : 0;
   },
 };
+const LIFT = 1.28; // how big a picked card gets there
+const sideways = () => innerHeight < 501 && innerWidth > innerHeight; // a phone on its side
+// Two rows: where card i of n sits. The picked card stands above the front row, so the others stay in reach
+const TWO = 0.62;
+const slot = (i, n, W) => {
+  const top = Math.ceil(n / 2),
+    back = i < top,
+    k = back ? top : n - top,
+    j = back ? i : i - top,
+    step = Math.min(92, (W - 8) / top);
+  return { back, x: (j - (k - 1) / 2) * step, step };
+};
+function spot(el, i, n, s, cw, W) {
+  const ch = cw * 1.4,
+    q = slot(i, n, W),
+    gap = Math.min(ch * TWO * 0.76, 88),
+    sc = s ? 1.2 : TWO,
+    m = (W - 12 - cw * sc) / 2;
+  el.style.setProperty('--x', (s ? Math.max(-m, Math.min(m, q.x)) : q.x) + 'px');
+  // cards grow around a point nine tenths down, so undo that to place the top (or, when picked, the bottom) edge
+  el.style.setProperty('--y', (s ? gap - 4 - ch * (0.9 + 0.1 * sc) : (q.back ? 0 : gap) - ch * 0.9 * (1 - sc)) + 'px');
+  el.style.setProperty('--r', '0deg');
+  el.style.setProperty('--s', sc);
+}
+// Which card of a crowded hand is under this finger, whatever is drawn on top
+const cardAt = (x, y) => {
+  const H = $('#hand'),
+    r = H.getBoundingClientRect(),
+    n = C.hand.length,
+    cw = parseFloat(getComputedStyle(H).getPropertyValue('--cw'));
+  if (sideways()) {
+    const step = Math.min(cw * 0.92, n > 1 ? (r.width - 290 - cw) / (n - 1) : 1);
+    return y < r.top
+      ? null
+      : C.hand[Math.max(0, Math.min(n - 1, Math.round((x - r.left - r.width / 2) / step + (n - 1) / 2)))];
+  }
+  const gap = Math.min(cw * 1.4 * TWO * 0.76, 88),
+    dy = y - r.top - (parseFloat(getComputedStyle(H).getPropertyValue('--ct')) || 72);
+  if (dy < -8) return null;
+  const top = Math.ceil(n / 2),
+    back = dy < gap,
+    k = back ? top : n - top,
+    { step } = slot(0, n, r.width),
+    j = Math.round((x - r.left - r.width / 2) / step + (k - 1) / 2);
+  return C.hand[(back ? 0 : top) + Math.max(0, Math.min(k - 1, j))];
+};
 function hand() {
   const H = $('#hand'),
     n = C.hand.length,
     cw = parseFloat(getComputedStyle(H).getPropertyValue('--cw')),
     phone = innerWidth < 641,
-    W = H.clientWidth - (phone ? 16 : 320),
+    land = sideways(),
+    W = H.clientWidth - (phone ? 16 : land ? 290 : 320),
+    two = phone && n > 6, // a crowded hand on a phone becomes two rows
     step = Math.min(cw * 0.92, n > 1 ? (W - cw) / (n - 1) : 0),
     live = new Set();
   H.classList.toggle('busy', busy);
+  H.classList.toggle('two', two);
   const t = alive()[aim];
   C.hand.forEach((c, i) => {
     live.add(c.uid);
@@ -2917,6 +3160,14 @@ function hand() {
         el.style.setProperty('--y', s ? '-40px' : Math.abs(o) ** 1.6 * (n > 6 ? 1.4 : 2.4) + 'px');
         el.style.setProperty('--r', s ? '0deg' : o * (n > 6 ? 2 : 2.6) + 'deg');
         el.style.setProperty('--s', s ? sc : 1);
+        if (land) {
+          // the hand peeks in from below; the picked card stands up in full
+          el.style.setProperty('--x', o * step + 'px');
+          el.style.setProperty('--y', s ? 102 - cw * 1.4 * (0.9 + 0.1 * LIFT) + 'px' : Math.abs(o) ** 1.4 * 0.8 + 'px');
+          el.style.setProperty('--r', s ? '0deg' : o * 0.8 + 'deg');
+          el.style.setProperty('--s', s ? LIFT : 1);
+        }
+        if (two) spot(el, i, n, s, cw, H.clientWidth);
       };
     if (isNew) {
       void el.offsetWidth;
@@ -3091,6 +3342,31 @@ main.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id || !C) return;
   const dx = e.clientX - drag.x,
     dy = e.clientY - drag.y;
+  // In a crowded hand, sliding along the cards reads them one by one; pulling up still plays
+  if ($('#hand.two') || sideways()) {
+    const c = cardAt(e.clientX, e.clientY);
+    if (c) {
+      if (drag.mv && drag.h.classList.contains('drag')) {
+        drag.h.classList.remove('drag');
+        $('#arrow').innerHTML = '';
+      }
+      if (!drag.scrub && Math.hypot(dx, dy) < 9) return;
+      drag.scrub = drag.mv = true;
+      drag.up = false;
+      if (sel !== c) {
+        sel = drag.c = c;
+        drag.h = els.get(c.uid);
+        pot = null;
+        sync();
+        AU.sfx('pick');
+      }
+      return;
+    }
+    if (drag.scrub && !drag.h.classList.contains('drag')) {
+      drag.h.classList.add('drag');
+      drag.bx = parseFloat(drag.h.style.getPropertyValue('--x')) - dx;
+    }
+  }
   if (!drag.mv) {
     if (Math.hypot(dx, dy) < 9) return;
     drag.mv = true;
@@ -3137,6 +3413,8 @@ const drop = e => {
   if (!C) return;
   if (d.mv) {
     if (d.up && e.type === 'pointerup') doPlay(d.c, CARDS[d.c.id].t ? alive()[aim] : null);
+    else if (d.scrub && e.type === 'pointerup')
+      sync(); // keep the one under the finger
     else {
       sel = null;
       sync();

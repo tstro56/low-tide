@@ -30,6 +30,7 @@ const teach = () => {
   }, 6500);
 };
 const incHtml = () => {
+  if (has('blind')) return '';
   const x = incoming();
   return x.raw || x.self
     ? `<div class="int me ${x.net ? '' : 'ok'}" data-tip="${`Coming at you|Enemies attack for ${x.raw - x.fall}.${x.fall ? ` Falling bones hit for ${x.fall}.` : ''}${x.stop ? ` Block stops ${x.stop}.` : ''}${x.self ? ` You lose ${x.self} from your own cards, Pressure or debt.` : ''} You ${x.net ? `will lose ${x.net} HP if you end your turn now.` : 'will not lose any HP.'}`}"><i>${motif(x.net ? 'n_fight' : 'plate')}</i>${x.net ? '−' + x.net : 'Safe'}</div>`
@@ -44,7 +45,7 @@ function units() {
   const tgt = (sel && CARDS[sel.id].t) || (pot != null && POTIONS[G.potions[pot]]?.t);
   $('#me .it').innerHTML = C.phase === 'you' || (busy && C.phase !== 'foe') ? incHtml() : '';
   $('#me .inf').innerHTML =
-    hpBar(G.hp, G.max, C.p.block, C.phase === 'foe' ? 0 : incoming().net, 'p') +
+    hpBar(G.hp, G.max, C.p.block, C.phase === 'foe' || has('blind') ? 0 : incoming().net, 'p') +
     `<div class="sts">${statuses(C.p.st)}</div>`;
   for (const e of C.en) {
     const el = uel(e);

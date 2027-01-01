@@ -29,6 +29,7 @@ const shuffle = a => {
   }
   return a;
 };
+const TOUGH = [1.04, 1.18, 1.25]; // enemy HP by act, outside daily dives
 const mine = () => (C?.gone ? G.relics.filter(r => r !== C.gone) : G.relics); // a stolen relic does nothing until you get it back
 const has = r => mine().includes(r);
 /* ---------- cards ---------- */
@@ -101,6 +102,11 @@ const gainRelic = id => {
   RELICS[id].get?.();
   UI.note('Relic: ' + RELICS[id].n);
 };
+// Relics that grow: how far each has come this run
+const grown = k => G.grow?.[k] || 0;
+const growR = (k, max = 99) => {
+  G.grow = { ...G.grow, [k]: Math.min(max, grown(k) + 1) };
+};
 const randRelic = () => {
   const r = rnd(),
     w = r < 0.5 ? 'c' : r < 0.85 ? 'u' : 'r',
@@ -154,20 +160,24 @@ const addPick = async r => {
     .map(id => make(id));
   for (const c of await UI.pick('Choose a card', l, 1)) G.deck.push(c);
 };
+// How good the cards on offer are: percent rare and uncommon, how fast a rare comes due, and how often one is upgraded, by act
+const ODDS = { r: 3, u: 30, pity: 0.5, up: [0, 0.1, 0.25] };
 const rollCards = (kind, n = 3) => {
-  const out = [];
+  const out = [],
+    snob = has('snob') && kind !== 'shop';
+  if (snob) n = 1;
   while (out.length < n) {
     const x = rnd() * 100 - (kind === 'elite' ? 8 : 0),
-      r = kind === 'boss' ? 'r' : x < 5 + G.pity ? 'r' : x < 40 ? 'u' : 'c';
+      r = kind === 'boss' || snob ? 'r' : x < ODDS.r + G.pity ? 'r' : x < ODDS.r + ODDS.u ? 'u' : 'c';
     const l = pool(r).filter(k => !out.some(o => o.id === k));
     if (!l.length) continue;
     if (r === 'r') G.pity = 0;
-    else G.pity += 0.7;
+    else G.pity += ODDS.pity;
     const lead = setsFor().sort((a, b) => setCount(b) - setCount(a))[0],
       fit = setCount(lead) ? l.filter(k => SETOF[k] === lead) : [];
     /* rewards lean a little toward the build you have started */ const c = make(
       one(fit.length && rnd() < 0.25 ? fit : l),
-      rnd() < [0, 0.2, 0.35][G.act] ? 1 : 0,
+      rnd() < ODDS.up[G.act] ? 1 : 0,
     );
     out.push(c);
   }
@@ -628,11 +638,12 @@ function calcHit(src, t, b, card) {
   if (src === 'p' && card) {
     if (inSet('allin') && C.owe >= 20) d += 4;
     if (inSet('side') && X.ebb()) d += 3;
-    if (has('bolts') && C.press >= 10) d += 2;
+    if (has('bolts') && C.press >= 10) d += 3;
     if (!C.crew.length)
       d += (has('chair') ? 3 : 0) + (ps('table') && C.atk <= (C.cur ? 1 : 0) && CARDS[card.id].y === 'A' ? 6 : 0);
-    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 3;
+    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 2;
     if (has('pteeth')) d += Math.floor(G.gold / 100);
+    if (has('glassh') && CARDS[card.id].y === 'A') d *= 1.4;
     if (!C.whet && has('lastr')) d *= 2;
   } else if (src === 'crew') {
     if (t?.st.vuln) d *= 1.5;
@@ -641,6 +652,7 @@ function calcHit(src, t, b, card) {
     if (ps('thick') && src === alive().find(e => foeMove(e).d)) d *= 0.5;
     if (src.st.weak) d *= 0.75;
     if (ps('vuln')) d *= 1.5;
+    if (has('glassh')) d *= 1.25;
   }
   if (has('t_loud')) d *= 1.5;
   return Math.max(0, Math.floor(d));
@@ -1045,7 +1057,7 @@ const canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cos
 function startCombat() {
   const n = G.enc.length;
   const foe = (d, hp, R) => {
-    let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : [1, 1.12, 1.18][G.act]),
+    let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
       st = Math.floor(R / 3);
     /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
       q *= DAYQ[G.act][0];
@@ -1163,7 +1175,8 @@ function startTurn() {
       (has('t_hand') ? 3 : 0) +
       (has('bath') && G.deck.length <= 15 ? 1 : 0) +
       ps('songs') +
-      (has('hollow') ? 1 : 0) +
+      (has('hollow') ? 1 : 0) -
+      (has('cement') ? 1 : 0) +
       (C.turn === 1 && has('whistle') ? 2 : 0),
   );
   check();
@@ -1303,7 +1316,7 @@ async function endTurn() {
     if (e.st.egg && !--e.st.egg) {
       const n = FOES[d.hatch];
       e.id = d.hatch;
-      e.hp = e.max = Math.floor(ri(...n.hp) * (G.daily ? 1 : [1, 1.12, 1.18][G.act]));
+      e.hp = e.max = Math.floor(ri(...n.hp) * (G.daily ? 1 : TOUGH[G.act]));
       e.st = e.st.brine ? { brine: e.st.brine } : {};
       e.i = 0;
       UI.fx('change', e);
@@ -1466,6 +1479,10 @@ function finishCombat() {
   }
   if (C.pays >= 3) UI.feat('paid');
   if (G.enc[0] === 'thirst' && G.relics.length <= 8) UI.feat('light');
+  if (has('vow')) rw.gold = 0;
+  // a bargain after the first two bosses: take one of two, or neither
+  if (k === 'boss' && !G.daily && G.act < ACTS.length - 1)
+    rw.deal = shuffle(Object.keys(RELICS).filter(r => RELICS[r].r === 'b' && !G.relics.includes(r))).slice(0, 2);
   if (rnd() < 0.4) rw.potion = randPotion();
   if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
   rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win']));
@@ -1499,6 +1516,7 @@ function finishCombat() {
   G.screen = 'reward';
 }
 function leaveReward() {
+  if (G.reward?.cards && has('stubb')) growR('stubb');
   G.reward = null;
   if (G.kind === 'boss') {
     if (G.daily) {

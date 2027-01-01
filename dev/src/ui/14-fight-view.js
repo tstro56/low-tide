@@ -88,6 +88,11 @@ const nowOn = (st, bl) => [
 ];
 // Everything about one enemy: its next move in full, what each effect means, and what is on it now
 function foeTip(e) {
+  if (has('blind'))
+    return tips([
+      [FOES[e.id].n, 'You cannot see what it will do. Watch how it stands: it looms before a big blow.'],
+      ...nowOn(e.st, e.block),
+    ]);
   const d = FOES[e.id],
     m = foeMove(e),
     say = [],
@@ -137,6 +142,7 @@ function foeTip(e) {
   return tips([[`${d.n}: ${m.n}`, say.join('. ') + '.'], ...more, ...nowOn(e.st, e.block)]);
 }
 function intent(e) {
+  if (has('blind')) return `<div class="int"><i>${motif('blind')}</i></div>`;
   const m = foeMove(e),
     o = [],
     ic = k => `<i>${motif(k)}</i>`;
@@ -166,7 +172,7 @@ const wasHp = new Map(),
 // Which picture: a shape changer has a second one
 const foeId = e => (FOES[e.id].pic || e.id) + (e.ph && FOES[e.id].shed ? '2' : '');
 const foeHtml = e =>
-  `<button class="unit foe" data-f="${e.uid}" data-p="${foeId(e)}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut', 'nurse', 'cutp', 'ray'].includes(e.id) ? 'drift' : ''}">${foePic(foeId(e))}</div><div class="inf"></div></button>`;
+  `<button class="unit foe" data-b="${BODYOF[e.id] || 'stand'}" data-f="${e.uid}" data-p="${foeId(e)}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut', 'nurse', 'cutp', 'ray'].includes(e.id) ? 'drift' : ''}">${foePic(foeId(e))}</div><div class="inf"></div></button>`;
 // Keep the creatures on screen in step with the fight: some climb out of a coat, some turn into something else
 const foesView = () => {
   const w = $('#foes');
@@ -196,6 +202,9 @@ function fight() {
   main.innerHTML = `<div id="cb">${scene(bgOf())}<div id="water">${rep(7, i => `<i style="top:${8 + i * 11}%;--t:${3.2 + ((i * 7) % 4)}s;--w:-${i * 1.3}s;--l:${90 + ((i * 53) % 120)}px"></i>`)}</div><div id="gauge"></div><div id="teach" hidden></div><div id="coach" hidden></div><div id="hint"></div><button class="btn" id="pay" hidden></button><button class="btn" id="keep" hidden>Tap a ghost to throw, or keep them</button><div id="field"><div id="crew"></div><div class="unit ${G.char === 'debt' ? 'owes' : ''}" id="me">${G.char === 'debt' ? `<div id="coll" data-due="0" aria-hidden="true">${img('g_coll')}</div>` : ''}<div class="it"></div><div class="pic">${heroPic(G.char)}</div><div class="inf"></div></div><div id="foes" class="n${C.en.length}">${C.en.map(foeHtml).join('')}</div></div>
  <div id="deckrow"><div id="hand"></div><div class="side" id="lft"><span id="en"></span><button class="pile" data-a="draw" data-k aria-label="Draw pile"></button></div><div class="side" id="rgt"><button class="btn low" id="un" aria-label="Undo" hidden>Undo</button><button class="btn" id="et">End turn</button><span class="ps"><button class="pile" data-a="exh" aria-label="Exhausted cards"></button><button class="pile" data-a="disc" data-k aria-label="Discard pile"></button></span></div></div><canvas id="fxc"></canvas><svg id="arrow"></svg><div id="ban"></div></div>`;
   FX.init($('#fxc'));
+  alivePics();
+  $('#cb').classList.add('enter');
+  setTimeout(() => $('#cb')?.classList.remove('enter'), 1100);
   AU.sfx('deal');
   sync();
   banner(G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n);

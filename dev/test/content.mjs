@@ -9,7 +9,7 @@ export function content() {
     bad = [],
     need = (ok, msg) => ok || bad.push(msg);
   const g = vm.runInNewContext(
-    `${b['data.js']}\n${b['art.js']}\n${b['engine.js']}\n;({KEYWORDS,SHORT,STATUS,CARDS,CHARS,RELICS,POTIONS,FOES,ACTS,ALT,GIFTS,EVENTS,DAILY,TWISTS,SLEEVES,OUTFITS,SETS,SETOF,FUSE,FEATS,LEVELS,ICONS,JOBS,KITS,kitDeck,ENCHANTS,AFFLICT,PATH2,PATHS,WEAR,outfitKey})`,
+    `${b['data.js']}\n${b['art.js']}\n${b['engine.js']}\n;({BODYOF,KEYWORDS,SHORT,STATUS,CARDS,CHARS,RELICS,POTIONS,FOES,ACTS,ALT,GIFTS,EVENTS,DAILY,TWISTS,SLEEVES,OUTFITS,SETS,SETOF,FUSE,FEATS,LEVELS,ICONS,JOBS,KITS,kitDeck,ENCHANTS,AFFLICT,PATH2,PATHS,WEAR,outfitKey})`,
     { document: {}, matchMedia: () => ({}) },
   );
   const img = n => fs.existsSync(path.join(ROOT, 'img', n + '.webp')),
@@ -76,6 +76,7 @@ export function content() {
   for (const d of g.DAILY)
     for (const x of d.d.split(' ')) need(g.CARDS[x.split('*')[0]]?.c === d.c, `daily ${d.n}: ${x} is not ${d.c}'s`);
   for (const t of g.TWISTS) need(g.RELICS[t], `twist ${t}`);
+  for (const e in g.FOES) need(g.BODYOF[e], `foe ${e}: not in BODY (16a-bodies), so it does not know how to move`);
   for (const [k, r] of Object.entries(g.RELICS)) {
     icon(r.i, `relic ${k}`);
     need(locks(r.lk), `relic ${k}: nothing opens lk ${r.lk}`);

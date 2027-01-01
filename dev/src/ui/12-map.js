@@ -46,8 +46,8 @@ const SEA = [
   ],
   SEAL = ['#5fb5a8', '#4a8d88', '#76649a', '#7fb58a', '#8fa9bb'];
 function drawMap(root, live) {
-  const H = 78,
-    top = 60,
+  const H = sideways() ? 64 : 78,
+    top = sideways() ? 40 : 60,
     h = top + ROWS * H + 120,
     go = live ? nextNodes() : [],
     isGo = n => go.some(g => g.r === n.r && g.c === n.c),

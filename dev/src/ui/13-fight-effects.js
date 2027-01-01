@@ -235,6 +235,7 @@ async function react(e) {
   if (me) AU.sfx('hurt', pw);
   cls(el, 'hitf', 90 + pw * 110);
   if (pw > 0.22) quake(pw);
+  jolt(u, pw);
   if (!calm) await wait(28 + pw * 85);
   cls(el, 'recoil', 380);
   if (me && pw > 0.35) cls($('#cb'), 'ouch', 420);
@@ -263,6 +264,7 @@ async function perform(e) {
       i.textContent = v.n;
       i.classList.add('now');
     }
+    if (v.d) windUp(u);
     await wait(230);
     if (!v.d) {
       cls(el, 'puffup', 420);
@@ -298,7 +300,11 @@ async function perform(e) {
       await wait(55);
     }
     if (from && !swing.size) cls(uel(from), from === 'p' || from.j ? 'atkR' : 'atkL', 420);
-    if (from && !swing.size) await wait(again ? 40 : 105);
+    if (from && !swing.size) {
+      if (from === 'p') windUp(from);
+      await wait(again ? 40 : 105);
+      lunge(from);
+    }
     // everyone hit by the same swing is struck together
     const group = [e];
     if (foe && kind !== 'brine') {
@@ -337,6 +343,7 @@ async function perform(e) {
     FX.die(at(u));
     AU.sfx(last ? 'final' : 'die');
     el.classList.add('dying');
+    for (const x of alive()) if (x !== u) jolt(x, 0.12);
     if (last && !calm) {
       FX.rate(rs * 0.45);
       cls(cb, 'finale', 900);
@@ -357,6 +364,7 @@ async function perform(e) {
     AU.sfx('burst');
     FX.burst(p);
     quake(1);
+    for (const x of alive()) jolt(x, 0.5);
     shout(`Burst ${v} ×2`);
     await wait(190);
     return;
@@ -407,6 +415,7 @@ async function perform(e) {
     if (u !== 'p' || !el) paint(u, e.hp, e.bl);
     else paint(u, e.hp, e.bl);
     FX.guard(at(u), v);
+    pose(u, 0.03, -0.07, 160);
     AU.sfx('block');
     pop(u, '+' + v, '#a9d2c8', 1);
     await wait(110);

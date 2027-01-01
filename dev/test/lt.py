@@ -5,10 +5,14 @@ from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SHOTS = ROOT / 'dev' / 'shots'
 PHONE, SMALL, BIG, DESK = (395, 736), (375, 600), (430, 860), (1280, 800)
+LAND, LAND2 = (852, 393), (667, 375)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+    def copyfile(self, a, b):
+        try: super().copyfile(a, b)
+        except (BrokenPipeError, ConnectionResetError): pass  # the page closed first
 
 
 class Server:

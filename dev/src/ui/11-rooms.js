@@ -81,11 +81,12 @@ const SCREENS = {
         `Spend them in shops. You will have ${G.gold + r.gold}.`,
       ],
       r.potion && ['potion', vial(r.potion), POTIONS[r.potion].n, POTIONS[r.potion].n, POTIONS[r.potion].d],
+      ...(r.deal || []).map((k, i) => ['deal' + i, motif(RELICS[k].i), 'Bargain', RELICS[k].n, RELICS[k].d]),
       r.relic && ['relic', motif(RELICS[r.relic].i), RELICS[r.relic].n, RELICS[r.relic].n, RELICS[r.relic].d],
     ].filter(Boolean);
     page(
       `<h2>${G.kind === 'boss' ? placeOf().n + ' is behind you' : 'Spoils'}</h2>${r.notes.map(n => `<p class="lead">${n}</p>`).join('')}
- ${loot.length ? `<div class="loot">${loot.map(l => `<button class="lt" data-o="${l[0]}"><i>${l[1]}</i><span>${l[2]}</span></button>`).join('')}</div>` : ''}
+ ${loot.length ? `<div class="loot">${loot.map(l => `<button class="lt ${l[0].startsWith('deal') ? 'under' : ''}" data-o="${l[0]}"><i>${l[1]}</i><span>${l[2]}</span></button>`).join('')}</div>` : ''}
  ${r.cards ? `<div class="row cards n${r.cards.length}">${r.cards.map(c => card(c, { attr: `data-o="c${c.uid}" ${flagOf(c)}` })).join('')}</div>` : ''}<div class="panel" id="pan"></div>`,
       'one',
     );
@@ -97,7 +98,7 @@ const SCREENS = {
         ? `${defList(explain(c))}<button class="btn" data-o="take">Take ${CARDS[c.id].n}${c.up ? '+' : ''}</button>`
         : l
           ? `<p><b>${l[3]}</b> ${l[4]}</p>${defList(defs(l[4]))}<button class="btn low" data-o="take">Take it</button>`
-          : `<p class="soft">${r.cards ? 'Tap a card to read it, then take one. ' : ''}${loot.length ? 'Anything you leave in the row above comes with you.' : ''}</p>`;
+          : `<p class="soft">${r.cards ? 'Tap a card to read it, then take one. ' : ''}${r.deal?.length ? 'A bargain has a price, so it stays here unless you take it. Take one at most. Everything else in the row comes with you.' : loot.length ? 'Anything you leave in the row above comes with you.' : ''}</p>`;
       if (!c && !l)
         $('#pan').insertAdjacentHTML(
           'beforeend',
@@ -112,6 +113,9 @@ const SCREENS = {
       } else if (k === 'relic') {
         gainRelic(r.relic);
         r.relic = null;
+      } else if (k.startsWith('deal')) {
+        gainRelic(r.deal[+k.slice(4)]);
+        r.deal = null;
       } else if (k === 'potion') {
         if (gainPotion(r.potion)) r.potion = null;
         else return false;
@@ -124,7 +128,7 @@ const SCREENS = {
         await upgradePick(1);
       }
       for (const l of loot)
-        if (l[0] !== 'mend' && r[l[0]]) if (!grab(l[0])) UI.note('Your vial belt is full, so the vial stays behind');
+        if (r[l[0]] && l[0] !== 'mend') if (!grab(l[0])) UI.note('Your vial belt is full, so the vial stays behind');
       leaveReward();
     };
     pan();

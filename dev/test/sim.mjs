@@ -23,7 +23,7 @@ const B=process.env.BUILD||'',rk2=c=>rk(c)+(B?(SETOF[c.id]===B?6:0)+(SETOF[c.id]
  if(s==='bless')await takeGift(G.gifts[0]);
  else if(s==='map'){trackHunt();const l=nextNodes();const w={hunt:6,rest:G.hp<G.max*.6?5:2,event:3,chest:3,shop:2,fight:2,elite:G.hp>G.max*.7?3:0,boss:1,hold:G.hp>G.max*.5?3:0,current:2};l.sort((a,b)=>w[b.type]-w[a.type]);enterNode(l[0])}
  else if(s==='combat'){startCombat();await bot();if(G.enc[0]==='thirst'){D.n++;D.r+=G.relics.length;D.g+=G.gold;D.p+=C.pays||0;D.w+=C.over==='win'}if(C.over==='lose')return{act:G.act,sal:salvage(),r:G.pos.r,by:G.enc.join('+'),deck:G.deck.length};finishCombat()}
- else if(s==='reward'){const r=G.reward;G.gold+=r.gold;if(r.relic)gainRelic(r.relic);if(r.potion)gainPotion(r.potion);if(r.mend)await upgradePick(1);if(r.cards&&G.deck.length<24)G.deck.push([...r.cards].sort((a,b)=>rk2(b)-rk2(a))[0]);leaveReward()}
+ else if(s==='reward'){const r=G.reward;G.gold+=r.gold;if(r.relic)gainRelic(r.relic);if(r.deal?.length)gainRelic(r.deal[0]);if(r.potion)gainPotion(r.potion);if(r.mend)await upgradePick(1);if(r.cards&&G.deck.length<24)G.deck.push([...r.cards].sort((a,b)=>rk2(b)-rk2(a))[0]);leaveReward()}
  else if(s==='event'){const e=EVENTS[G.ev.id],o=(typeof e.o==='function'?e.o():e.o).filter(o=>(!o.when||o.when())&&(!o.if||o.if()));await one(o).do();if(G.screen==='event')G.screen='map'}
  else if(s==='chest'){gainRelic(G.chest.id);G.screen='map'}
  else if(s==='shop'){const fz=ready().filter(f=>!B||SETOF[f[2]]===B);if(fz.length&&G.gold>=60){fuse(fz[0]);G.gold-=60;FZ.n++}for(const x of G.shop.cards)if(B&&x.c&&SETOF[x.c.id]===B&&G.gold>=x.p){G.gold-=x.p;G.deck.push(x.c)}for(const x of G.shop.relics)if(G.gold>=x.p){G.gold-=x.p;gainRelic(x.id)}G.screen='map'}

@@ -94,3 +94,37 @@
   #water i{opacity:.35;left:40%}
   .bubs i{bottom:calc(var(--z)*20)}
 }
+/* the hint stays a slim strip on phones, clear of what the enemies are planning */
+@media(max-width:640px){
+  #hint span{font-size:15px;line-height:1.2;padding:5px 10px}
+  #hint .gist,#hint .gist p{display:inline;margin:0}
+  #hint .more{display:inline;min-height:0;padding:0 2px;margin:0 0 0 4px;font-size:15px}
+}
+@media(max-width:640px){#hint{left:160px!important;right:6px!important}}
+/* phones held upright: give the back row room to be seen */
+@media(max-width:640px){
+  .card.h{top:var(--ct,72px)}
+  #foes.n2 .foe:nth-child(1){padding-bottom:min(13.5vh,120px)}
+  #foes.n3 .foe:nth-child(2){padding-bottom:min(14.5vh,130px)}
+}
+/* short phones: smaller cards and a tighter middle, so the creatures keep their size */
+@media(max-width:640px) and (max-height:690px){
+  :root{--cw:106px;--ct:62px}
+  #bar{padding:3px 8px}
+  #rel{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .ric{width:30px;height:30px;flex:none}
+  #field{padding:38px 6px 0}
+  #gauge{top:4px;padding:3px 9px 3px 5px;gap:6px;font-size:13px}
+  #gauge svg,#gauge>i{width:34px;height:34px}
+  #gauge b{font-size:18px}
+  .int{min-height:28px;margin-bottom:1px}
+  .hp{height:19px}
+  .hp span{line-height:16px;font-size:14px}
+  .sts{min-height:22px;padding-top:1px}
+  #me{--h:170px}
+  #deckrow{height:calc(var(--cw)*1.42 + 70px + env(safe-area-inset-bottom))}
+  #deckrow:has(#hand.two){--cw:128px;height:262px}
+  #foes.n2 .foe:nth-child(1){padding-bottom:58px}
+  #foes.n3 .foe:nth-child(2){padding-bottom:62px}
+  #keep{bottom:220px}
+}

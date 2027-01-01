@@ -124,7 +124,7 @@ def crew():
         g=G(s); g['eye']=True; L,col,rim,T=etch(g,{4:'#8fd6cc'}); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],n,420 if s<153 else 640)
     a=cv2.imread(OUT+'f_captain.webp',-1); cv2.imwrite(OUT+'h_cap.webp',a[:,::-1],[cv2.IMWRITE_WEBP_QUALITY,84])
 def newicons():
-    a=cv2.imread(OUT+'icons.webp',-1)[:960]; N=['spyglass','duck','spoon','net','saw','rivet','bubble','pocket','gherkin','ribbon','boat','door','scales','key','watch']; at=np.zeros((1120,1600,4),np.uint8); at[:960]=a
+    a=cv2.imread(OUT+'icons.webp',-1)[:960]; N=['spyglass','duck','spoon','net','saw','rivet','bubble','pocket','gherkin','ribbon','boat','door','scales','key','watch','blind','glassh','cement','leaky','snob','bowl','barn','tally','dough','stubb']; at=np.zeros((1280,1600,4),np.uint8); at[:960]=a
     for j,n in enumerate(N):
         g=G(160+j if j<12 else 458+j); g['eye']=True; L,col,rim,T=etch(g,{8:'#9cc26a'}); im=INK*(1-L[...,None])+col*L[...,None]; f=cv2.GaussianBlur(im.astype(np.float32),(0,0),2); im=im*.65+np.where(g['c'][...,None],np.minimum(col*.55,1),im)*.35; im=np.where((g['mat']==9)[...,None],INK,im); s=g['c'].astype(np.uint8); rim=(cv2.dilate(s,EL(9))-cv2.erode(s,EL(5))).astype(np.float32); im=im*(1-(rim*.9)[...,None])+BONE*(rim*.9)[...,None]
         al=np.clip(cv2.GaussianBlur(cv2.dilate(s,EL(11)).astype(np.float32),(0,0),1.3),0,1); q=np.dstack([im,al]).astype(np.float32); y,x=np.where(al>.05); c=((y.min()+y.max())//2,(x.min()+x.max())//2); r=max(y.max()-y.min(),x.max()-x.min())//2+4; q=np.pad(q,((r,r),(r,r),(0,0)))[c[0]:c[0]+2*r,c[1]:c[1]+2*r]

@@ -30,3 +30,7 @@
 #ban{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:40}
 #ban span{font:800 44px/1 Grenze,serif;background:var(--ink);padding:14px 34px;text-align:center;animation:ban 1s var(--out) forwards}
 @keyframes ban{0%{transform:scaleX(0)}25%,70%{transform:none;opacity:1}100%{opacity:0}}
+/* a crowded hand on a phone: two rows of small cards with names you can read */
+#hand.two .card.h:not(.sel) .tx{visibility:hidden}
+#hand.two .card.h:not(.sel) .nm{left:3%;width:94%;top:46%;height:30%;white-space:normal;font-size:1.78em;line-height:.92;padding:.12em .1em;background:var(--bone);border-radius:.15em}
+#hand.two .card.h:not(.sel) .co{width:28%;height:20%;left:1%;top:1%;font-size:2em;background:var(--bone);border-radius:50%}

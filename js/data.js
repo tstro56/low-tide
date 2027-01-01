@@ -376,11 +376,11 @@ const path2=id=>{const d=CARDS[id];if(PATH2[id])return PATH2[id];if(d.y==='P')re
 const CHARS={
  diver:{n:'The Diver',sleeve:'helmet',hp:84,relic:'gauge0',deck:['d_kick','d_kick','d_kick','d_kick','d_brace','d_brace','d_brace','d_brace','d_bear','d_blow'],
   d:'Owes money in four ports. The Duchess went down with enough gold to fix that. Hoards Pressure, then spends it on one enormous hit.',mech:'Pressure and Burst'},
- salt:{n:'The Saltwife',sleeve:'moon',hp:76,relic:'penny',deck:['s_hook','s_hook','s_hook','s_hook','s_shawl','s_shawl','s_shawl','s_shawl','s_rub','s_turn'],
+ salt:{n:'The Saltwife',sleeve:'moon',hp:72,relic:'penny',deck:['s_hook','s_hook','s_hook','s_hook','s_shawl','s_shawl','s_shawl','s_shawl','s_rub','s_turn'],
   d:'Married the sea. Now he is keeping a Duchess at the bottom, and she would like a word. Plays the turning tide and lets Brine do the killing.',mech:'Tide and Brine'},
  cap:{n:'The Drowned Captain',lk:'captain',lock:'Beat Captain Fathom, the boss of the Wreckyard, to find out who.',sleeve:'skull',hp:66,relic:'call',deck:['k_cut','k_cut','k_cut','k_cut','k_coat','k_coat','k_coat','k_coat','k_muster','k_plank'],
   d:'Guarded the Duchess\'s door for ninety years. He would like his ship back. Commands a ghost crew that fights beside him, right up until he needs something to throw.',mech:'Ghosts and Overboard'},
- debt:{n:'The Debtor',lk:'debtor',lock:'Beat the Duchess with anyone to find out who.',sleeve:'dice',hp:66,relic:'iou',deck:['b_card','b_card','b_card','b_card','b_bluff','b_bluff','b_bluff','b_bluff','b_tab','b_double'],
+ debt:{n:'The Debtor',lk:'debtor',lock:'Beat the Duchess with anyone to find out who.',sleeve:'dice',hp:70,relic:'iou',deck:['b_card','b_card','b_card','b_card','b_bluff','b_bluff','b_bluff','b_bluff','b_tab','b_double'],
   d:'Lost his boat, his good name and one of his hands, in that order. He would like to bet the other one. Hits far too hard on borrowed money, and has five turns to win, pay up, or blame somebody else.',mech:'Debt and the Collector'}};
 const ENCHANTS={ // permanent changes to one card
  barbed:{n:'Barbed',i:'urchin',on:'A',d:'+4 damage on every hit.'},
@@ -395,10 +395,10 @@ const AFFLICT={ // enemies put these on your cards for one combat
  tang:{n:'Tangled',i:'kelp',d:'Costs 1 more. Beat any Stalk or Tangleweed and all your cards come free.'},
  stung:{n:'Stung',i:'drop',d:'Lose 2 HP when you play it.'}};
 const RELICS={
- gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 5 Pressure.',start:()=>X.press(5)},
- penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 3 Brine to ALL enemies.',start:()=>X.all('brine',3)},
- call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 4 Block.',over:()=>X.rawBlock(4)},
- iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Win a fight while you owe money to heal 3 HP.',win:()=>{if(C.owe)heal(3)}},
+ gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 5 Pressure and 5 Block.',start:()=>{X.press(5);X.rawBlock(5)}},
+ penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 2 Brine to ALL enemies.',start:()=>X.all('brine',2)},
+ call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 8 Block.',over:()=>X.rawBlock(8)},
+ iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Start each combat with 8 Block. Win while you owe money to heal 4 HP.',start:()=>X.rawBlock(8),win:()=>{if(C.owe)heal(4)}},
  flask:{n:'Warm Flask',r:'c',i:'bottle',d:'Heal 4 HP after each combat.',win:()=>heal(4)},
  plate:{n:'Barnacle Plate',r:'c',i:'plate',d:'Start each combat with 8 Block.',start:()=>X.rawBlock(8)},
  hookear:{n:'Fishhook Earring',r:'c',i:'hook',d:'Start each combat with 1 Strength.',start:()=>X.me('str',1)},
@@ -449,22 +449,34 @@ const KITS={
   {n:'The Iron Suit',d:'Hold it all in. The Pressure makes you hit harder.',relic:'bolts',deck:'d_kick*4 d_brace*3 d_bear d_wind d_weight'}],
  salt:[{n:'Salt and Jars',d:'Cover them in Brine and wait.',relic:'penny',deck:CHARS.salt.deck.join(' ')},
   {n:'The Moon\'s Almanac',d:'Turn the tide again and again.',relic:'almanac',deck:'s_hook*4 s_shawl*3 s_turn s_eddy s_lap'},
-  {n:'The Wrecker\'s Lamp',d:'Hit as the water leaves. Hide as it returns.',relic:'lampw',deck:'s_hook*4 s_shawl*4 s_under s_both'}],
+  {n:'The Wrecker\'s Lamp',d:'Hit as the water leaves. Hide as it returns.',relic:'lampw',deck:'s_hook*4 s_shawl*4 s_under s_rub'}],
  cap:[{n:'One for the Plank',d:'Bring them aboard to throw them off again.',relic:'call',deck:CHARS.cap.deck.join(' ')},
-  {n:'Full Watch',d:'Start with a crew, and keep them.',relic:'rolls',deck:'k_cut*4 k_coat*4 k_together k_look'},
+  {n:'Full Watch',d:'Start with a crew, and keep them.',relic:'rolls',deck:'k_cut*4 k_coat*4 k_cut k_look'},
   {n:'The Empty Ship',d:'No crew. Only you, and you are furious.',relic:'chair',deck:'k_cut*4 k_coat*3 k_duel*2 k_quiet'}],
  debt:[{n:'The High Roller',d:'Borrow big and win before it is due.',relic:'iou',deck:CHARS.debt.deck.join(' ')},
   {n:'The Con Man',d:'Run up a debt and make them pay it.',relic:'badge',deck:'b_card*4 b_bluff*3 b_bill*2 b_ante'},
   {n:'The Honest Man',d:'Borrow, pay it back, feel wonderful.',relic:'piggy',deck:'b_card*3 b_bluff*3 b_coat b_change b_double b_tab'}]};
 Object.assign(RELICS,{
- hose:{n:'Leaky Hose',r:'s',i:'valve',d:'Gain 2 Pressure at the start of each turn. The first time you Vent each turn, draw 1.',turn:()=>X.press(2),vent:()=>{if(C.hoseT!==C.turn){C.hoseT=C.turn;X.draw(1)}}},
- bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 2 more.'},
- almanac:{n:'Tide Almanac',r:'s',i:'book',d:'Every 6th time the Tide turns in a fight, gain 1 energy.',tide:()=>{if(C.tideN%6===0)X.energy(1)}},
- lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 3 more. Flow: start your turn with 3 Block.',turn:()=>{if(X.flow())X.rawBlock(3)}},
- rolls:{n:'Crew List',r:'s',i:'ribbon',d:'Start each combat with a Bosun aboard.',start:()=>X.aboard('bos')},
- chair:{n:'Empty Chair',r:'s',i:'door',d:'With no ghosts aboard, your hits deal 3 more and you gain 3 Block at the start of each turn.',turn:()=>{if(!C.crew.length)X.rawBlock(3)}},
- badge:{n:'Somebody Else\'s Badge',r:'s',i:'eye',d:'Start each combat owing 6. Whenever you Pin debt, apply 1 Weak.',start:()=>X.borrow(6),pinned:t=>X.st(t,'weak',1)},
+ hose:{n:'Leaky Hose',r:'s',i:'valve',d:'Gain 1 Pressure at the start of each turn. The first time you Vent each turn, draw 1 and gain 3 Block.',turn:()=>X.press(1),vent:()=>{if(C.hoseT!==C.turn){C.hoseT=C.turn;X.rawBlock(3);X.draw(1)}}},
+ bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 3 more.'},
+ almanac:{n:'Tide Almanac',r:'s',i:'book',d:'Every 7th time the Tide turns in a fight, gain 1 energy.',tide:()=>{if(C.tideN%7===0)X.energy(1)}},
+ lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 2 more. Flow: start your turn with 1 Block.',turn:()=>{if(X.flow())X.rawBlock(1)}},
+ rolls:{n:'Crew List',r:'s',i:'ribbon',d:'Start each combat with a Gunner aboard.',start:()=>X.aboard('gun')},
+ chair:{n:'Empty Chair',r:'s',i:'door',d:'With no ghosts aboard, your hits deal 3 more and you gain 4 Block at the start of each turn.',turn:()=>{if(!C.crew.length)X.rawBlock(4)}},
+ badge:{n:'Somebody Else\'s Badge',r:'s',i:'eye',d:'Start each combat owing 8. Whenever you Pin debt, apply 1 Weak.',start:()=>X.borrow(8),pinned:t=>X.st(t,'weak',1)},
  piggy:{n:'Cracked Piggy Bank',r:'s',i:'coin',d:'Whenever you Repay, gain 4 Block.',repaid:()=>X.rawBlock(4)}});
+Object.assign(RELICS,{ // r:'b' is offered only after a boss: great power with a price, and you may say no
+ blind:{n:'Bosun\'s Blindfold',r:'b',i:'blind',d:'Gain 1 energy each turn. You can no longer see what enemies are about to do.',e:1},
+ glassh:{n:'Glass Harpoon',r:'b',i:'glassh',d:'Your attacks deal 40% more damage. Enemies hit you for 25% more.'},
+ cement:{n:'Cement Shoes',r:'b',i:'cement',d:'Gain 8 Block at the start of each turn. Draw 1 fewer card each turn.',turn:()=>X.rawBlock(8)},
+ leaky:{n:'Leaky Lifeboat',r:'b',i:'leaky',d:'Gain 1 energy each turn. Lose 2 HP at the start of each turn.',e:1,turn:()=>hurtMe(2,true)},
+ snob:{n:'Snob\'s Monocle',r:'b',i:'snob',d:'Card rewards are always rare, but you are only shown one.'},
+ vow:{n:'Vow of Poverty',r:'b',i:'bowl',d:'Gain 1 energy each turn. Fights no longer pay pearls.',e:1},
+ // These start small and grow for the rest of the run. G.grow holds how far each has come
+ barn:{n:'Hungry Barnacle',r:'u',i:'barn',d:'Start each combat by dealing 1 damage to ALL enemies for each fight won since you found it, up to 15.',start:()=>{if(grown('barn'))X.rawAll(grown('barn'))},win:()=>growR('barn',15),count:()=>grown('barn')},
+ tally:{n:'Tally Stick',r:'u',i:'tally',d:'Start each combat with 4 Block, and 4 more for each elite or boss beaten since you found it.',start:()=>X.rawBlock(4+4*grown('tally')),win:()=>{if(G.kind!=='fight')growR('tally')},count:()=>grown('tally')},
+ dough:{n:'Sourdough Starter',r:'c',i:'dough',d:'Heal 1 HP after each fight, and 2 more for each air pocket you have taken it to. It likes the stove.',win:()=>heal(1+2*grown('dough')),enter:t=>{if(t==='rest')growR('dough')},count:()=>1+2*grown('dough')},
+ stubb:{n:'Stubborn Pearl',r:'r',i:'stubb',d:'Each time you leave a card reward behind, it grows. Every 2nd time adds 1 Strength at the start of each combat.',start:()=>{const n=Math.floor(grown('stubb')/2);if(n)X.me('str',n)},count:()=>grown('stubb')}});
 const POTIONS={
  fire:{n:'Lamp Oil',i:'lamp',col:'#f0583a',t:1,d:'Deal 20 damage.',do:(x,t)=>x.raw(t,20)},
  wall:{n:'Liquid Hull',i:'plate',col:'#6fa9a3',d:'Gain 14 Block.',do:x=>x.rawBlock(14)},
@@ -549,6 +561,16 @@ const FOES={
  mimic:{n:'Hungry Chest',hp:[165,175],elite:1,s:1.1,m:[{n:'Creak',b:20,self:{str:4}},{n:'Chomp',d:21},{n:'Spit Coins',d:9,x:2,add:['gold',2]}]},
  thirst:{n:'The Duchess',hp:[250,250],boss:1,greed:1,s:1.6,pay:{n:'Count the Coins',b:10},m:[{n:'Good Evening',d:12,add:['gold',2]},{n:'Look at Me',st:{weak:2,frail:2},b:14,self:{str:1}},{n:'Her Many Hands',d:5,x:4},{n:'Join the Collection',d:34,worst:1}],
   m2:[{n:'Thief!',b:20,self:{str:2},add:['gold',3]},{n:'Mine, Mine',d:12,x:2,h:8},{n:'Weigh Him Down',st:{vuln:2},aff:['barn',4],b:10},{n:'Drag Him Under',d:40,worst:1}]}};
+// How each creature's body moves. ui/14a-alive.js bends the pictures, 08-motion.css has the entrances, lunges and deaths
+const BODY={
+ float:'jelly octo squid siren angler naut hag snuff ghoul figure',
+ swim:'gull moray cutp nurse shark pike dragon ray pup',
+ sway:'weed forest stalk boneworm worm eyes stayed mender',
+ crawl:'crab lob pod hermit slug urchin rat hand hatch',
+ stand:'otter whaler purser quarter captain coat gent porter pockle drum butler maid footman',
+ heavy:'collect thirst saint warden mimic clam pearl',
+ hang:'port star cannon'};
+const BODYOF=Object.fromEntries(Object.entries(BODY).flatMap(([b,l])=>l.split(' ').map(k=>[k,b])));
 const ACTS=[
  {n:'The Shallows',sub:'Warm water, bright coral, bad tempers',elder:0,easy:[['crab'],['gull','gull'],['slug'],['jelly','gull'],['octo'],['hermit'],['cutp']],hard:[['octo','gull'],['clam','jelly'],['clam','octo'],['gull','gull','gull'],['crab','urchin'],['jelly','slug'],['urchin','urchin','gull'],['jelly','jelly'],['nurse','crab'],['gull','lob','gull'],['nurse','lob'],['hermit','gull'],['cutp','urchin']],elite:[['warden'],['moray','moray']],boss:['mender']},
  {n:'The Wreckyard',sub:'Everyone else who came for the gold',elder:1,easy:[['hand'],['rat','rat'],['figure'],['cannon','rat'],['port','star'],['gent'],['porter'],['pup']],hard:[['purser','rat'],['purser','cannon'],['port','star','rat'],['hand','cannon'],['rat','rat','rat'],['ghoul','rat'],['figure','rat'],['ghoul','cannon'],['drum','hand'],['drum','rat','rat'],['porter','rat'],['porter','cannon'],['drum','figure']],elite:[['quarter'],['siren']],boss:['captain']},

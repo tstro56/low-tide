@@ -134,6 +134,20 @@ async def pockle(b, url):
         await g.js("()=>{const[r,c]=G.hunt.at;G.pos={r,c};enterNode(G.map[r][c]);show()}"); await g.p.wait_for_timeout(1700); check('it is cornered' + S, await g.js('[C.en[0].id,!!G.cornered]'), ['octo', True])
         check('no errors with Mr. Pockle' + S, g.errs, []); await g.ctx.close()
 
+async def hands(b, url):
+    D = ['d_kick', 'd_brace', 'd_bear', 'd_blow', 'd_jet', 'd_lungs', 'd_hammer', 'd_steam', 'd_fuse', 'd_geyser']
+    for size in (SMALL, PHONE, LAND, LAND2):
+        g = await Game.open(b, url, size); S = f' at {size[0]}x{size[1]}'; M = g.p.mouse
+        await g.fight('diver', D, ['crab', 'octo']); await g.js('()=>{C.hand=G.deck.slice(0,10);sync()}'); await g.p.wait_for_timeout(500)
+        l, top, w = await g.js("(()=>{const r=document.querySelector('#hand').getBoundingClientRect();return[r.left,r.top,r.width]})()"); seen = set()
+        rows = [(top + 50, 152, w - 152)] if size[0] > size[1] else [(top + 100, 30, w - 30), (top + 215, 30, w - 30)]
+        await M.move(w / 2, rows[0][0]); await M.down()
+        for y, x0, x1 in rows:
+            for k in range(25): await M.move(x0 + (x1 - x0) * k / 24, y); await g.p.wait_for_timeout(25); seen.add(await g.js("document.querySelector('.card.sel')?.dataset.uid"))
+        await M.up(); check('a finger can read all ten cards' + S, len(seen - {None}), 10)
+        check('creatures are big and nothing hangs off the screen' + S, await g.js("[[...document.querySelectorAll('.foe .pic')].every(p=>p.clientHeight>=(innerWidth>innerHeight?105:60)),['#et','#en','#gauge'].every(q=>{const r=document.querySelector(q).getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})]"), [True, True])
+        check('creatures move' + S, await g.js("document.querySelectorAll('.pic.live canvas').length"), 3); check('no errors with a full hand' + S, g.errs, []); await g.ctx.close()
+
 async def menus(b, url):
     for size in (SMALL, DESK):
         g = await Game.open(b, url, size, init=ALL_OPEN)
@@ -153,7 +167,7 @@ async def main(only):
     async with async_playwright() as pw:
         with Server() as s:
             b = await pw.chromium.launch(); U = s.url
-            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'offline': lambda: offline(b, U)}
+            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'hands': lambda: hands(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'offline': lambda: offline(b, U)}
             async def run(k):
                 try: await parts[k]()
                 except Exception as e: print(f'FAIL {k} stopped: {str(e).splitlines()[0]} at {traceback.extract_tb(e.__traceback__)[1].lineno}', flush=True)
