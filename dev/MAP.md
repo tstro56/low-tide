@@ -70,3 +70,5 @@ The first 55 icons, the vials and the elders came from old drawings and have no 
 - No text box may pop up while a card is being chosen: iPhones may cancel the tap.
 - Class names are shared by the whole page: `.tx` is card text, `.mi` a menu line.
 - `UI.*` hooks must also work when nothing fills them in, because the bot plays without a screen.
+
+**Look up one function:** `sh dev/graph.sh hurtFoe` prints its code and every use. Optional; the game never depends on it.
