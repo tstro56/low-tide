@@ -15,10 +15,10 @@ const KITS={
   {n:'The Honest Man',d:'Borrow, pay it back, feel wonderful.',relic:'piggy',deck:'b_card*3 b_bluff*3 b_coat b_change b_double b_tab'}]};
 Object.assign(RELICS,{
  hose:{n:'Leaky Hose',r:'s',i:'valve',d:'Gain 1 Pressure at the start of each turn. The first time you Vent each turn, draw 1 and gain 2 Block.',turn:()=>X.press(1),vent:()=>{if(C.hoseT!==C.turn){C.hoseT=C.turn;X.rawBlock(2);X.draw(1)}}},
- bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Start each combat with 2 Pressure. Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 2 more.',start:()=>X.press(2)},
+ bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Start each combat with 4 Pressure. Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 2 more.',start:()=>X.press(4)},
  almanac:{n:'Tide Almanac',r:'s',i:'book',d:'Every 8th time the Tide turns in a fight, gain 1 energy.',tide:()=>{if(C.tideN%8===0)X.energy(1)}},
- lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 3 more. Flow: start your turn with 3 Block.',turn:()=>{if(X.flow())X.rawBlock(3)}},
+ lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 2 more. Flow: start your turn with 2 Block.',turn:()=>{if(X.flow())X.rawBlock(2)}},
  rolls:{n:'Crew List',r:'s',i:'ribbon',d:'Start each combat with a Bosun aboard.',start:()=>X.aboard('bos')},
  chair:{n:'Empty Chair',r:'s',i:'door',d:'Start each combat with 2 Strength. With no ghosts aboard, your hits deal 3 more and you gain 6 Block at the start of each turn.',start:()=>X.me('str',2),turn:()=>{if(!C.crew.length)X.rawBlock(6)}},
  badge:{n:'Somebody Else\'s Badge',r:'s',i:'eye',d:'Start each combat owing 4. Whenever you Pin debt, apply 1 Weak.',start:()=>X.borrow(4),pinned:t=>X.st(t,'weak',1)},
- piggy:{n:'Cracked Piggy Bank',r:'s',i:'coin',d:'Whenever you Repay, gain 6 Block.',repaid:()=>X.rawBlock(6)}});
+ piggy:{n:'Cracked Piggy Bank',r:'s',i:'coin',d:'Whenever you Repay, gain 5 Block.',repaid:()=>X.rawBlock(5)}});

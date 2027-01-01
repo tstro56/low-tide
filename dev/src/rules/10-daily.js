@@ -37,6 +37,7 @@ function newDaily(day) {
     }
   }
   G.place = null;
+  G.foil = null;
   G.gold = [90, 160, 220][p.act];
   G.map = genMap();
   G.pos = null;

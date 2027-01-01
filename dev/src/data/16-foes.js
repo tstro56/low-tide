@@ -15,7 +15,7 @@ const FOES={
  otter:{n:'Otter with a Rock',hp:[34,38],s:.95,m:[{n:'Crack It Open',d:4,x:2},{n:'The Rock',d:11},{n:'Float',b:6,h:6}]},
  weed:{n:'Tangleweed',hp:[24,28],s:.8,vine:1,m:[{n:'Tangle',d:3,aff:['tang',2]},{n:'Squeeze',d:8}]},
  stayed:{n:'The One Who Stayed',hp:[86,92],elite:1,s:1.25,m:[{n:'Hold Breath',b:10,self:{str:2}},{n:'Harpoon',d:15},{n:'Take Root',b:8,aff:['tang',3]},{n:'Let Go',d:7,x:2}]},
- forest:{n:'The Forest Itself',hp:[92,92],boss:1,heart:1,s:1.45,st:{rooted:1},m:[{n:'Sway',d:4,x:2},{n:'Choke',d:4,aff:['tang',3]},{n:'Grow Back',b:6,grow:2},{n:'Drop Seeds',b:8,add:['seed',2]},{n:'Lean on You',d:12}],
+ forest:{n:'The Forest Itself',hp:[86,86],boss:1,heart:1,s:1.45,st:{rooted:1},m:[{n:'Sway',d:4,x:2},{n:'Choke',d:4,aff:['tang',3]},{n:'Grow Back',b:6,grow:2},{n:'Drop Seeds',b:8,add:['seed',2]},{n:'Lean on You',d:12}],
   m2:[{n:'Overgrow',grow:3,self:{str:1}},{n:'Thrash',d:3,x:4},{n:'Shut Out the Light',d:15}]},
  stalk:{n:'Stalk',hp:[10,12],s:.72,vine:1,m:[{n:'Lash',d:3},{n:'Reach',d:2,aff:['tang',1]}]},
  // The Whale Graveyard (the other Act 2)
@@ -41,6 +41,20 @@ const FOES={
  // Waits in Act 2 when you ARE Captain Fathom
  coat:{n:'Your Empty Coat',hp:[170,170],boss:1,s:1.5,m:[{n:'Salute',b:12,self:{str:1}},{n:'Your Own Sabre',d:9,x:2},{n:'Your Own Trick',d:6,echo:1},{n:'Turn Out Your Pockets',d:10,add:['gold',2]}],
   m2:[{n:'Come Unstitched',b:16,self:{str:2},st:{vuln:2}},{n:'Buttons',d:4,x:4},{n:'Put Me Back On',d:22}]},
+ // The second boss of each act. ex: who it was married to, row: what it throws at them. swallow: you are inside it until you cut through its belly.
+ // toll: what the Ferryman asks for this turn, easy: what he does if he gets it
+ mort:{n:'Mortimer',hp:[94,94],boss:1,ex:'dot',s:1.2,rage:'Dot?',st:{spat:1},m:[{n:'That Was My Lamp',row:7,b:6},{n:'Big Claw',d:15},{n:'You Never Liked It',row:8},{n:'Pipe Smoke',d:10,st:{weak:1}}],
+  m2:[{n:'Sits Down',b:8},{n:'Nobody to Shout At',d:10,x:2},{n:'Throws the Lamp',d:22,self:{str:2}},{n:'Howl',d:6,x:3,self:{str:3}}]},
+ dot:{n:'Dot',hp:[94,94],boss:1,side:1,ex:'mort',s:1.2,rage:'Mortimer?',st:{spat:1},m:[{n:'Good Hot Pan',d:13},{n:'Sixty Years',row:8},{n:'Over Her Glasses',d:9,st:{vuln:1}},{n:'Keep the Lamp',row:7,b:6}],
+  m2:[{n:'Puts Down the Pan',b:8},{n:'Picks It Up Again',d:20},{n:'Scrambled',d:7,x:3},{n:'Who Will Do the Crossword',d:14,self:{str:3}}]},
+ gulp:{n:'Old Open-Wide',hp:[240,240],boss:1,gulp:1,s:1.5,m:[{n:'Gape',b:10,st:{vuln:1}},{n:'Snap',d:21},{n:'Breathe In',d:6,b:10},{n:'Swallow You',d:13,swallow:1}],
+  m2:[{n:'Churn',d:8,x:2},{n:'Squeeze',d:20},{n:'Hiccup',d:13,aff:['stung',2]}]},
+ ferry:{n:'The Ferryman',hp:[215,215],boss:1,s:1.5,m:[{n:'Exact Change',d:26,worst:1,toll:'gold',easy:{n:'Much Obliged',d:13}},{n:'Mind the Oar',d:10,x:3,worst:1,toll:'card',easy:{n:'Steady',d:10,b:10}},{n:'Rock the Boat',d:20,st:{weak:1,frail:1},worst:1,toll:'hp',easy:{n:'Smooth Water',d:12}}],
+  m2:[{n:'No Return Tickets',d:34,worst:1,toll:'gold',easy:{n:'Much Obliged',d:17}},{n:'Deep Water',d:12,x:3,worst:1,toll:'card',easy:{n:'Steady',d:14,b:10}},{n:'Capsize',d:28,st:{vuln:1},worst:1,toll:'hp',easy:{n:'Smooth Water',d:15}}]},
+ // Marked monsters: one on every map, always avoidable, guarding a relic you can see
+ grudge2:{n:'Old Grudge',hp:[80,86],elite:1,mark:1,s:1.3,st:{keeps:1},m:[{n:'Settle Up',d:5},{n:'Count It Again',b:12},{n:'With Interest',d:6}]},
+ pale:{n:'The Pale Sleeper',hp:[150,158],elite:1,mark:1,sleeps:1,s:1.35,st:{asleep:3},m:[{n:'Snore',b:10,self:{str:2}}],m2:[{n:'Who Woke Me',d:17},{n:'Tail',d:8,x:2},{n:'Roll Over',d:12,b:12}]},
+ gloom:{n:'Lights Out',hp:[212,222],elite:1,mark:1,s:1.3,st:{eats:1},m:[{n:'Lure',st:{vuln:2},b:12},{n:'Snap',d:23},{n:'Put Out the Light',d:10,aff:['dark',4]},{n:'Thrash',d:8,x:3}]},
  // They change shape. shed: switches to m2 (and to picture f_<id>2) the moment it drops to half HP. spill: who climbs out when it dies. hatch: what it becomes when its egg runs out.
  hermit:{n:'Crab in a Teapot',hp:[37,41],s:.95,shed:{vuln:9},st:{pot2:1},m:[{n:'Lid Down',b:9},{n:'Clatter',d:7,b:4},{n:'Spout',d:10}],m2:[{n:'Where Is My Pot',d:6,x:2},{n:'Indecent',d:12}]},
  gent:{n:'The Tall Gentleman',hp:[46,50],s:1.2,spill:['rat','rat','rat'],st:{coats:1},m:[{n:'Good Evening',d:6,x:2},{n:'Squeak',b:8,self:{str:1}},{n:'Umbrella',d:14}]},

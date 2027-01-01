@@ -119,7 +119,7 @@ P('cap');X.aboard('gun');await use('k_point');t('point',H()[0]+H()[1],10);
 P('cap');X.aboard('bos');X.aboard('cook');await use('k_arms');t('to arms',[C.crew.map(g=>g.j),ps('rank')],[['gun','gun'],1]);
 P('cap');X.aboard('gun');X.aboard('gun');await use('k_bells');t('eight bells',[C.crew.length,H()[0]+H()[1],C.lost],[0,8,2]);
 P('cap');await use('k_recruit');hurtFoe(C.en[1],999);t('recruit',C.crew.length,1);
-P('cap');C.lost=3;await use('k_haunt');C.p.block=99;await endTurn();t('haunt',H()[0]+H()[1],6);
+P('cap');C.lost=3;await use('k_haunt');C.p.block=99;C.en.forEach(e=>e.i=1);await endTurn();t('haunt',H()[0]+H()[1],6);
 P('cap');await use('k_table');t('table free',cost(make('k_cut')),0);await use('k_cut');t('table',[H()[0],cost(make('k_cut'))],[12,1]);
 P('cap');await use('k_mate');X.aboard('gun');X.aboard('gun');await X.crewAct();t('mate',H()[0]+H()[1],16);
 P('debt');X.borrow(5);await use('b_wire');t('wire early',H()[0],9);C.due=2;await use('b_wire');t('wire',H()[0],27);
@@ -131,7 +131,7 @@ P('debt');{const c=make('b_ride');C.hand=[c];await playCard(c,C.en[0]);C.disc=[]
 P('debt');X.borrow(40);await use('b_broke');t('bankrupt',D(),[0,0]);
 P('debt');await use('b_friend');X.borrow(4);C.due=1;G.hp=30;C.p.block=99;await endTurn();t('old friend',[ps('str'),G.hp],[4,30]);
 G=null;C=null;for(const ch in KITS)for(let k=0;k<3;k++){newRun(ch,9,0,k);t('kit '+KITS[ch][k].n,[G.deck.length,G.relics],[10,[KITS[ch][k].relic]]);G.map=genMap();G.kind='fight';G.enc=['crab','crab'];startCombat();C.p.block=99;await endTurn();n++}
-P('diver',[],['crab']);G.relics=['bolts'];C.press=17;C.p.block=99;{const h=G.hp;C.hand=[];await endTurn();t('bolts limit',G.hp,h)}await use('d_kick');t('bolts hit',H()[0],8);`;
+P('diver',[],['crab']);C.en[0].i=1;G.relics=['bolts'];C.press=17;C.p.block=99;{const h=G.hp;C.hand=[];await endTurn();t('bolts limit',G.hp,h)}await use('d_kick');t('bolts hit',H()[0],8);`;
 
 const creatures = String.raw`
 P('diver',[],['hermit']);C.en[0].max=C.en[0].hp=40;C.en[0].i=0;hurtFoe(C.en[0],20);t('teapot breaks',[C.en[0].ph,C.en[0].st.vuln,C.en[0].st.pot2||0,foeMove(C.en[0]).n],[1,9,0,'Where Is My Pot']);
@@ -173,8 +173,31 @@ P('diver',['d_kick','d_kick','d_kick','d_kick','d_kick','d_brace'],['captain']);
 P('diver',['d_kick','d_kick','d_brace','d_kick','d_kick'],['mender']);C.energy=9;C.p.st.dance=1;{const h=G.hp;await use('d_kick');await use('d_brace');await use('d_kick');t('dancing in step',G.hp,h);await use('d_kick');t('out of step',G.hp,h-4);C.p.st.dance=0;C.p.st.netted=1;await use('d_kick');t('the net',G.hp,h-7)}
 P('diver',['d_kick'],['coat']);C.en[0].i=C.en[0].st.x=FOES.coat.m.findIndex(m=>m.echo);t('your own trick waits',foeMove(C.en[0]).d,6);C.big=17;t('and learns',foeMove(C.en[0]).d,17);C.big=99;t('but not too much',foeMove(C.en[0]).d,30);
 P('diver',[],['collect']);C.en[0].st={bone:1};C.p.st.brittle=1;C.p.block=99;hurtMe(5);t('blocked bones',C.en[0].st.bone,1);C.p.block=0;hurtMe(5);t('hold still',C.en[0].st.bone,2);
-P('diver',['seed'],['forest','stalk']);C.en[1].hp=0;C.en[0].i=0;G.hp=80;await endTurn();t('a seed regrows a stalk',C.en[1].hp>0,true);
+P('diver',['seed'],['forest','stalk']);C.en[1].hp=0;C.en[0].i=0;G.hp=80;C.hand=[make('seed')];await endTurn();t('a seed regrows a stalk',C.en[1].hp>0,true);
 for(const id in EVENTS)for(const m of[-2,0,2])for(const g of[0,300]){for(let i=0;i<8;i++){run(id==='pock3'?2:1);G.gold=g;pk().mood=m;G.deck.push(make('omen'));G.ev={id,res:null,n:0,pick:counter().slice(0,2)};G.screen='event';const e=EVENTS[id],l=(typeof e.o==='function'?e.o():e.o).filter(o=>(!o.when||o.when())&&(!o.if||o.if()));if(!l.length)bad.push(id+' has no way out at mood '+m+' with '+g+' pearls');if(i>=l.length)break;await l[i].do();if(!(G.hp>0&&G.gold>=0))bad.push(id+' option '+i+' breaks HP or pearls');n++}}`;
+
+const foils = String.raw`
+const foe=(id)=>C.en.find(e=>e.id===id);
+P('diver',[],['mort','dot']);C.en.forEach(e=>e.st={spat:1});{const h=G.hp;C.p.block=0;await endTurn();t('he throws it at her, she hits you',[400-foe('dot').hp,h-G.hp,foe('mort').hp],[7,13,400]);}
+await endTurn();t('then they swap',[400-foe('mort').hp,400-foe('dot').hp],[8,7]);
+hurtFoe(foe('dot'),9999);t('grief first',[foe('mort').ph,foeMove(foe('mort')).n,foe('mort').st.grief],[1,'Sits Down',1]);C.p.block=99;await endTurn();t('then fury',[foeMove(foe('mort')).n,foe('mort').st.grief],['Nobody to Shout At',0]);
+P('diver',[],['mort','dot']);C.en.forEach(e=>e.st={});foe('mort').hp=5;foe('mort').i=1;foe('dot').i=1;await endTurn();t('an ex can be the one who does it',[foe('mort').hp,foeMove(foe('dot')).n],[0,'Puts Down the Pan']);
+P('diver',[],['mort','dot']);C.en.forEach(e=>e.st={});foe('dot').hp=5;foe('mort').i=0;C.p.block=99;await endTurn();t('grief is not skipped',foeMove(foe('mort')).n,'Sits Down');
+P('diver',[],['gulp']);C.en[0].i=3;C.p.block=99;await endTurn();t('swallowed',[C.en[0].ph,C.en[0].st.belly,C.p.st.acid,foeMove(C.en[0]).n],[1,44,5,'Churn']);
+{await use('d_kick');t('soft in here',[H()[0],C.en[0].st.belly],[9,35]);const h=G.hp;C.p.block=99;t('acid is counted',incoming().self,5);C.hand=[];await endTurn();t('acid',[h-G.hp,C.p.st.acid],[5,7]);const g=G.gold;hurtFoe(C.en[0],60);t('cut out',[C.en[0].ph,C.en[0].st.vuln,C.p.st.acid,G.gold-g,foeMove(C.en[0]).n],[0,2,0,20,'Gape']);}
+P('diver',[],['ferry']);C.en[0].hp=300;G.gold=100;t('he asks for pearls',[tollOf(),payPrice(),canPay()],['gold',30,true]);await payFoe();t('paid',[G.gold,foeMove(C.en[0]).n,C.en[0].st.str],[70,'Much Obliged',1]);
+C.p.block=99;await endTurn();UI.pick=async(t,l)=>[l[0]];C.hand=[make('d_kick')];t('he asks for a card',tollOf(),'card');await payFoe();t('he has your card',[C.hand.length,C.en[0].st.gifta,C.en[0].paid],[0,8,1]);C.p.block=99;await endTurn();C.p.block=0;const due=incoming().raw;t('he will play it',due,calcHit(C.en[0],null,20)+calcHit(C.en[0],null,8));t('he asks for blood',[tollOf(),payPrice()],['hp',6]);{const h=G.hp,e=C.en[0].hp;await payFoe();t('blood paid',[h-G.hp,C.en[0].hp-e],[6,12])}C.p.block=99;await endTurn();t('played once',C.en[0].st.gifta,0);
+P('diver',[],['ferry']);C.p.block=0;{const h=G.hp;await endTurn();t('refusing costs',h-G.hp,26)}G.hp=5;C.en[0].i=2;t('he cannot ask for your last',canPay(),false);
+P('diver',[],['grudge2']);C.en[0].st={keeps:1};C.en[0].i=0;await use('d_kick');await use('d_kick');t('on the tab',calcHit(C.en[0],null,5),7);C.p.block=99;await endTurn();t('tab paid',C.en[0].st.count,0);
+P('diver',[],['pale']);C.en[0].st={asleep:3};C.en[0].i=0;hurtFoe(C.en[0],31);t('woken early',[C.en[0].ph,C.en[0].st.vuln,C.en[0].st.asleep],[1,2,0]);
+P('diver',[],['pale']);C.en[0].st={asleep:1};C.en[0].i=0;await endTurn();t('wakes by itself',[C.en[0].ph,C.en[0].st.str,C.en[0].st.vuln||0,foeMove(C.en[0]).n],[1,2,0,'Who Woke Me']);
+P('diver',[],['gloom']);C.en[0].st={eats:1};C.p.block=99;await use('d_brace');await use('d_kick');await endTurn();t('eats the last card',C.exh.map(c=>c.id),['d_kick']);
+// the map: one marked monster, always avoidable, and the Ferryman before the Duchess
+{let none=0;for(let i=0;i<400;i++){newRun('diver',i+1);G.act=i%3;G.map=genMap();const m=G.map.flat().filter(n=>n?.type==='mark');if(!m.length)none++;if(m.length>1)bad.push('two marked monsters');for(const n of m){if(!n.relic||!n.enc)bad.push('a marked monster guards nothing');if(G.map[n.r-1].some(p=>p?.to.includes(n.c)&&p.to.length<2))bad.push('a marked monster cannot be avoided')}}n++;if(none>40)bad.push('no marked monster on '+none+' of 400 maps')}
+newRun('diver',3);G.act=2;G.map=genMap();G.pos={r:8,c:0};t('the Ferryman waits',nextNodes()[0].type,'ferry');enterNode(nextNodes()[0]);startCombat();C.en[0].hp=0;C.over='win';G.hp=10;finishCombat();t('he lets you sleep',G.hp>10,true);leaveReward();t('then the Duchess',[G.screen,nextNodes()[0].type],['map','boss']);enterNode(nextNodes()[0]);t('it is her',G.enc,['thirst']);
+newRun('diver',3);G.foil=undefined;G.act=2;G.map=genMap();G.pos={r:8,c:0};t('an old save goes straight to her',[nextNodes()[0].type,bossOf(0)[0]],['boss','mender']);
+newRun('diver',3);UI.open=()=>false;{let g=0;for(let i=0;i<60;i++){newRun('diver',i+1);if(G.foil[1])g++}t('Fathom first',g,0)}
+newRun('diver',5);G.act=1;G.map=genMap();G.dare=2;G.pos=null;const nd=nextNodes()[0];enterNode(nd);t('stakes',[G.stake,G.dare],[2,0]);G.enc=['hand'];startCombat();t('doubled',C.en[0].st.str,4);C.en[0].hp=0;C.over='win';G.relics=[];finishCombat();t('worth it',[G.reward.gold>=42,G.reward.cards.every(c=>c.up),G.reward.cards.some(c=>CARDS[c.id].r==='r'),!!G.reward.potion],[true,true,true,true]);`;
 
 // Every card can be played, both upgrades too, without an error or a number that is not a number
 const everyCard = String.raw`
@@ -182,7 +205,7 @@ for(const id in CARDS){const d=CARDS[id];if(!CHARS[d.c])continue;for(const up of
 
 export async function rules() {
   const out = [[], 0];
-  for (const [name, code] of Object.entries({ builds, places, debtor, more, creatures, pockle, everyCard })) {
+  for (const [name, code] of Object.entries({ builds, places, debtor, more, creatures, pockle, foils, everyCard })) {
     const r = await inGame(`${setup}${code}\nreturn {bad,n}`);
     out[0].push(...r.bad.map(b => `${name}: ${b}`));
     out[1] += r.n;

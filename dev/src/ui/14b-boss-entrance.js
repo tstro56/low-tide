@@ -7,7 +7,7 @@ async function entrance(id) {
   let skip = null;
   const until = ms => Promise.race([wait(ms), new Promise(r => (skip = r)).then(() => 'skip')]);
   d.id = 'intro';
-  d.innerHTML = `<div class="nm3"><small>${b.sub}</small><h2>${FOES[id].n}</h2><p>${say}</p></div>`;
+  d.innerHTML = `<div class="nm3"><small>${b.sub}</small><h2>${b.n || FOES[id].n}</h2><p>${say}</p></div>`;
   d.onclick = e => {
     e.stopPropagation();
     d.skipped = 1;
@@ -24,7 +24,7 @@ async function entrance(id) {
     cb.classList.add('seen');
     AU.sfx('burst');
     quake(0.9);
-    lunge(C.en[0]);
+    for (const e of C.en) lunge(e);
     await until(calm ? 1200 : 2300);
   }
   if (!cb.isConnected) return;

@@ -194,6 +194,51 @@ const TUNES = (() => {
         { i: 'tim', v: 0.45, in: 'b', o: 43, p: '1.......|......31' },
       ],
     },
+    // Mortimer and Dot: two voices that never let each other finish, until the last two bars, where they forget to fight
+    mort: {
+      lv: { b: 0.9 }, key: 'Am', bar: 8, bpm: { b: 300 }, ch: 'Am Am Dm E Am F E Am Dm Am E Am Dm F E Am',
+      parts: [
+        { i: 'tbn', v: 0.5, in: 'b', n: 'A3 A3 C4/2 B3 A3 E3/2|_/8|D4 D4 F4/2 E4 D4 A3/2|_/8|A3 C4 E4/2 D4 C4 A3/2|_/8|E4/2 D4 C4 B3/2 G#3/2|_/8|D4 D4 F4/2 _/4|C4 C4 E4/2 _/4|B3 B3 D4/2 _/4|A3/2 C4/2 _/4|D4/2 F4/2 E4/2 D4/2|C4/2 A3/2 F3/4|G#3/3 B3 E3/4|A3/8' },
+        { i: 'fid', v: 0.46, in: 'b', n: '_/8|E5 E5 C5/2 D5 E5 A4/2|_/8|G#4 B4 E5/2 D5 B4 G#4/2|_/8|F5 E5 C5/2 A4 C5 F4/2|_/8|C5 B4 A4/2 E5/2 A4/2|_/4 A5 A5 F5/2|_/4 G5 E5 C5/2|_/4 F5 D5 B4/2|_/4 E5 C5 A4/2|F5/2 A5/2 G5/2 F5/2|E5/2 C5/2 A4/4|B4/3 D5 G#4/4|A4/8' },
+        { i: 'spi', v: 0.48, in: 'b', o: 45, p: '1..1.12.|1..1.13.' },
+        { i: 'piz', v: 0.5, in: 'b', o: 33, p: '1..1..3.' },
+        { i: 'tub', v: 0.4, in: 'b', o: 33, p: '1..3..1.' },
+        { i: 'hrn', v: 0.24, in: 'b', w: '0011', o: 45, p: 'x-------' },
+        { i: 'hit', v: 0.58, in: 'b', d: 'K..K..K.|K..K.kK.' },
+        { i: 'hit', v: 0.4, in: 'b', d: '..s.S..s|..s.S.ss' },
+        { i: 'tim', v: 0.5, in: 'b', w: '0101', o: 45, p: '1.....33' },
+      ],
+    },
+    // Old Open-Wide: one enormous slow breath, and something knocking in the dark
+    gulp: {
+      lv: { b: 1 }, key: 'Cm', bar: 8, bpm: { b: 232 }, ch: 'Cm Cm Ab Ab Fm Fm G G',
+      parts: [
+        { i: 'tub', v: 0.62, in: 'b', n: 'C2/6 Db2/2|C2/8|Ab2/6 G2/2|Ab2/8|F2/6 Gb2/2|F2/8|G2/6 Ab2/2|G2/8' },
+        { i: 'tbn', v: 0.5, in: 'b', w: '0111', n: 'C3/3 Eb3 D3/2 Db3/2|C3/8|Eb3/3 Ab3 G3/2 Gb3/2|Eb3/8|F3/3 Ab3 G3/2 Gb3/2|F3/8|B2/3 D3 F3/2 Ab3/2|G3/8' },
+        { i: 'cel', v: 0.4, in: 'b', w: '1011', n: 'G3~Ab3/8|G3~F#3/8|C4~Db4/8|C4~B3/8|Ab3~A3/8|Ab3~G3/8|D4~Eb4/8|D4~B3/8' },
+        { i: 'spi', v: 0.46, in: 'b', w: '0111', o: 36, p: '1.1.2.1.|1.1.3.2.' },
+        { i: 'tre', v: 0.12, in: 'b', w: '0011', o: 72, p: '1-------|2-------' },
+        { i: 'pip', v: 0.24, in: 'b', o: 24, p: '1-------' },
+        { i: 'hit', v: 0.7, in: 'b', d: 'K.....K.|K.......' },
+        { i: 'hit', v: 0.45, in: 'b', w: '0101', d: '..T..T..|..T.TTL.' },
+        { i: 'tim', v: 0.55, in: 'b', o: 43, p: '1.......|1...1.11' },
+      ],
+    },
+    // The Ferryman: a rowing song, six strokes at a time, with a bell for everybody he has taken over
+    ferry: {
+      lv: { b: 0.94 }, key: 'Dm', bar: 6, bpm: { b: 258 }, ch: 'Dm Dm Gm Dm Bb Gm A A Dm C Bb A Gm Dm A Dm',
+      parts: [
+        { i: 'hrn', v: 0.56, in: 'b', w: '1101', n: 'D3/3 A3/3|F3/2 E3 D3/3|G3/3 Bb3/3|A3/6|Bb3/2 A3 G3/3|Bb3/2 A3 G3/3|A3/2 G3 E3/3|C#3/6|D4/3 A3/3|C4/2 Bb3 G3/3|Bb3/3 F3/3|A3/2 G3 E3/3|G3/2 A3 Bb3/3|A3/2 F3 D3/3|E3/2 F3 C#3/3|D3/6' },
+        { i: 'tbn', v: 0.42, in: 'b', w: '0110', t: 12, n: 'D3/3 A3/3|F3/2 E3 D3/3|G3/3 Bb3/3|A3/6|Bb3/2 A3 G3/3|Bb3/2 A3 G3/3|A3/2 G3 E3/3|C#3/6|D4/3 A3/3|C4/2 Bb3 G3/3|Bb3/3 F3/3|A3/2 G3 E3/3|G3/2 A3 Bb3/3|A3/2 F3 D3/3|E3/2 F3 C#3/3|D3/6' },
+        { i: 'bel', v: 0.24, in: 'b', o: 62, p: '1-----|......|......|......' },
+        { i: 'cel', v: 0.42, in: 'b', o: 38, p: '1--3--' },
+        { i: 'spi', v: 0.46, in: 'b', w: '0111', o: 38, p: '1.11.3|1.11.2' },
+        { i: 'tub', v: 0.5, in: 'b', o: 26, p: '1--...' },
+        { i: 'hit', v: 0.68, in: 'b', d: 'K..k..|K..k.k' },
+        { i: 'hit', v: 0.42, in: 'b', d: '...T..|...T.L' },
+        { i: 'tim', v: 0.56, in: 'b', o: 38, p: '1..3..|1..1.3' },
+      ],
+    },
     collect: {
       lv: { b: 0.97 }, key: 'Em', bar: 7, bpm: { b: 306 }, ch: 'Em Dm F Em Em F G Em',
       parts: [

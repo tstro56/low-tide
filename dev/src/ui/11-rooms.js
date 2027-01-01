@@ -28,10 +28,10 @@ const SCREENS = {
     if (ts === 'pick') return pickWho();
     if (ts === 'day') return dayCard();
     const fresh = !saved && !prog.lvl && !prog.sal && !(store.get('lowtide.log') || []).length,
-      tx = (o, n) => `<button class="mi" data-o="${o}">${n}</button>`;
-    main.innerHTML = `<div class="tt ${entered ? '' : 'in'}"><div class="sc" aria-hidden="true"><img src="img/title.webp" alt="" draggable="false">${LIDS}</div><h1><img src="img/logo.webp" alt="Low Tide" draggable="false"></h1>
- <nav>${holding ? '<button class="mi go" disabled>Finding your save</button>' : saved ? `<button class="mi go" data-o="cont">Continue<small>${CHARS[saved.char].n}, ${placeOf(saved.act, saved).n}</small></button>${tx('new', 'New dive')}` : `<button class="mi go" data-o="new">Dive</button>${fresh ? tx('learn', 'Learn to play') : ''}`}
- ${holding ? '' : `<div class="sis">${tx('day', 'Daily dive')}${tx('locker', 'Locker')}${tx('menu', 'More')}</div>`}</nav></div>`;
+      tx = (o, n, b) => `<button class="mi b${b}" data-o="${o}">${n}</button>`;
+    main.innerHTML = `<div class="tt ${entered ? '' : 'in'}"><div class="sc" aria-hidden="true"><img src="img/title.webp" alt="" draggable="false">${LIDS}</div><div class="flr" aria-hidden="true"></div><h1><img src="img/logo.webp" alt="Low Tide" draggable="false"></h1>
+ <nav>${holding ? '<button class="mi go" disabled>Finding your save</button>' : saved ? `<button class="mi go" data-o="cont">Continue<small>${placeOf(saved.act, saved).n}</small></button>${tx('new', 'New dive', 1)}` : `<button class="mi go" data-o="new">Dive</button>${fresh ? tx('learn', 'Learn to play', 1) : ''}`}
+ ${holding ? '' : `<div class="sis">${tx('day', 'Daily dive', 2)}${tx('locker', 'Locker', 3)}${tx('menu', 'More', 4)}</div>`}</nav></div>`;
     entered = 1;
     on(o => {
       const f = { menu, locker, log: pastDives, wear: wardrobe, learn }[o];
@@ -85,7 +85,7 @@ const SCREENS = {
       r.relic && ['relic', motif(RELICS[r.relic].i), RELICS[r.relic].n, RELICS[r.relic].n, RELICS[r.relic].d],
     ].filter(Boolean);
     page(
-      `<h2>${G.kind === 'boss' ? placeOf().n + ' is behind you' : 'Spoils'}</h2>${r.notes.map(n => `<p class="lead">${n}</p>`).join('')}
+      `<h2>${G.enc?.[0] === 'ferry' ? 'The far side' : G.kind === 'boss' ? placeOf().n + ' is behind you' : 'Spoils'}</h2>${r.notes.map(n => `<p class="lead">${n}</p>`).join('')}
  ${loot.length ? `<div class="loot">${loot.map(l => `<button class="lt ${l[0].startsWith('deal') ? 'under' : ''}" data-o="${l[0]}"><i>${l[1]}</i><span>${l[2]}</span></button>`).join('')}</div>` : ''}
  ${r.cards ? `<div class="row cards n${r.cards.length}">${r.cards.map(c => card(c, { attr: `data-o="c${c.uid}" ${flagOf(c)}` })).join('')}</div>` : ''}<div class="panel" id="pan"></div>`,
       'one',

@@ -156,7 +156,7 @@ async def hands(b, url):
 async def bosses(b, url):
     for size in (PHONE, LAND):
         g = await Game.open(b, url, size); S = f' at {size[0]}px'
-        for who in ('mender', 'forest,stalk,stalk,stalk', 'captain', 'coat', 'collect', 'thirst'):
+        for who in ('mender', 'forest,stalk,stalk,stalk', 'captain', 'coat', 'collect', 'mort,dot', 'gulp', 'ferry', 'thirst'):
             await g.js("()=>{newRun('cap',9);G.act=1;G.map=genMap();G.kind='boss';G.enc='" + who + "'.split(',');G.deck=['k_cut','k_coat','k_cut'].map(i=>make(i));G.screen='combat';show()}"); await g.p.wait_for_timeout(350)
             n = await g.js("document.querySelector('#intro h2')?.textContent"); await g.tap('#intro', 200); await g.ready()
             if not n or await g.js("!!document.querySelector('.arrive')"): check(f'{who} arrives{S}', n, 'a name, then the fight')

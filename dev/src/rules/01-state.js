@@ -29,6 +29,6 @@ const shuffle = a => {
   }
   return a;
 };
-const TOUGH = [1.04, 1.18, 1.25]; // enemy HP by act, outside daily dives
+const TOUGH = [1.06, 1.23, 1.37]; // enemy HP by act, outside daily dives
 const mine = () => (C?.gone ? G.relics.filter(r => r !== C.gone) : G.relics); // a stolen relic does nothing until you get it back
 const has = r => mine().includes(r);

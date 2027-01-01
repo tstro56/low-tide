@@ -1,11 +1,50 @@
 /* ---------- combat ---------- */
 // The Duchess: every relic is a grudge, and pearls make her skip her worst attack. The price doubles each time.
-const payPrice = () => (G.pk?.word ? 15 : 40) * 2 ** (C.pays || 0),
-  wantsPay = () => alive().find(e => foeMove(e).worst && !e.paid) || null;
-function payFoe() {
+// The Ferryman names something else every turn (toll), and uses whatever you hand over.
+const wantsPay = () => alive().find(e => foeMove(e).worst && !e.paid) || null,
+  tollOf = () => wantsPay() && foeMove(wantsPay()).toll,
+  payPrice = () =>
+    ({ gold: 30 + 10 * (C.tolls || 0), hp: 6, card: 1 })[tollOf()] || (G.pk?.word ? 15 : 40) * 2 ** (C.pays || 0),
+  canPay = () => {
+    const t = tollOf();
+    return t === 'hp' ? G.hp > payPrice() : t === 'card' ? C.hand.length > 0 : G.gold >= payPrice();
+  };
+// What your card is worth to him: an Attack hits you, anything else shields him, a Power makes him stronger, a clog is a clog
+function giveCard(e, c) {
+  C.hand.splice(C.hand.indexOf(c), 1);
+  const d = CARDS[c.id],
+    k = (d.cost || 0) + 1;
+  e.giftT = C.turn;
+  if (d.y === 'A') e.st.gifta = 4 * k;
+  else if (d.y === 'S') e.st.giftb = 5 * k;
+  else if (d.y === 'P') X.st(e, 'str', 2);
+  else UI.note('He looks at it, and then at you');
+}
+const giftNow = e => (e.giftT < C.turn && e.st.gifta) || 0;
+async function payFoe() {
   const e = C && C.phase === 'you' && !C.over && wantsPay(),
-    n = e && payPrice();
-  if (!e || G.gold < n) return false;
+    n = e && payPrice(),
+    toll = e && foeMove(e).toll;
+  if (!e || !canPay()) return false;
+  if (toll) {
+    if (toll === 'card') {
+      const [c] = await UI.pick('Give him a card. He plays it next turn', C.hand, 1);
+      if (!c) return false;
+      giveCard(e, c);
+    } else if (toll === 'hp') {
+      X.lose(n);
+      const h = Math.min(2 * n, e.max - e.hp);
+      e.hp += h;
+      UI.fx('heal', e, h);
+    } else {
+      G.gold -= n;
+      C.tolls = (C.tolls || 0) + 1;
+    }
+    e.paid = 1;
+    UI.fx('paid', e, toll === 'gold' ? n : 0);
+    if (toll === 'gold') X.st(e, 'str', 1);
+    return true;
+  }
   G.gold -= n;
   C.pays = (C.pays || 0) + 1;
   e.paid = 1;
@@ -36,6 +75,7 @@ function calcHit(src, t, b, card) {
     if (ps('weak')) d *= 0.75;
     if (card?.ench === 'blood') d *= 1.5;
     if (t?.st.vuln) d *= 1.5;
+    if (t?.st.belly) d *= 1.5;
   }
   if (src === 'p' && card) {
     if (inSet('allin') && C.owe >= 20) d += 4;
@@ -43,14 +83,14 @@ function calcHit(src, t, b, card) {
     if (has('bolts') && C.press >= 10) d += 2;
     if (!C.crew.length)
       d += (has('chair') ? 3 : 0) + (ps('table') && C.atk <= (C.cur ? 1 : 0) && CARDS[card.id].y === 'A' ? 6 : 0);
-    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 3;
+    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 2;
     if (has('pteeth')) d += Math.floor(G.gold / 100);
     if (has('glassh') && CARDS[card.id].y === 'A') d *= 1.4;
     if (!C.whet && has('lastr')) d *= 2;
   } else if (src === 'crew') {
     if (t?.st.vuln) d *= 1.5;
   } else if (src !== 'p') {
-    d += (src.st.str || 0) + (src.st.bone || 0);
+    d += (src.st.str || 0) + (src.st.bone || 0) + (src.st.count || 0);
     if (ps('thick') && src === alive().find(e => foeMove(e).d)) d *= 0.5;
     if (src.st.weak) d *= 0.75;
     if (ps('vuln')) d *= 1.5;
@@ -66,8 +106,8 @@ const calcBlock = (n, card) => {
 };
 const foeMove = e => {
   const d = FOES[e.id];
-  if (e.paid) return d.pay;
   const m = (e.ph ? d.m2 : d.m)[e.i];
+  if (e.paid) return m.easy || d.pay;
   if (m.echo) return { ...m, d: Math.max(m.d, Math.min(30, C.big || 0)) }; // your own biggest hit this turn
   return m.flee && G.cornered ? d.m.reduce((a, b) => ((b.d || 0) > (a.d || 0) ? b : a)) : m; // nowhere left to run
 };
@@ -122,6 +162,16 @@ const loose = e => {
       o.hp = 0;
       UI.fx('die', o);
     }
+  const w = FOES[e.id].ex && C.en.find(o => o.id === FOES[e.id].ex && o.hp > 0);
+  if (w && !w.ph) {
+    // the one who is left: a turn of grief, then fury
+    w.ph = 1;
+    w.i = 0;
+    w.st.spat = 0;
+    w.st.grief = 1;
+    w.late = C.phase === 'foe' && w.acted === C.turn ? 1 : 0;
+    UI.fx('rage', w);
+  }
   if (e.id === 'snuff') for (const c of [...C.draw, ...C.disc, ...C.hand]) if (c.aff === 'dark') c.aff = null;
 };
 function hurtFoe(e, n, pierce) {
@@ -152,6 +202,13 @@ function hurtFoe(e, n, pierce) {
   e.hp = Math.max(0, e.hp - n);
   if (UI.src === 'card' && n + b >= 100) UI.feat('hit');
   UI.fx(n ? 'hit' : 'blocked', e, n || b);
+  if (e.hp > 0 && n) {
+    if (e.st.belly) {
+      e.st.belly = Math.max(0, e.st.belly - n);
+      if (!e.st.belly) cutOut(e);
+    }
+    if (e.st.asleep && (e.woke = (e.woke || 0) + n) >= 30) wake(e, 1);
+  }
   if (FOES[e.id].shed && !e.ph && e.hp > 0 && e.hp <= e.max / 2) {
     e.ph = 1;
     e.i = 0;
@@ -165,6 +222,32 @@ function hurtFoe(e, n, pierce) {
     loose(e);
     fire('kill', e);
   }
+}
+// Inside Old Open-Wide: cut through the belly and you are out, with whatever else was in there
+function swallowed(e) {
+  C.gulps = (C.gulps || 0) + 1;
+  e.ph = 1;
+  e.i = 0;
+  e.late = 1; // it starts on you next turn
+  e.st.belly = 36 + 8 * C.gulps;
+  C.p.st.acid = 5;
+  UI.fx('swallow', e);
+}
+function cutOut(e) {
+  e.ph = 0;
+  e.i = 0;
+  e.block = 0;
+  C.p.st.acid = 0;
+  G.gold += 20;
+  UI.fx('spit', e);
+  X.st(e, 'vuln', 2);
+}
+function wake(e, early) {
+  e.st.asleep = 0;
+  e.ph = 1;
+  e.i = 0;
+  if (early) X.st(e, 'vuln', 2);
+  UI.fx('rage', e);
 }
 function hurtMe(n, pierce) {
   if (C.over) return;

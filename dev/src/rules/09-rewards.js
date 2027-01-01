@@ -17,11 +17,18 @@ function finishCombat() {
   const k = G.kind,
     rw = {
       gold: Math.floor(
-        (k === 'boss' ? ri(85, 100) : k === 'elite' ? ri(32, 42) : ri(14, 22)) * (has('purse') ? 1.25 : 1),
+        (k === 'boss' ? ri(85, 100) : k === 'elite' ? ri(32, 42) : ri(14, 22)) *
+          (has('purse') ? 1.25 : 1) *
+          STAKES[G.stake || 0].gold,
       ),
       cards: G.daily ? null : rollCards(k, has('spy') ? 4 : 3),
       notes: [],
     };
+  if (G.stake && rw.cards) {
+    if (G.stake > 1 && !rw.cards.some(c => CARDS[c.id].r === 'r')) rw.cards[0] = make(one(pool('r')), 1);
+    for (const c of G.stake > 1 ? rw.cards : rw.cards.slice(0, 1)) c.up = c.up || 1;
+    rw.potion = G.stake > 1 ? randPotion() : null;
+  }
   if (G.daily && k !== 'boss' && G.deck.some(canUp)) rw.mend = 1;
   if (k === 'elite') {
     G.elites = (G.elites || 0) + 1;
@@ -41,7 +48,7 @@ function finishCombat() {
   // a bargain after the first two bosses: take one of two, or neither
   if (k === 'boss' && !G.daily && G.act < ACTS.length - 1)
     rw.deal = shuffle(Object.keys(RELICS).filter(r => RELICS[r].r === 'b' && !G.relics.includes(r))).slice(0, 2);
-  if (rnd() < 0.4) rw.potion = randPotion();
+  if (!rw.potion && rnd() < 0.4) rw.potion = randPotion();
   if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
   rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win']));
   if (G.hunt && G.cornered) {
@@ -53,6 +60,21 @@ function finishCombat() {
     pk().dead = 1;
     rw.notes.push(
       '"Good," says Mr. Pockle, from the floor. "Good. I would have charged you more." He means it. He is almost proud.',
+    );
+  }
+  if (G.enc[0] === 'mort')
+    rw.notes.push(
+      'They sit side by side in the wreckage of the furniture, not speaking. After a while, one of them passes the other the lamp.',
+    );
+  if (G.enc[0] === 'gulp')
+    rw.notes.push(
+      'It sneezes. Out come a rowing boat, a man with a lamp, and the last nine years. He asks you who won the boat race.',
+    );
+  if (G.enc[0] === 'ferry') {
+    const n = Math.min(G.max - G.hp, Math.floor(G.max * 0.4));
+    G.hp += n;
+    rw.notes.push(
+      `He rows you the rest of the way. You sleep in the bottom of the boat and wake ${n ? `with ${n} HP back` : 'rested'}. "She is expecting you," he says. "She is expecting everybody."`,
     );
   }
   if (G.enc[0] === 'forest')
@@ -76,7 +98,7 @@ function finishCombat() {
 function leaveReward() {
   if (G.reward?.cards && has('stubb')) growR('stubb');
   G.reward = null;
-  if (G.kind === 'boss') {
+  if (G.kind === 'boss' && G.enc[0] !== 'ferry') {
     if (G.daily) {
       G.screen = 'won';
       return;
@@ -115,12 +137,14 @@ function incoming() {
         }
         raw += calcHit(e, null, m.d);
       }
+    if (giftNow(e)) raw += calcHit(e, null, e.st.gifta);
   }
   const fall = ps('bones') === 1 ? FALL : 0;
   raw += fall;
   const self =
     Math.max(0, C.press - limit()) +
     (C.owe && C.due === 1 ? C.owe : 0) +
+    ps('acid') +
     2 * C.hand.filter(c => c.id === 'leech' || c.id === 'gold').length;
   return { raw, fall, stop: Math.min(raw, b), self, net: Math.max(0, raw - b) + self };
 }

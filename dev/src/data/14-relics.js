@@ -1,7 +1,7 @@
 const RELICS={
- gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 7 Pressure.',start:()=>X.press(7)},
+ gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 8 Pressure.',start:()=>X.press(8)},
  penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 3 Brine to ALL enemies.',start:()=>X.all('brine',3)},
- call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 6 Block.',over:()=>X.rawBlock(6)},
+ call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 4 Block.',over:()=>X.rawBlock(4)},
  iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Win a fight to heal 3 HP, or 10 HP if you still owe money.',win:()=>heal(C.owe?10:3)},
  flask:{n:'Warm Flask',r:'c',i:'bottle',d:'Heal 4 HP after each combat.',win:()=>heal(4)},
  plate:{n:'Barnacle Plate',r:'c',i:'plate',d:'Start each combat with 8 Block.',start:()=>X.rawBlock(8)},

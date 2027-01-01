@@ -36,7 +36,8 @@ UI.pick = (title, l, n) =>
   new Promise(res => {
     const on = new Set(),
       up = /^Upgrade/.test(title),
-      free = /^Choose a card/.test(title);
+      free = /^Choose a card/.test(title),
+      back = /^Give him/.test(title);
     let last;
     const draw = () => {
       overlay(
@@ -49,7 +50,7 @@ UI.pick = (title, l, n) =>
               : `<div class="stack">${h}</div>`;
           })
           .join('')}</div>`,
-        `${free ? '<button class="btn low" data-x="skip">Skip</button>' : ''}<button class="btn" data-x="ok" ${on.size === n ? '' : 'disabled'}>Confirm${n > 1 ? ` ${on.size}/${n}` : ''}</button>`,
+        `${free || back ? `<button class="btn low" data-x="skip">${back ? 'Keep them' : 'Skip'}</button>` : ''}<button class="btn" data-x="ok" ${on.size === n ? '' : 'disabled'}>Confirm${n > 1 ? ` ${on.size}/${n}` : ''}</button>`,
       );
       const k = l.find(c => c.uid === last && on.has(last)),
         d = k ? defList(explain(k)) : '';

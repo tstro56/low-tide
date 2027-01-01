@@ -5,8 +5,12 @@ const nIcon = t => motif({ hold: 'crate', current: 'wave', hunt: 'hook' }[t] || 
       .map(e => FOES[e].n)
       .filter((x, i, a) => a.indexOf(x) === i)
       .join(' and ');
+// A boss fight may be more than one creature, so the name comes from the words on its name card
+const bossName = a => BOSS[bossOf(a)[0]].n || FOES[bossOf(a)[0]].n;
 const about = n =>
-  n.type === 'elite'
+  n.type === 'mark'
+    ? `${names(n.enc)}. Meaner than an elite, and you can always swim around it. Guards ${RELICS[n.relic]?.n || 'a relic'}${n.relic ? ': ' + RELICS[n.relic].d : '.'}`
+    : n.type === 'elite'
     ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
       (n.relic ? ` Guards ${RELICS[n.relic].n}: ${RELICS[n.relic].d}` : ' Guards a relic.')
     : {
@@ -35,6 +39,8 @@ const NODE = {
   hold: 'Cargo hold',
   current: 'Strong current',
   hunt: 'The thief',
+  mark: 'Marked monster',
+  ferry: 'The Ferryman',
   boss: 'Boss',
 };
 const SEA = [
@@ -48,7 +54,9 @@ const SEA = [
 function drawMap(root, live) {
   const H = sideways() ? 64 : 78,
     top = sideways() ? 40 : 60,
-    h = top + ROWS * H + 120,
+    two = ferryHere(),
+    step = two ? 128 : 0,
+    h = top + ROWS * H + 120 + step,
     go = live ? nextNodes() : [],
     isGo = n => go.some(g => g.r === n.r && g.c === n.c),
     was = n => G.path.some(p => p[0] === n.r && p[1] === n.c),
@@ -58,7 +66,7 @@ function drawMap(root, live) {
     a = placeOf();
   let ln = '';
   const line = (p, q, x2, y2) => {
-    const w = was(p) && (!q || was(q)) && (q || G.pos?.r === ROWS);
+    const w = was(p) && (!q || was(q)) && (q || G.pos?.r >= ROWS);
     ln += `<path d="M${X0(p)} ${Y0(p)}L${x2} ${y2}" stroke="${w ? K.ochre : K.bone}" stroke-width="${w ? 5 : 3}" stroke-dasharray="${w ? 'none' : '3 9'}" fill="none" vector-effect="non-scaling-stroke" opacity="${w ? 1 : 0.95}"/>`;
   };
   for (const row of G.map)
@@ -81,20 +89,26 @@ function drawMap(root, live) {
       )
       .join('');
   const boss = FOES[bossOf(G.act)[0]],
-    b = { r: ROWS, c: 2, type: 'boss' };
-  root.innerHTML = `<div id="map" style="background:${pal[4]}"><div class="mh"><h2>${a.n}</h2><p>${G.depth ? `Depth ${G.depth}. ` : ''}${live ? 'Choose where to dive next' : a.sub}</p>${!G.daily && G.act < ACTS.length - 1 ? `<p class="nx">Below this: ${placeOf(G.act + 1).n}, home of ${FOES[bossOf(G.act + 1)[0]].n}</p>` : ''}</div><div id="mapin" style="height:${h}px"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${bands}${rep(Math.floor(h / 13), i => `<path d="M0 ${i * 13}Q${12 + (i % 5) * 3} ${i * 13 - 9} 28 ${i * 13 + 3}T58 ${i * 13}T100 ${i * 13 - 4}" fill="none" stroke="${SEAL[bgOf()]}" stroke-width="${(2.6 * (1 - (i * 13) / h) ** 1.3 + 0.5).toFixed(2)}" vector-effect="non-scaling-stroke" opacity=".42"/>`)}</svg><div id="nodes"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${ln}</svg>${G.map
+    bn = bossName(G.act),
+    b = { r: ROWS + (two ? 1 : 0), c: 2, type: 'boss' },
+    fy = { r: ROWS, c: 2, type: 'ferry' },
+    dare = live && canDare() ? G.dare || 0 : -1,
+    yB = top + ROWS * H + 45 + step;
+  if (two)
+    ln += `<path d="M50 ${yB - step}V${yB}" stroke="${G.pos?.r > ROWS ? K.ochre : K.bone}" stroke-width="3" stroke-dasharray="3 9" fill="none" vector-effect="non-scaling-stroke"/>`;
+  root.innerHTML = `<div id="map" style="background:${pal[4]}"><div class="mh"><h2>${a.n}</h2><p>${G.depth ? `Depth ${G.depth}. ` : ''}${live ? 'Choose where to dive next' : a.sub}</p>${!G.daily && G.act < ACTS.length - 1 ? `<p class="nx">Below this: ${placeOf(G.act + 1).n}, home of ${bossName(G.act + 1)}</p>` : ''}${dare >= 0 ? `<button id="dare" class="d${dare}" aria-pressed="${!!dare}"><i>${motif('doub')}</i>${STAKES[dare].n}</button>${dare ? `<p class="dd">${STAKES[dare].d}</p>` : ''}` : ''}</div><div id="mapin" style="height:${h}px"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${bands}${rep(Math.floor(h / 13), i => `<path d="M0 ${i * 13}Q${12 + (i % 5) * 3} ${i * 13 - 9} 28 ${i * 13 + 3}T58 ${i * 13}T100 ${i * 13 - 4}" fill="none" stroke="${SEAL[bgOf()]}" stroke-width="${(2.6 * (1 - (i * 13) / h) ** 1.3 + 0.5).toFixed(2)}" vector-effect="non-scaling-stroke" opacity=".42"/>`)}</svg><div id="nodes"><svg viewBox="0 0 100 ${h}" preserveAspectRatio="none">${ln}</svg>${G.map
     .flat()
     .filter(Boolean)
     .map(
       n =>
-        `<button class="nd ${isGo(n) ? 'go' : ''} ${was(n) ? 'was' : ''} ${n.type === 'hunt' ? 'hunt' : ''}" style="left:${X0(n)}%;top:${Y0(n)}px" ${isGo(n) ? `data-n="${n.r},${n.c}"` : 'tabindex="-1"'} data-i="${n.r},${n.c}" ${touch ? '' : tipAttr(NODE[n.type], about(n))} aria-label="${NODE[n.type]}">${nIcon(n.type)}${n.rule ? `<em class="rl">${motif(STATUS[n.rule].i)}</em>` : ''}</button>`,
+        `<button class="nd ${isGo(n) ? 'go' : ''} ${was(n) ? 'was' : ''} ${n.type === 'hunt' || n.type === 'mark' ? n.type : ''} ${dare > 0 && DARES.includes(n.type) ? 'dared' : ''}" style="left:${X0(n)}%;top:${Y0(n)}px" ${isGo(n) ? `data-n="${n.r},${n.c}"` : 'tabindex="-1"'} data-i="${n.r},${n.c}" ${touch ? '' : tipAttr(NODE[n.type], about(n))} aria-label="${NODE[n.type]}">${n.type === 'mark' ? foePic(n.enc[0]) : nIcon(n.type)}${n.rule ? `<em class="rl">${motif(STATUS[n.rule].i)}</em>` : ''}${n.type === 'mark' && n.relic && !was(n) ? `<em class="rl">${motif(RELICS[n.relic].i)}</em>` : ''}</button>`,
     )
     .join(
       '',
-    )}<button class="nd boss ${isGo(b) ? 'go' : ''}" style="left:50%;top:${top + ROWS * H + 45}px" ${isGo(b) ? 'data-n="boss"' : ''} ${tipAttr(boss.n, 'Waits at the bottom of ' + a.n + '.' + (boss.greed ? ` She counts every relic you carry as stolen, and she can be bought off with pearls. You carry ${G.relics.length} relics and ${G.gold} pearls.` : ''))} aria-label="Boss: ${boss.n}">${foePic(bossOf(G.act)[0])}</button></div></div><div class="leg">${Object.keys(
+    )}${two ? `<button class="nd boss gate ${isGo(fy) ? 'go' : ''} ${was(fy) ? 'was' : ''}" style="left:50%;top:${yB - step}px" ${isGo(fy) ? 'data-n="ferry"' : ''} ${tipAttr('The Ferryman', 'Stands between you and the Duchess. Each turn he asks for something, and uses what you give him. Beat him and he rows you across, and you wake with some HP back.')} aria-label="Boss: The Ferryman">${foePic('ferry')}</button>` : ''}<button class="nd boss ${isGo(b) ? 'go' : ''}" style="left:50%;top:${yB}px" ${isGo(b) ? 'data-n="boss"' : ''} ${tipAttr(bn, 'Waits at the bottom of ' + a.n + '.' + (boss.greed ? ` She counts every relic you carry as stolen, and she can be bought off with pearls. You carry ${G.relics.length} relics and ${G.gold} pearls.` : ''))} aria-label="Boss: ${bn}">${foePic(bossOf(G.act)[0])}</button></div></div><div class="leg">${Object.keys(
     NODE,
   )
-    .filter(k => k !== 'boss' && (k !== 'hunt' || G.hunt))
+    .filter(k => !['boss', 'ferry', 'mark'].includes(k) && (k !== 'hunt' || G.hunt))
     .map(k => `<span><i>${nIcon(k)}</i>${NODE[k]}</span>`)
     .join('')}</div></div><div id="ninfo" hidden></div>`;
   const m = root.querySelector('#map');
@@ -107,6 +121,15 @@ function drawMap(root, live) {
       show();
     };
   root.onclick = e => {
+    if (live && e.target.closest('#dare')) {
+      G.dare = ((G.dare || 0) + 1) % STAKES.length;
+      AU.sfx(G.dare ? 'coin' : 'click');
+      const y = m.scrollTop;
+      save();
+      drawMap(root, live);
+      root.querySelector('#map').scrollTop = y;
+      return;
+    }
     if (e.target.closest('#ndive')) return dive(go.find(g => g.r + ',' + g.c === info.dataset.at));
     const q = e.target.closest('[data-i]');
     if (!q) {
@@ -115,14 +138,14 @@ function drawMap(root, live) {
     } else {
       const n = G.map.flat().find(n => n && n.r + ',' + n.c === q.dataset.i),
         g = live && isGo(n),
-        slow = n.rule || ['elite', 'hold', 'current', 'hunt'].includes(n.type);
+        slow = n.rule || ['elite', 'hold', 'current', 'hunt', 'mark'].includes(n.type);
       if (g && (!slow || (info.dataset.at === q.dataset.i && !info.hidden))) return dive(n);
       root.querySelectorAll('.nd.pick').forEach(x => x.classList.remove('pick'));
       q.classList.add('pick');
       AU.sfx('pick');
       info.dataset.at = q.dataset.i;
       info.hidden = false;
-      info.innerHTML = `<i>${nIcon(n.type)}</i><p><b>${NODE[n.type]}</b> ${about(n)}</p>${g ? '<button class="btn" id="ndive">Dive</button>' : ''}`;
+      info.innerHTML = `<i>${n.type === 'mark' ? motif(RELICS[n.relic]?.i || 'skull') : nIcon(n.type)}</i><p><b>${NODE[n.type]}</b> ${about(n)}</p>${g ? '<button class="btn" id="ndive">Dive</button>' : ''}`;
       return;
     }
     if (!live) return;
@@ -130,7 +153,7 @@ function drawMap(root, live) {
     if (!n) return;
     hideTip();
     AU.sfx('click');
-    enterNode(n.dataset.n === 'boss' ? b : go.find(g => g.r + ',' + g.c === n.dataset.n));
+    enterNode(n.dataset.n === 'boss' ? b : n.dataset.n === 'ferry' ? fy : go.find(g => g.r + ',' + g.c === n.dataset.n));
     show();
   };
 }

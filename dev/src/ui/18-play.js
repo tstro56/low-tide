@@ -89,9 +89,12 @@ async function doOrder(g) {
 }
 async function doPay() {
   past.length = 0;
-  if (busy || !C || C.phase !== 'you' || !payFoe()) return UI.note('Not enough pearls');
+  if (busy || !C || C.phase !== 'you' || !wantsPay()) return;
+  if (!canPay()) return UI.note('You cannot pay that');
   busy = true;
+  sel = pot = null;
   hideTip();
+  await payFoe();
   sync();
   await drain();
   busy = false;

@@ -40,6 +40,10 @@ function startCombat() {
   const foe = (d, hp, R) => {
     let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
       st = Math.floor(R / 3);
+    if (G.stake) {
+      q *= STAKES[G.stake].hp;
+      st += G.stake * (G.act ? 2 : 1);
+    }
     /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
       q *= DAYQ[G.act][0];
       st += DAYQ[G.act][1];
@@ -197,11 +201,18 @@ async function playCard(c, t) {
     C.cur = null;
     if (d.y === 'A') C.whet = 1;
     fire('played', c);
-    for (const e of alive()) if (FOES[e.id].wary) e.st.closed = d.y === 'A' ? 1 : 0;
+    for (const e of alive()) {
+      if (FOES[e.id].wary) e.st.closed = d.y === 'A' ? 1 : 0;
+      if (e.st.keeps) e.st.count = (e.st.count || 0) + 1;
+    }
   }
+  C.fin = null;
   if (d.y !== 'P') {
     if (kw(c, 'exhaust')) exhaust(c);
-    else C.disc.push(c);
+    else {
+      C.disc.push(c);
+      C.fin = c.uid;
+    }
   }
   C.phase = 'you';
   check();
@@ -232,6 +243,20 @@ async function endTurn() {
   }
   if (C.owe && !--C.due) {
     await collect();
+    if (C.over) return;
+  }
+  if (C.fin != null && alive().some(e => e.st.eats)) {
+    const c = C.disc.find(c => c.uid === C.fin);
+    if (c) {
+      C.disc.splice(C.disc.indexOf(c), 1);
+      UI.note(`It eats your ${CARDS[c.id].n}`);
+      exhaust(c);
+    }
+  }
+  C.fin = null;
+  if (ps('acid')) {
+    X.lose(ps('acid'));
+    C.p.st.acid += 2;
     if (C.over) return;
   }
   for (const c of C.hand) if (c.id === 'leech' || c.id === 'gold') X.lose(2);
@@ -300,7 +325,9 @@ async function endTurn() {
       e.fresh = 0;
       continue;
     }
+    e.acted = C.turn;
     await foeAct(e);
+    if (!alive().length) break;
     UI.fx('sync');
     await UI.beat(1);
     if (C.over) return;
@@ -322,7 +349,16 @@ async function endTurn() {
       UI.fx('change', e);
       continue;
     }
-    if (d.m2 && !e.ph && e.hp <= e.max / 2) {
+    if (e.late) {
+      e.late = 0;
+      continue;
+    }
+    if (e.ph && e.st.grief) e.st.grief = 0;
+    if (e.st.asleep && !--e.st.asleep) {
+      wake(e);
+      continue;
+    }
+    if (d.m2 && !e.ph && !d.ex && !d.gulp && !d.sleeps && e.hp <= e.max / 2) {
       e.ph = 1;
       e.i = 0;
       if (d.boss) UI.fx('rage', e);
@@ -348,6 +384,27 @@ function filch(e, n) {
 async function foeAct(e) {
   const m = foeMove(e);
   UI.fx('act', e, m);
+  if (giftNow(e)) {
+    UI.note('He plays your card');
+    hurtMe(calcHit(e, null, e.st.gifta));
+    e.st.gifta = 0;
+    if (C.over) return;
+  }
+  if (e.st.giftb && e.giftT < C.turn) {
+    e.block += e.st.giftb;
+    UI.fx('block', e, e.st.giftb);
+    e.st.giftb = 0;
+  }
+  if (m.row) {
+    const o = alive().find(o => o.id === FOES[e.id].ex);
+    if (o) {
+      let n = m.row + (e.st.str || 0);
+      if (e.st.weak) n *= 0.75;
+      if (o.st.vuln) n *= 1.5;
+      hurtFoe(o, Math.floor(n));
+      if (e.hp <= 0) return;
+    }
+  }
   if (m.d)
     for (let i = 0; i < (m.x || 1); i++) {
       if (ps('cover') && C.crew.length) {
@@ -363,6 +420,8 @@ async function foeAct(e) {
       if (C.over) return;
       if (m.x) await UI.beat(0.35);
     }
+  if (m.d && e.st.count) e.st.count = 0;
+  if (m.swallow) return swallowed(e);
   if (m.b) {
     e.block += m.b;
     UI.fx('block', e, m.b);

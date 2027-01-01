@@ -76,7 +76,7 @@ export function content() {
   for (const d of g.DAILY)
     for (const x of d.d.split(' ')) need(g.CARDS[x.split('*')[0]]?.c === d.c, `daily ${d.n}: ${x} is not ${d.c}'s`);
   for (const t of g.TWISTS) need(g.RELICS[t], `twist ${t}`);
-  for (const e in g.FOES) if (g.FOES[e].boss) need(g.BOSS[e], `boss ${e}: no words for its entrance (16b-boss-words)`);
+  for (const e in g.FOES) if (g.FOES[e].boss && !g.FOES[e].side) need(g.BOSS[e], `boss ${e}: no words for its entrance (16b-boss-words)`);
   for (const e in g.FOES) need(g.BODYOF[e], `foe ${e}: not in BODY (16a-bodies), so it does not know how to move`);
   for (const [k, r] of Object.entries(g.RELICS)) {
     icon(r.i, `relic ${k}`);
@@ -94,7 +94,7 @@ export function content() {
     for (const e of [...a.easy, ...a.hard, ...a.elite, a.boss].flat()) foes.add(e);
   for (const e of foes) need(g.FOES[e], `an act uses foe ${e}, which does not exist`);
   for (const [e, f] of Object.entries(g.FOES)) {
-    need(img('f_' + (f.pic || e)) && (!f.shed || img(`f_${e}2`)), `foe ${e}: no picture`);
+    need(img('f_' + (f.pic || e)) && (!(f.shed || f.gulp) || img(`f_${e}2`)), `foe ${e}: no picture`);
     for (const o of [...(f.spill || []), ...(f.hatch ? [f.hatch] : [])]) need(g.FOES[o], `foe ${e}: turns into ${o}`);
     for (const s of Object.keys(f.st || {})) need(g.STATUS[s], `foe ${e}: status ${s}`);
     for (const m of [...f.m, ...(f.m2 || [])]) {
@@ -118,7 +118,7 @@ export function content() {
   const used =
     Object.values(b).join('\n') +
     Object.keys(g.FOES)
-      .map(e => (g.FOES[e].shed ? e + '2' : ''))
+      .map(e => (g.FOES[e].shed || g.FOES[e].gulp ? e + '2' : ''))
       .join() +
     Object.keys(g.OUTFITS)
       .flatMap(c => g.OUTFITS[c].map((_, i) => g.outfitKey(c, i)))

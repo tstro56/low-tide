@@ -120,6 +120,13 @@ const CARDFX = {
   b_forge: 'slash',
 };
 const FOEFX = {
+  mort: 'claw',
+  dot: 'smash',
+  gulp: 'bite',
+  ferry: 'smash',
+  grudge2: 'claw',
+  pale: 'bite',
+  gloom: 'bite',
   pike: 'bite',
   dragon: 'spit',
   otter: 'smash',
@@ -462,15 +469,15 @@ async function perform(e) {
     return;
   }
   if (k === 'paid') {
-    FX.coins(at('p'), at(u), Math.min(16, (6 + v / 12) | 0));
-    for (let i = 0; i < 3; i++) {
+    if (v) FX.coins(at('p'), at(u), Math.min(16, (6 + v / 12) | 0));
+    for (let i = 0; i < (v ? 3 : 1); i++) {
       AU.sfx('coin');
       await wait(90);
     }
     await wait(170);
-    pop(u, `${v} pearls`, '#ffcb55', 1);
+    pop(u, v ? `${v} pearls` : 'Paid', '#ffcb55', 1);
     cls(el, 'puffup', 420);
-    UI.note('She stops to count it');
+    UI.note(u.id === 'thirst' ? 'She stops to count it' : '"Much obliged," he says');
     await wait(160);
     units();
     return;
@@ -539,6 +546,30 @@ async function perform(e) {
     await wait(420);
     return;
   }
+  if (k === 'swallow' || k === 'spit') {
+    // the dark closes over you, and when it opens you are somewhere else
+    const inn = k === 'swallow',
+      sh = document.createElement('div');
+    sh.id = 'gulp';
+    cb.append(sh);
+    AU.sfx('charge');
+    lunge(u);
+    await wait(calm ? 120 : 430);
+    const bg = cb.querySelector('.bg');
+    bg.src = `img/bg${inn ? 5 : bgOf()}.webp`;
+    cb.classList.toggle('inside', inn);
+    wasHp.delete(u.uid);
+    units();
+    await bg.decode?.().catch(() => 0);
+    AU.sfx(inn ? 'splash' : 'burst');
+    quake(inn ? 0.5 : 1);
+    sh.classList.add('open');
+    shout(inn ? 'Swallowed' : 'Out');
+    setTimeout(() => sh.remove(), 420);
+    await wait(inn ? 520 : 420);
+    if (!inn) UI.note('You come out holding 20 pearls that were not yours');
+    return;
+  }
   if (k === 'rage') {
     cb.classList.add('hush');
     AU.sfx('charge');
@@ -548,7 +579,7 @@ async function perform(e) {
     AU.sfx('burst');
     lunge(u);
     quake(1);
-    shout(BOSS[u.id]?.rage || 'Enough');
+    shout(FOES[u.id].rage || BOSS[u.id]?.rage || (u.id === 'pale' ? 'Awake' : 'Enough'));
     units();
     await wait(620);
     return;

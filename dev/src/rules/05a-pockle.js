@@ -105,7 +105,7 @@ function trackHunt() {
 // Every room you can still reach from here
 function below() {
   const seen = new Set();
-  let l = G.pos?.r === ROWS ? [] : nextNodes().filter(n => n.type !== 'boss');
+  let l = G.pos?.r >= ROWS ? [] : nextNodes().filter(n => !['boss', 'ferry'].includes(n.type));
   while (l.length) {
     const nx = [];
     for (const n of l)

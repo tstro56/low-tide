@@ -61,6 +61,13 @@
   /* the map */
   .mh{display:flex;align-items:baseline;justify-content:center;gap:14px;padding:3px calc(12px + var(--sr)) 5px calc(12px + var(--sl));font-size:15px;white-space:nowrap}
   .mh h2{font-size:21px}
+  #dare{margin:0;min-height:40px;font-size:16px;align-self:center;order:-1}
+  #dare i{width:22px;height:22px}
+  .mh>p:not(.nx):not(.dd),.mh:has(.dd) .nx{display:none}
+  .mh .dd{margin:0;max-width:none;font-size:14px;white-space:normal;text-align:left}
+  .mh{align-items:center}
+  .mh h2{flex:none}
+  .mh .nx{overflow:hidden;text-overflow:ellipsis}
   #ninfo{max-width:560px}
   /* rooms: picture on one side, words and choices on the other */
   .page,.page.ev,.page.one{padding:8px calc(14px + var(--sr)) 10px calc(14px + var(--sl))}
@@ -101,10 +108,14 @@
   .tt h1 img{margin:0}
   .sc{left:69vw;bottom:calc(var(--u)*-50)}
   .tt nav{left:calc(5vw + var(--sl));right:auto;width:var(--lw);bottom:10px;padding:0;gap:0}
-  .mi{font-size:22px;min-height:40px;padding:2px 12px}
-  .mi.go{font-size:36px;min-height:46px}
-  .mi small{font-size:14px;margin-top:1px}
-  .sis .mi{font-size:20px;padding:2px 10px}
+  .mi{font-size:19px;--w:150px}
+  .mi.go{font-size:34px;--w:236px}
+  .mi.go:has(small){font-size:28px}
+  .mi small{font-size:13px;margin:0}
+  .sis{margin-top:-3px}
+  .sis .mi{font-size:18px;--w:92px;height:50px;padding-bottom:12px}
+  .sis .b2{--w:114px}
+  .flr{left:0;margin:0;width:100%;height:214px;top:auto;bottom:0;background-image:url(img/dune.webp)}
   .pk{grid-template:minmax(0,1fr) auto/minmax(0,.8fr) minmax(0,1.2fr);gap:8px 18px;padding:10px calc(18px + var(--sr)) 10px calc(18px + var(--sl));justify-items:start}
   .pk .back{left:calc(12px + var(--sl));top:10px;min-height:40px;font-size:16px}
   .pk .fig{grid-row:1/3;grid-column:1;padding-top:0;align-self:stretch}

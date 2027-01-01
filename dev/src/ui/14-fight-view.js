@@ -107,6 +107,9 @@ function foeTip(e) {
       }
     };
   if (m.d) say.push(`Attacks for ${calcHit(e, null, m.d)}${m.x ? `, ${m.x} times` : ''}`);
+  if (m.row) say.push(`Hits ${alive().find(o => o.id === d.ex) ? FOES[d.ex].n : 'nobody'} for ${m.row + (e.st.str || 0)}. Not you, this time`);
+  if (m.swallow) say.push('Then swallows you. You fight from inside until you cut your way out');
+  if (giftNow(e)) say.push(`Plays your card for ${calcHit(e, null, e.st.gifta)} more`);
   if (m.b) say.push(`Gains ${m.b} Block`);
   if (m.h) say.push(`Heals ${m.h} HP`);
   eff(m.self, 'Gains');
@@ -138,11 +141,24 @@ function foeTip(e) {
       x = l[(e.i + 1) % l.length];
     say.push('Does nothing this turn', `Next turn: ${x.n}${x.d ? ` for ${calcHit(e, null, x.d)} damage` : ''}`);
   }
-  if (m.worst) more.push(['Her worst attack', `Pay her ${payPrice()} pearls and she skips it.`]);
-  if (e.paid) more.push(['Paid', 'She is too busy counting to hurt you.']);
-  if (d.m2 && !e.ph && !d.shed) more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
+  if (m.toll && !e.paid) {
+    const z = m.easy;
+    more.push([
+      'His offer',
+      `${TOLL[m.toll].ask()} and he only ${[z.d && `hits for ${calcHit(e, null, z.d)}`, z.b && `gains ${z.b} Block`].filter(Boolean).join(' and ')}. ${TOLL[m.toll].but}`,
+    ]);
+  } else if (m.worst) more.push(['Her worst attack', `Pay her ${payPrice()} pearls and she skips it.`]);
+  if (e.paid && !d.pay) more.push(['Paid', 'He keeps his side of it. This turn.']);
+  else if (e.paid) more.push(['Paid', 'She is too busy counting to hurt you.']);
+  if (d.m2 && !e.ph && !d.shed && !d.ex && !d.gulp && !d.sleeps) more.push(['Second wind', 'Switches to a new set of moves at half HP.']);
   return tips([[`${d.n}: ${m.n}`, say.join('. ') + '.'], ...more, ...nowOn(e.st, e.block)]);
 }
+// What the Ferryman asks for, and the catch
+const TOLL = {
+  gold: { ask: () => `Pay him ${payPrice()} pearls`, but: 'It makes him 1 Strength stronger, and he asks for more next time.' },
+  hp: { ask: () => `Give him ${payPrice()} HP`, but: 'He heals twice what you lose.' },
+  card: { ask: () => 'Give him a card', but: 'You lose it for this fight, and he plays it next turn. A card that cannot be played does him no good at all.' },
+};
 function intent(e) {
   if (has('blind')) return `<div class="int"><i>${motif('blind')}</i></div>`;
   const m = foeMove(e),
@@ -150,6 +166,9 @@ function intent(e) {
     ic = k => `<i>${motif(k)}</i>`;
   if (m.flee) o.push(ic('ferry') + 'Leaves');
   if (m.d) o.push(`${ic('n_fight')}${calcHit(e, null, m.d)}${m.x ? '×' + m.x : ''}`);
+  if (m.row) o.push(`${ic('n_fight')}${m.row + (e.st.str || 0)}<small>${alive().some(o => o.id === FOES[e.id].ex) ? FOES[FOES[e.id].ex].n : 'nobody'}</small>`);
+  if (m.swallow) o.push(ic('tooth'));
+  if (giftNow(e)) o.push('+' + calcHit(e, null, e.st.gifta));
   if (m.b) o.push(ic('plate'));
   if (m.self || m.all) o.push(ic('fist'));
   if (m.st) o.push(ic('feather'));
@@ -172,7 +191,7 @@ const wasHp = new Map(),
     return `<div class="hw" style="--hpx:${(hp / max) * 100}%">${bl ? `<span class="blk">${motif('plate')}<b>${bl}</b></span>` : ''}<div class="hp ${bl ? 'bk' : ''} ${br ? 'br' : ''}" style="--br:${br ? (Math.min(br, hp) / max) * 100 : 0}%">${was > hp ? `<s style="--f:${was / max};--g:${hp / max}"></s>` : ''}<u style="transform:scaleX(${hp / max})"></u><span>${hp}/${max}</span></div></div>`;
   };
 // Which picture: a shape changer has a second one
-const foeId = e => (FOES[e.id].pic || e.id) + (e.ph && FOES[e.id].shed ? '2' : '');
+const foeId = e => (FOES[e.id].pic || e.id) + (e.ph && (FOES[e.id].shed || FOES[e.id].gulp) ? '2' : '');
 const foeHtml = e =>
   `<button class="unit foe" data-b="${BODYOF[e.id] || 'stand'}" data-f="${e.uid}" data-p="${foeId(e)}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut', 'nurse', 'cutp', 'ray'].includes(e.id) ? 'drift' : ''}">${foePic(foeId(e))}</div><div class="inf"></div></button>`;
 // Keep the creatures on screen in step with the fight: some climb out of a coat, some turn into something else
@@ -201,7 +220,7 @@ function fight() {
   Qe.length = 0;
   wasHp.clear();
   els.clear();
-  main.innerHTML = `<div id="cb">${scene(bgOf())}<div id="water">${rep(7, i => `<i style="top:${8 + i * 11}%;--t:${3.2 + ((i * 7) % 4)}s;--w:-${i * 1.3}s;--l:${90 + ((i * 53) % 120)}px"></i>`)}</div><div id="gauge"></div><div id="teach" hidden></div><div id="coach" hidden></div><div id="hint"></div><button class="btn" id="pay" hidden></button><button class="btn" id="keep" hidden>Tap a ghost to throw, or keep them</button><div id="field"><div id="crew"></div><div class="unit ${G.char === 'debt' ? 'owes' : ''}" id="me">${G.char === 'debt' ? `<div id="coll" data-due="0" aria-hidden="true">${img('g_coll')}</div>` : ''}<div class="it"></div><div class="pic">${heroPic(G.char)}</div><div class="inf"></div></div><div id="foes" class="n${C.en.length}">${C.en.map(foeHtml).join('')}</div></div>
+  main.innerHTML = `<div id="cb">${scene(bgOf())}<div id="water">${rep(7, i => `<i style="top:${8 + i * 11}%;--t:${3.2 + ((i * 7) % 4)}s;--w:-${i * 1.3}s;--l:${90 + ((i * 53) % 120)}px"></i>`)}</div><div id="gauge"></div><div id="teach" hidden></div><div id="coach" hidden></div><div id="hint"></div><button class="btn" id="pay" hidden></button><button class="btn" id="keep" hidden>Tap a ghost to throw, or keep them</button><div id="field"><div id="crew"></div><div class="unit ${G.char === 'debt' ? 'owes' : ''}" id="me">${G.char === 'debt' ? `<div id="coll" data-due="0" aria-hidden="true">${img('g_coll')}</div>` : ''}<div class="it"></div><div class="pic">${heroPic(G.char)}</div><div class="inf"></div></div><div id="foes" class="n${C.en.length} ${C.en.some(e => FOES[e.id].ex) ? 'pair' : ''}">${C.en.map(foeHtml).join('')}</div></div>
  <div id="deckrow"><div id="hand"></div><div class="side" id="lft"><span id="en"></span><button class="pile" data-a="draw" data-k aria-label="Draw pile"></button></div><div class="side" id="rgt"><button class="btn low" id="un" aria-label="Undo" hidden>Undo</button><button class="btn" id="et">End turn</button><span class="ps"><button class="pile" data-a="exh" aria-label="Exhausted cards"></button><button class="pile" data-a="disc" data-k aria-label="Discard pile"></button></span></div></div><canvas id="fxc"></canvas><svg id="arrow"></svg><div id="ban"></div></div>`;
   FX.init($('#fxc'));
   alivePics();
@@ -209,9 +228,10 @@ function fight() {
   setTimeout(() => $('#cb')?.classList.remove('enter'), 1100);
   AU.sfx('deal');
   sync();
+  if (G.stake) $('#cb').classList.add('staked');
   const boss = G.kind === 'boss' && BOSS[G.enc[0]];
   if (boss) entrance(G.enc[0]);
-  else banner(G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n);
+  else banner((G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) + (G.stake ? `<small>${STAKES[G.stake].n}</small>` : ''));
 }
 const banner = t => {
   const b = $('#ban');

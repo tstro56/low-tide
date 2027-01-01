@@ -58,6 +58,16 @@ const STATUS={
  netted:{n:'Netted',i:'net',bad:1,flag:1,d:()=>'This turn, every card after your 4th costs you 3 HP.'},
  brittle:{n:'Hold Still',i:'skull',bad:1,flag:1,d:()=>'Until his next turn is over, every hit that gets through your Block gives him another piece of Bone Armor.'},
  dance:{n:'Her Dance',i:'crown',bad:1,flag:1,d:()=>'This turn, take turns: an Attack, then anything else, then an Attack. Play two of a kind in a row and lose 4 HP.'},
+ spat:{n:'Not Speaking',i:'knot',flag:1,d:()=>'These two throw things at each other as often as at you. When one goes down, the other sits out a turn in grief, then gets furious.'},
+ grief:{n:'Grieving',i:'heart',flag:1,d:()=>'Does nothing this turn but sit there. Next turn: furious.'},
+ belly:{n:'Belly',i:'heart',d:n=>`You are inside it. Your hits do 50% more in here. Deal ${n} more damage and you cut your way out, and it is Vulnerable for 2 turns.`},
+ acid:{n:'Stomach Acid',i:'drop',bad:1,d:n=>`At the end of your turn, lose ${n} HP. Block does not help. 2 more every turn you stay in here.`},
+ gifta:{n:'Has Your Card',i:'n_fight',d:n=>`On his next turn he plays the Attack you gave him, for ${n} more damage.`},
+ giftb:{n:'Has Your Card',i:'plate',d:n=>`On his next turn he plays the card you gave him and gains ${n} Block.`},
+ keeps:{n:'Keeps Count',i:'tally',flag:1,d:()=>'Every card you play makes its next attack hit 1 harder.'},
+ count:{n:'On the Tab',i:'tally',d:n=>`Its next attack hits ${n} harder. Then it starts counting again.`},
+ asleep:{n:'Asleep',i:'moon',d:n=>`Wakes in ${n} turn${n>1?'s':''}, stronger every turn it sleeps. Deal it 30 damage and it wakes early, Vulnerable for 2 turns.`},
+ eats:{n:'Still Hungry',i:'tooth',flag:1,d:()=>'It eats the last card you play each turn. That card is gone for the rest of the fight, so finish on one you can spare.'},
  // player powers
  tether:{n:'Tether',i:'rope',d:n=>`Next turn, gain ${n} Pressure.`,turn:n=>{C.p.st.tether=0;X.press(n)}},
  shard:{n:'Cracked Glass',i:'glass',d:n=>`End your turn over your Pressure limit to deal ${n} times the excess to ALL enemies.`},
@@ -384,7 +394,7 @@ const CHARS={
   d:'Owes money in four ports. The Duchess went down with enough gold to fix that. Hoards Pressure, then spends it on one enormous hit.',mech:'Pressure and Burst'},
  salt:{n:'The Saltwife',sleeve:'moon',hp:72,relic:'penny',deck:['s_hook','s_hook','s_hook','s_hook','s_shawl','s_shawl','s_shawl','s_shawl','s_rub','s_turn'],
   d:'Married the sea. Now he is keeping a Duchess at the bottom, and she would like a word. Plays the turning tide and lets Brine do the killing.',mech:'Tide and Brine'},
- cap:{n:'The Drowned Captain',lk:'captain',lock:'Beat Captain Fathom, the boss of the Wreckyard, to find out who.',sleeve:'skull',hp:66,relic:'call',deck:['k_cut','k_cut','k_cut','k_cut','k_coat','k_coat','k_coat','k_coat','k_muster','k_plank'],
+ cap:{n:'The Drowned Captain',lk:'captain',lock:'Beat Captain Fathom, the boss of the Wreckyard, to find out who.',sleeve:'skull',hp:60,relic:'call',deck:['k_cut','k_cut','k_cut','k_cut','k_coat','k_coat','k_coat','k_coat','k_muster','k_plank'],
   d:'Guarded the Duchess\'s door for ninety years. He would like his ship back. Commands a ghost crew that fights beside him, right up until he needs something to throw. Once a turn, tap a ghost to give an order.',mech:'Ghosts and Overboard'},
  debt:{n:'The Debtor',lk:'debtor',lock:'Beat the Duchess with anyone to find out who.',sleeve:'dice',hp:71,relic:'iou',deck:['b_card','b_card','b_card','b_card','b_bluff','b_bluff','b_bluff','b_bluff','b_tab','b_double'],
   d:'Lost his boat, his good name and one of his hands, in that order. He would like to bet the other one. Hits far too hard on borrowed money, and has five turns to win, pay up, or blame somebody else.',mech:'Debt and the Collector'}};
@@ -401,9 +411,9 @@ const AFFLICT={ // enemies put these on your cards for one combat
  tang:{n:'Tangled',i:'kelp',d:'Costs 1 more. Beat any Stalk or Tangleweed and all your cards come free.'},
  stung:{n:'Stung',i:'drop',d:'Lose 2 HP when you play it.'}};
 const RELICS={
- gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 7 Pressure.',start:()=>X.press(7)},
+ gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 8 Pressure.',start:()=>X.press(8)},
  penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 3 Brine to ALL enemies.',start:()=>X.all('brine',3)},
- call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 6 Block.',over:()=>X.rawBlock(6)},
+ call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 4 Block.',over:()=>X.rawBlock(4)},
  iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Win a fight to heal 3 HP, or 10 HP if you still owe money.',win:()=>heal(C.owe?10:3)},
  flask:{n:'Warm Flask',r:'c',i:'bottle',d:'Heal 4 HP after each combat.',win:()=>heal(4)},
  plate:{n:'Barnacle Plate',r:'c',i:'plate',d:'Start each combat with 8 Block.',start:()=>X.rawBlock(8)},
@@ -464,13 +474,13 @@ const KITS={
   {n:'The Honest Man',d:'Borrow, pay it back, feel wonderful.',relic:'piggy',deck:'b_card*3 b_bluff*3 b_coat b_change b_double b_tab'}]};
 Object.assign(RELICS,{
  hose:{n:'Leaky Hose',r:'s',i:'valve',d:'Gain 1 Pressure at the start of each turn. The first time you Vent each turn, draw 1 and gain 2 Block.',turn:()=>X.press(1),vent:()=>{if(C.hoseT!==C.turn){C.hoseT=C.turn;X.rawBlock(2);X.draw(1)}}},
- bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Start each combat with 2 Pressure. Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 2 more.',start:()=>X.press(2)},
+ bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Start each combat with 4 Pressure. Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 2 more.',start:()=>X.press(4)},
  almanac:{n:'Tide Almanac',r:'s',i:'book',d:'Every 8th time the Tide turns in a fight, gain 1 energy.',tide:()=>{if(C.tideN%8===0)X.energy(1)}},
- lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 3 more. Flow: start your turn with 3 Block.',turn:()=>{if(X.flow())X.rawBlock(3)}},
+ lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 2 more. Flow: start your turn with 2 Block.',turn:()=>{if(X.flow())X.rawBlock(2)}},
  rolls:{n:'Crew List',r:'s',i:'ribbon',d:'Start each combat with a Bosun aboard.',start:()=>X.aboard('bos')},
  chair:{n:'Empty Chair',r:'s',i:'door',d:'Start each combat with 2 Strength. With no ghosts aboard, your hits deal 3 more and you gain 6 Block at the start of each turn.',start:()=>X.me('str',2),turn:()=>{if(!C.crew.length)X.rawBlock(6)}},
  badge:{n:'Somebody Else\'s Badge',r:'s',i:'eye',d:'Start each combat owing 4. Whenever you Pin debt, apply 1 Weak.',start:()=>X.borrow(4),pinned:t=>X.st(t,'weak',1)},
- piggy:{n:'Cracked Piggy Bank',r:'s',i:'coin',d:'Whenever you Repay, gain 6 Block.',repaid:()=>X.rawBlock(6)}});
+ piggy:{n:'Cracked Piggy Bank',r:'s',i:'coin',d:'Whenever you Repay, gain 5 Block.',repaid:()=>X.rawBlock(5)}});
 Object.assign(RELICS,{ // r:'b' is offered only after a boss: great power with a price, and you may say no
  blind:{n:'Bosun\'s Blindfold',r:'b',i:'blind',d:'Gain 1 energy each turn. You can no longer see what enemies are about to do.',e:1},
  glassh:{n:'Glass Harpoon',r:'b',i:'glassh',d:'Your attacks deal 40% more damage. Enemies hit you for 25% more.'},
@@ -513,7 +523,7 @@ const FOES={
  otter:{n:'Otter with a Rock',hp:[34,38],s:.95,m:[{n:'Crack It Open',d:4,x:2},{n:'The Rock',d:11},{n:'Float',b:6,h:6}]},
  weed:{n:'Tangleweed',hp:[24,28],s:.8,vine:1,m:[{n:'Tangle',d:3,aff:['tang',2]},{n:'Squeeze',d:8}]},
  stayed:{n:'The One Who Stayed',hp:[86,92],elite:1,s:1.25,m:[{n:'Hold Breath',b:10,self:{str:2}},{n:'Harpoon',d:15},{n:'Take Root',b:8,aff:['tang',3]},{n:'Let Go',d:7,x:2}]},
- forest:{n:'The Forest Itself',hp:[92,92],boss:1,heart:1,s:1.45,st:{rooted:1},m:[{n:'Sway',d:4,x:2},{n:'Choke',d:4,aff:['tang',3]},{n:'Grow Back',b:6,grow:2},{n:'Drop Seeds',b:8,add:['seed',2]},{n:'Lean on You',d:12}],
+ forest:{n:'The Forest Itself',hp:[86,86],boss:1,heart:1,s:1.45,st:{rooted:1},m:[{n:'Sway',d:4,x:2},{n:'Choke',d:4,aff:['tang',3]},{n:'Grow Back',b:6,grow:2},{n:'Drop Seeds',b:8,add:['seed',2]},{n:'Lean on You',d:12}],
   m2:[{n:'Overgrow',grow:3,self:{str:1}},{n:'Thrash',d:3,x:4},{n:'Shut Out the Light',d:15}]},
  stalk:{n:'Stalk',hp:[10,12],s:.72,vine:1,m:[{n:'Lash',d:3},{n:'Reach',d:2,aff:['tang',1]}]},
  // The Whale Graveyard (the other Act 2)
@@ -539,6 +549,20 @@ const FOES={
  // Waits in Act 2 when you ARE Captain Fathom
  coat:{n:'Your Empty Coat',hp:[170,170],boss:1,s:1.5,m:[{n:'Salute',b:12,self:{str:1}},{n:'Your Own Sabre',d:9,x:2},{n:'Your Own Trick',d:6,echo:1},{n:'Turn Out Your Pockets',d:10,add:['gold',2]}],
   m2:[{n:'Come Unstitched',b:16,self:{str:2},st:{vuln:2}},{n:'Buttons',d:4,x:4},{n:'Put Me Back On',d:22}]},
+ // The second boss of each act. ex: who it was married to, row: what it throws at them. swallow: you are inside it until you cut through its belly.
+ // toll: what the Ferryman asks for this turn, easy: what he does if he gets it
+ mort:{n:'Mortimer',hp:[94,94],boss:1,ex:'dot',s:1.2,rage:'Dot?',st:{spat:1},m:[{n:'That Was My Lamp',row:7,b:6},{n:'Big Claw',d:15},{n:'You Never Liked It',row:8},{n:'Pipe Smoke',d:10,st:{weak:1}}],
+  m2:[{n:'Sits Down',b:8},{n:'Nobody to Shout At',d:10,x:2},{n:'Throws the Lamp',d:22,self:{str:2}},{n:'Howl',d:6,x:3,self:{str:3}}]},
+ dot:{n:'Dot',hp:[94,94],boss:1,side:1,ex:'mort',s:1.2,rage:'Mortimer?',st:{spat:1},m:[{n:'Good Hot Pan',d:13},{n:'Sixty Years',row:8},{n:'Over Her Glasses',d:9,st:{vuln:1}},{n:'Keep the Lamp',row:7,b:6}],
+  m2:[{n:'Puts Down the Pan',b:8},{n:'Picks It Up Again',d:20},{n:'Scrambled',d:7,x:3},{n:'Who Will Do the Crossword',d:14,self:{str:3}}]},
+ gulp:{n:'Old Open-Wide',hp:[240,240],boss:1,gulp:1,s:1.5,m:[{n:'Gape',b:10,st:{vuln:1}},{n:'Snap',d:21},{n:'Breathe In',d:6,b:10},{n:'Swallow You',d:13,swallow:1}],
+  m2:[{n:'Churn',d:8,x:2},{n:'Squeeze',d:20},{n:'Hiccup',d:13,aff:['stung',2]}]},
+ ferry:{n:'The Ferryman',hp:[215,215],boss:1,s:1.5,m:[{n:'Exact Change',d:26,worst:1,toll:'gold',easy:{n:'Much Obliged',d:13}},{n:'Mind the Oar',d:10,x:3,worst:1,toll:'card',easy:{n:'Steady',d:10,b:10}},{n:'Rock the Boat',d:20,st:{weak:1,frail:1},worst:1,toll:'hp',easy:{n:'Smooth Water',d:12}}],
+  m2:[{n:'No Return Tickets',d:34,worst:1,toll:'gold',easy:{n:'Much Obliged',d:17}},{n:'Deep Water',d:12,x:3,worst:1,toll:'card',easy:{n:'Steady',d:14,b:10}},{n:'Capsize',d:28,st:{vuln:1},worst:1,toll:'hp',easy:{n:'Smooth Water',d:15}}]},
+ // Marked monsters: one on every map, always avoidable, guarding a relic you can see
+ grudge2:{n:'Old Grudge',hp:[80,86],elite:1,mark:1,s:1.3,st:{keeps:1},m:[{n:'Settle Up',d:5},{n:'Count It Again',b:12},{n:'With Interest',d:6}]},
+ pale:{n:'The Pale Sleeper',hp:[150,158],elite:1,mark:1,sleeps:1,s:1.35,st:{asleep:3},m:[{n:'Snore',b:10,self:{str:2}}],m2:[{n:'Who Woke Me',d:17},{n:'Tail',d:8,x:2},{n:'Roll Over',d:12,b:12}]},
+ gloom:{n:'Lights Out',hp:[212,222],elite:1,mark:1,s:1.3,st:{eats:1},m:[{n:'Lure',st:{vuln:2},b:12},{n:'Snap',d:23},{n:'Put Out the Light',d:10,aff:['dark',4]},{n:'Thrash',d:8,x:3}]},
  // They change shape. shed: switches to m2 (and to picture f_<id>2) the moment it drops to half HP. spill: who climbs out when it dies. hatch: what it becomes when its egg runs out.
  hermit:{n:'Crab in a Teapot',hp:[37,41],s:.95,shed:{vuln:9},st:{pot2:1},m:[{n:'Lid Down',b:9},{n:'Clatter',d:7,b:4},{n:'Spout',d:10}],m2:[{n:'Where Is My Pot',d:6,x:2},{n:'Indecent',d:12}]},
  gent:{n:'The Tall Gentleman',hp:[46,50],s:1.2,spill:['rat','rat','rat'],st:{coats:1},m:[{n:'Good Evening',d:6,x:2},{n:'Squeak',b:8,self:{str:1}},{n:'Umbrella',d:14}]},
@@ -569,11 +593,11 @@ const FOES={
   m2:[{n:'Thief!',b:20,self:{str:2},add:['gold',3]},{n:'Mine, Mine',d:12,x:2,h:8},{n:'Weigh Him Down',st:{vuln:2},aff:['barn',4],b:10},{n:'Drag Him Under',d:40,worst:1}]}};
 // How each creature's body moves. ui/14a-alive.js bends the pictures, 08-motion.css has the entrances, lunges and deaths
 const BODY={
- float:'jelly octo squid siren angler naut hag snuff ghoul figure',
- swim:'gull moray cutp nurse shark pike dragon ray pup',
+ float:'jelly octo squid siren angler naut hag gloom snuff ghoul figure',
+ swim:'gull moray cutp nurse shark pike dragon ray pup gulp pale',
  sway:'weed forest stalk boneworm worm eyes stayed mender',
- crawl:'crab lob pod hermit slug urchin rat hand hatch',
- stand:'otter whaler purser quarter captain coat gent porter pockle drum butler maid footman',
+ crawl:'crab lob pod hermit slug urchin rat hand hatch mort dot grudge2',
+ stand:'otter whaler purser quarter captain coat gent porter pockle drum butler maid footman ferry',
  heavy:'collect thirst saint warden mimic clam pearl',
  hang:'port star cannon'};
 const BODYOF=Object.fromEntries(Object.entries(BODY).flatMap(([b,l])=>l.split(' ').map(k=>[k,b])));
@@ -582,6 +606,9 @@ const BOSS={
  mender:{sub:'Mends nets. Fills them, too.',say:'"Hold still, pet. This won\'t take a stitch."'},
  forest:{sub:'Every stalk is a finger',say:'It leans down to see what you are.',rage:'Lights out'},
  collect:{sub:'He has room for one more',say:'"Oh, lovely," he says. "A full set."',rage:'The big ones, then'},
+ mort:{n:'Mortimer and Dot',sub:'Married sixty years. Divorced for one.',say:'"You can have him," says Dot. "I have had him. He does not improve."'},
+ gulp:{sub:'Bigger on the inside',say:'There is a small light at the back of its throat. It is waving.'},
+ ferry:{sub:'The only way across',say:'He holds out a hand. "Everybody pays," he says. "Some of them even arrive."',rage:'Halfway across'},
  captain:{sub:'Ninety years on the same watch',say:'"State your business. No? Good. I was bored."',rage:'Abandon ship!'},
  coat:{sub:'It kept your shape',say:'It salutes. You feel your own arm go up.',rage:'Unstitched'},
  thirst:{sub:'Everything down here is hers',say:()=>`"${G.relics.length} of my things," she says. "I counted."`,rage:'Thief!'}};

@@ -122,19 +122,38 @@ def foes5():
     for n,s,c in(('hand',483,{4:'#5f8f9a',17:'#efe6cd',8:'#7fb58c',10:'#dfe0c6'}),('rat',484,{7:'#a5855f',18:'#e07a66',4:'#5fb5a8'}),('cannon',485,{4:'#8fd6cc',6:'#8b98a3',13:'#a9835a'}),('figure',486,{2:'#e6b85a',4:'#6fb5b0',13:'#a9835a',18:'#d9573f'}),('ghoul',487,{3:'#d9c79a',7:'#b0804f'}),
       ('quarter',488,{24:'#8a6fa8',7:'#a97a5a',17:'#efe6cd'}),('siren',489,{8:'#9cc9a8',24:'#a987bd',18:'#e2694a'}),('squid',490,{4:'#8fd6cc',10:'#f3ebd6',17:'#f3ebd6'}),('worm',491,{18:'#e25a42',24:'#a987bd'}),('eyes',492,{24:'#a987bd',10:'#f3ebd6',4:'#5fb5a8'}),('saint',493,{5:'#b9c2c0',10:'#dfe0d2',15:'#7f9a98'}),('mimic',494,{7:'#b5794a',18:'#e25a42'})):
         g=G(s); g['eye']=True; L,col,rim,T=etch(g,c); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],'f_'+n)
+def bosses(only=None):
+    for n,s,c in(('mort',500,{18:'#d9573f',24:'#5f8f9a',13:'#b0835c',7:'#8a5a3c',12:'#ffd98a',17:'#f3ebd6'}),('dot',501,{18:'#e0705a',24:'#a987bd',12:'#ee7a9a',4:'#7fd0c4',17:'#f7f1df',6:'#7f8f9a'}),('gulp',502,{4:'#6f8fb0',24:'#a987bd',18:'#ee7a5c',12:'#ffcb55',13:'#c89a72'}),('gulp2',503,{12:'#e2573a',24:'#a987bd',18:'#9a4a52',10:'#efe6cd',7:'#8a6a4c'}),('ferry',504,{24:'#5a6f8f',13:'#b58a5c',12:'#ffcb55',7:'#a8704a',17:'#efe6cd'})):
+        if only and n!=only: continue
+        g=G(s); g['eye']=True; L,col,rim,T=etch(g,c); L=np.where(np.isin(g['mat'],[11]+([12] if n in('gulp','ferry') else [])),1,L); sprite(L,col,rim,g['c'],'f_'+n,760)
+def marked():
+    # the marked monsters: old creatures of their kind, scarred and a different colour
+    for n,s,c,r in(('grudge2',50,{8:'#8f7fb5',18:'#8f7fb5',1:'#8f7fb5',10:'#f3ebd6',4:'#8f7fb5'},25),('pale',277,{24:'#ece4ce',3:'#ffffff',18:'#ee7a8a'},25),('gloom',1,{8:'#4f5a86',16:'#a987bd',12:'#ff6a4a',10:'#f3ebd6'},20)):
+        g=G(s); g['mat']=np.round(C.ld(s,1)[...,2]*(20 if s==1 else 25)); g['eye']=True; L,col,rim,T=etch(g,c); L=np.where(g['mat']==(12 if n=='gloom' else 11),1,L); print(n,np.unique(g['mat'][g['c']])); sprite(L,col,rim,g['c'],'f_'+n,720)
 def capcards():
     for k,v in CAP.items(): cardart(k,*v)
 def crew():
     for s,n in((150,'g_gun'),(151,'g_bos'),(152,'g_cook'),(153,'f_coat')):
         g=G(s); g['eye']=True; L,col,rim,T=etch(g,{4:'#8fd6cc'}); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],n,420 if s<153 else 640)
     a=cv2.imread(OUT+'f_captain.webp',-1); cv2.imwrite(OUT+'h_cap.webp',a[:,::-1],[cv2.IMWRITE_WEBP_QUALITY,84])
-def newicons():
-    a=cv2.imread(OUT+'icons.webp',-1)[:960]; N=['spyglass','duck','spoon','net','saw','rivet','bubble','pocket','gherkin','ribbon','boat','door','scales','key','watch','blind','glassh','cement','leaky','snob','bowl','barn','tally','dough','stubb']; at=np.zeros((1280,1600,4),np.uint8); at[:960]=a
-    for j,n in enumerate(N):
-        g=G(160+j if j<12 else 458+j); g['eye']=True; L,col,rim,T=etch(g,{8:'#9cc26a'}); im=INK*(1-L[...,None])+col*L[...,None]; f=cv2.GaussianBlur(im.astype(np.float32),(0,0),2); im=im*.65+np.where(g['c'][...,None],np.minimum(col*.55,1),im)*.35; im=np.where((g['mat']==9)[...,None],INK,im); s=g['c'].astype(np.uint8); rim=(cv2.dilate(s,EL(9))-cv2.erode(s,EL(5))).astype(np.float32); im=im*(1-(rim*.9)[...,None])+BONE*(rim*.9)[...,None]
-        al=np.clip(cv2.GaussianBlur(cv2.dilate(s,EL(11)).astype(np.float32),(0,0),1.3),0,1); q=np.dstack([im,al]).astype(np.float32); y,x=np.where(al>.05); c=((y.min()+y.max())//2,(x.min()+x.max())//2); r=max(y.max()-y.min(),x.max()-x.min())//2+4; q=np.pad(q,((r,r),(r,r),(0,0)))[c[0]:c[0]+2*r,c[1]:c[1]+2*r]
-        q=(np.clip(cv2.resize(q,(156,156),interpolation=cv2.INTER_AREA),0,1)*255).astype(np.uint8); q=cv2.cvtColor(q,cv2.COLOR_RGBA2BGRA); i=55+j; Y,X=divmod(i,10); at[Y*160+2:Y*160+158,X*160+2:X*160+158]=q
-    cv2.imwrite(OUT+'icons.webp',at,[cv2.IMWRITE_WEBP_QUALITY,90])
+def icon(s,extra={},only=None,hide=None):
+    # one scene as a 156px icon. only: keep these materials. hide: leave out what is in this box (x0,y0,x1,y1 as parts of the picture)
+    g=G(s); g['eye']=True
+    if only: g['c']=g['c']&np.isin(g['mat'],only)
+    if hide: h,w=g['c'].shape; x0,y0,x1,y1=hide; g['c'][int(y0*h):int(y1*h),int(x0*w):int(x1*w)]=False
+    k,lab,st,ce=cv2.connectedComponentsWithStats(g['c'].astype(np.uint8))
+    if k>2: big=st[1:,4].max(); g['c']=np.isin(lab,[i for i in range(1,k) if st[i,4]>big*.02])
+    L,col,rim,T=etch(g,{8:'#9cc26a',**extra}); im=INK*(1-L[...,None])+col*L[...,None]; f=cv2.GaussianBlur(im.astype(np.float32),(0,0),2); im=im*.65+np.where(g['c'][...,None],np.minimum(col*.55,1),im)*.35; im=np.where((g['mat']==9)[...,None],INK,im); s=g['c'].astype(np.uint8); z=max(1,round(max(s.shape)/420)); rim=(cv2.dilate(s,EL(8*z+1))-cv2.erode(s,EL(4*z+1))).astype(np.float32); im=im*(1-(rim*.9)[...,None])+BONE*(rim*.9)[...,None]
+    al=np.clip(cv2.GaussianBlur(cv2.dilate(s,EL(10*z+1)).astype(np.float32),(0,0),1.3*z),0,1); q=np.dstack([im,al]).astype(np.float32); y,x=np.where(al>.05); c=((y.min()+y.max())//2,(x.min()+x.max())//2); r=max(y.max()-y.min(),x.max()-x.min())//2+4; q=np.pad(q,((r,r),(r,r),(0,0)))[c[0]:c[0]+2*r,c[1]:c[1]+2*r]
+    return cv2.cvtColor((np.clip(cv2.resize(q,(156,156),interpolation=cv2.INTER_AREA),0,1)*255).astype(np.uint8),cv2.COLOR_RGBA2BGRA)
+def sheet(d):
+    a=cv2.imread(OUT+'icons.webp',-1)
+    for i,q in d.items(): Y,X=divmod(i,10); a[Y*160+2:Y*160+158,X*160+2:X*160+158]=q
+    cv2.imwrite(OUT+'icons.webp',a,[cv2.IMWRITE_WEBP_QUALITY,90])
+def newicons(): sheet({55+j:icon(160+j if j<12 else 458+j) for j in range(25)})
+# The older icons that read better cut from a sculpture. 25 were compared at 24px on Jan 1 2027: only these won, so the rest stay as drawn
+OLDICONS={3:(20,),7:(25,),20:(7,)}
+def oldicons(): sheet({i:icon(*v) for i,v in OLDICONS.items()})
 def frames():
     h,w,Xx,Y,e=C.shell(); hole=(np.abs(Xx)<.862)&(Y<1.262)&(Y>-.10)
     for t,(a,b) in TYPE.items():
@@ -148,21 +167,22 @@ def frames():
     B=np.maximum(wv,sc)*(e<-.05); im=im*(1-B[...,None])+H1('#4f958e')*B[...,None]; web('back',C.finish(im,C.BK,e,{22:'#ffcb55',3:'#8fd6cc'}),300)
 def scenes(only=None):
     for act,(s,wc,gc,lo,hi,base) in enumerate([(60,'#66b3a6','#a89c7c',.12,.74,'#0a1d21'),(2,'#5fa8a0','#8fb8ac',.02,.70,'#081317'),(61,'#8d78ab','#8f82a3',.0,.50,'#0b0912'),(63,'#7fb58a','#9aa878',.08,.66,'#0a1c16'),(64,'#8fa9bb','#a3aeb2',.02,.60,'#0a141c'),
-        (65,'#4f958e','#a89c7c',.04,.42,'#0a1d21'),(66,'#7a76ad','#8f8aa8',.02,.40,'#0c0d1a'),(67,'#3f7f7d','#b08a66',.02,.36,'#081317'),(68,'#8a4a3a','#a8835f',.0,.25,'#140c0b')]):
+        (65,'#4f958e','#a89c7c',.04,.42,'#0a1d21'),(66,'#7a76ad','#8f8aa8',.02,.40,'#0c0d1a'),(67,'#3f7f7d','#b08a66',.02,.36,'#081317'),(68,'#8a4a3a','#a8835f',.0,.25,'#140c0b'),(69,'#7a3a3a','#b8925f',.0,.3,'#120a0c')]):
         if only and act not in only: continue
         g=G(s); g['mat']=np.round(C.ld(s,1)[...,2]*(25 if s>=10 else 20)); c=g['c']; h,w=c.shape; yy,xx=np.mgrid[0:h,0:w].astype(np.float32); u=w/1600; far=np.where(c,np.clip(g['dep']*1.25,0,1),1); m=g['mat']; cy=yy/u
         ang=(xx/u-700)/(cy+400); sh=sum(a*np.exp(-((ang-q)/z)**2) for q,z,a in((-.95,.05,.7),(-.62,.09,1),(-.30,.05,.6),(-.02,.10,.9),(.33,.06,.7),(.62,.10,.9),(.98,.05,.5)))*np.clip(1-cy/730,0,1)
         wob=noise(h,w,230*u,3); wt=np.clip(lo+(hi-lo)*(1-cy/660)+.36*sh*(1-min(act,2)*.3),.03,.93); W=line(np.mod((cy+36*(wob-.5)*2+4*np.sin(xx/u/92+wob*5)+2*np.sin(xx/u/30+cy/50))/7.4,1),wt,.24)
-        home=act>4; far=np.clip(far-.42,0,1)*.9 if home else far
-        T=.16+.85*g['dif']*(.5+.5*g['ao'])*(1.25 if home else 1); ground=(m==14)|(home&(m==13)&(g['n'][...,1]>.93)&(cy>560)); gt=.50 if act==0 else .30; T=T*np.where(ground,gt,.95 if act==0 else 1.1 if home else .75)*(1-far*(.25 if act==0 else .55 if act>2 else .75))*np.where(ground,np.clip(1.35-cy/900,.15,1),1)
+        home=4<act<9; far=np.clip(far-.42,0,1)*.9 if home else far
+        T=.16+(1.15 if act==9 else .85)*g['dif']*(.5+.5*g['ao'])*(1.25 if home else 1); ground=(m==14)|(home&(m==13)&(g['n'][...,1]>.93)&(cy>560)); gt=.50 if act==0 else .30; T=T*np.where(ground,gt,.95 if act==0 else 1.1 if home else .75)*(1-far*(.25 if act==0 else .55 if act>2 else .75))*np.where(ground,np.clip(1.35-cy/900,.15,1),1)
         L=np.maximum(line(g['p1'],np.clip((T-.08)*1.05,0,.9)),line(g['p2'],np.clip((T-.5)*1.2,0,.8))); ct=((m!=np.roll(m,1,1))|(m!=np.roll(m,1,0))|(np.abs(g['dep']-np.roll(g['dep'],1,0))>.03)).astype(np.float32)*.55*(1-far*.7); L=np.maximum(L,ct*~ground)
         col=np.broadcast_to(H1(gc),(h,w,3)).copy()
         for k,v in({18:'#f0805e',24:'#c08ab8',4:'#79c08f',15:'#9cc0b4',13:'#c89a72',2:'#ffcb55',11:'#ffcb55',10:'#e6dfca',**({6:'#a9bcc4',1:'#e8a25a',3:'#e6dfca',8:'#7fae8a',17:'#f3ebd6',5:'#b9c6c4',9:'#8a3a30'} if home else {})} if act!=1 else {}).items(): col[m==k]=H1(v)
         L=np.where((m==11)&c,1,L); fc=H1(wc); FG=.30 if act==0 else .8 if home else .75; col=col*(1-(far*FG)[...,None])+fc*(far*FG)[...,None]; b=H1(base); im=b*(1-W[...,None])+fc*W[...,None]; im=np.where(c[...,None],b*(1-L[...,None])+col*L[...,None],im)
-        im=im*(1-.55*np.clip((cy-640)/360,0,1))[...,None]; web(f'bg{act}' if act<5 else 's_'+['diver','salt','cap','debt'][act-5],im.astype(np.float32),1600 if act<5 else 1300,74)
+        im=im*(1-.55*np.clip((cy-640)/360,0,1))[...,None]; web('bg5' if act==9 else f'bg{act}' if act<5 else 's_'+['diver','salt','cap','debt'][act-5],im.astype(np.float32),1300 if home else 1600,74)
 def titleart():
     g=G(290); g['eye']=True; L,col,rim,T=etch(g,{7:'#b0835c',13:'#d3a26c',3:'#ddd6c2',15:'#6f9a96',18:'#e2694a',4:'#7fb58c'}); L=np.where(g['mat']==11,np.maximum(L,.55),L); sprite(L,col,rim,g['c'],'wreck',1400)
 def places(): scenes((3,4))
+def stomach(): scenes((9,))
 def homes(): scenes((5,6,7,8)) # where each diver stands on the choose-a-diver screen
 if __name__=='__main__':
     for f in sys.argv[1:]:

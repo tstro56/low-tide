@@ -64,9 +64,13 @@ function units() {
   pb.hidden = !pf || (C.phase !== 'you' && !busy);
   if (pf) {
     const n = payPrice();
-    pb.innerHTML = `<i>${motif('coin')}</i>Pay her ${n} pearls`;
-    pb.disabled = G.gold < n || busy;
-    pb.dataset.tip = `Buy her off|She skips ${foeMove(pf).n} this turn. The price doubles each time.`;
+    const q = foeMove(pf),
+      tl = TOLL[q.toll];
+    pb.innerHTML = `<i>${motif({ hp: 'drop', card: 'book' }[q.toll] || 'coin')}</i>${tl ? tl.ask() : `Pay her ${n} pearls`}`;
+    pb.disabled = !canPay() || busy;
+    pb.dataset.tip = tl
+      ? `His offer|Instead of ${q.n}, he does ${q.easy.n}. ${tl.but}`
+      : `Buy her off|She skips ${q.n} this turn. The price doubles each time.`;
   }
   AU.low(G.hp < G.max * 0.3);
   if (pv) paintPv();
@@ -89,7 +93,7 @@ function sync() {
   $('[data-a=exh]').style.display = C.exh.length ? '' : 'none';
   $('#et').disabled = C.phase !== 'you' || busy;
   const pb = $('#pay');
-  if (pb && !pb.hidden) pb.disabled = busy || G.gold < payPrice();
+  if (pb && !pb.hidden) pb.disabled = busy || !canPay();
   const ub = $('#un');
   ub.hidden = !past.length;
   ub.disabled = busy;

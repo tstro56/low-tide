@@ -29,7 +29,7 @@ const shuffle = a => {
   }
   return a;
 };
-const TOUGH = [1.04, 1.18, 1.25]; // enemy HP by act, outside daily dives
+const TOUGH = [1.06, 1.23, 1.37]; // enemy HP by act, outside daily dives
 const mine = () => (C?.gone ? G.relics.filter(r => r !== C.gone) : G.relics); // a stolen relic does nothing until you get it back
 const has = r => mine().includes(r);
 /* ---------- cards ---------- */
@@ -300,11 +300,37 @@ function genMap() {
       }
     }
   if (placeOf().rule) for (const n of g.flat()) if (n?.type === 'fight' && n.r && rnd() < 0.4) n.rule = placeOf().rule;
+  if (!G.daily) markMap(g);
   return g;
+}
+// One marked monster on every map. There is always a way around it, and what it guards is there to see
+const MARKS = ['grudge2', 'pale', 'gloom'];
+function markMap(g) {
+  const l = g
+    .flat()
+    .filter(
+      n =>
+        n &&
+        n.r > 1 &&
+        n.r < ROWS - 1 &&
+        ['fight', 'event'].includes(n.type) &&
+        g[n.r - 1].every(p => !p?.to.includes(n.c) || p.to.length > 1),
+    );
+  if (!l.length) return;
+  const deepest = l.filter(n => n.r > 2),
+    n = one(deepest.length ? deepest : l),
+    rare = Object.keys(RELICS).filter(
+      k => RELICS[k].r === 'r' && avail(RELICS[k]) && !has(k) && !g.flat().some(q => q?.relic === k),
+    );
+  n.type = 'mark';
+  n.rule = null;
+  n.enc = [MARKS[G.act]];
+  n.relic = rare.length ? one(rare) : randRelic();
 }
 const nextNodes = () => {
   if (!G.pos) return G.map[0].filter(Boolean);
-  if (G.pos.r === ROWS - 1) return [{ r: ROWS, c: 2, type: 'boss' }];
+  if (G.pos.r === ROWS - 1) return [{ r: ROWS, c: 2, type: ferryHere() ? 'ferry' : 'boss' }];
+  if (G.pos.r === ROWS) return [{ r: ROWS + 1, c: 2, type: 'boss' }];
   if (G.free) return G.map[G.pos.r + 1].filter(Boolean);
   return G.map[G.pos.r][G.pos.c].to.map(c => G.map[G.pos.r + 1][c]);
 };
@@ -341,6 +367,11 @@ function newRun(char, seed, depth = 0, kit = 0) {
     UI.open?.('captain') && rnd() < 0.5 ? 1 : 0,
     0,
   ];
+  /* and each act has a second boss. In Act 3 he stands in front of the Duchess */ G.foil = [
+    rnd() < 0.5 ? 1 : 0,
+    UI.open?.('captain') && rnd() < 0.5 ? 1 : 0,
+    1,
+  ];
   startAct(0);
 }
 function startAct(a) {
@@ -360,7 +391,12 @@ async function takeGift(i) {
   else await g.do();
   G.screen = 'map';
 }
-const bossOf = a => (a === 1 && G.char === 'cap' && !G.place?.[1] ? ['coat'] : placeOf(a).boss),
+const FOIL = [['mort', 'dot'], ['gulp']],
+  ferryHere = (a = G.act) => a === ACTS.length - 1 && !!G.foil?.[a];
+const bossOf = a =>
+  G.foil?.[a] && FOIL[a]
+    ? FOIL[a]
+    : (a === 1 && G.char === 'cap' && !G.place?.[1] ? ['coat'] : placeOf(a).boss),
   deep = n => (G.depth || 0) >= n;
 function enterNode(n) {
   if (n.type === 'hunt' && !G.hunt) n.type = 'fight';
@@ -374,6 +410,11 @@ function enterNode(n) {
   G.kind = n.type;
   G.rule = n.rule || null;
   G.cornered = n.type === 'hunt' ? 1 : 0;
+  G.stake = 0;
+  if (canDare() && DARES.includes(n.type)) {
+    G.stake = G.dare || 0;
+    G.dare = 0;
+  }
   if (n.type === 'fight') {
     const l = (G.fights++ < 2 ? a.easy : a.hard).filter(e => e.join() !== G.last);
     G.enc = one(l);
@@ -382,6 +423,14 @@ function enterNode(n) {
   } else if (n.type === 'hunt') {
     G.kind = 'fight';
     G.enc = [G.hunt.id];
+    G.screen = 'combat';
+  } else if (n.type === 'mark') {
+    G.kind = 'elite';
+    G.enc = n.enc;
+    G.screen = 'combat';
+  } else if (n.type === 'ferry') {
+    G.kind = 'boss';
+    G.enc = ['ferry'];
     G.screen = 'combat';
   } else if (n.type === 'elite') {
     G.enc = n.enc || one(a.elite);
@@ -441,6 +490,14 @@ function enterNode(n) {
   } else if (n.type === 'current') G.screen = 'current';
   else G.screen = 'rest';
 }
+// Raising the stakes: your call before any fight. Tougher foes, better loot. G.dare is what you have asked for, G.stake what this fight is
+const DARES = ['fight', 'elite', 'mark', 'hunt', 'ferry', 'boss'],
+  canDare = () => !G.daily && !G.tut,
+  STAKES = [
+    { n: 'Raise the stakes', hp: 1, gold: 1 },
+    { n: 'Stakes raised', hp: 1.2, gold: 2, d: 'Next fight: foes have 20% more HP and hit harder. Double pearls, and a card comes upgraded.' },
+    { n: 'Stakes doubled', hp: 1.45, gold: 3, d: 'Next fight: foes have 45% more HP and hit much harder. Triple pearls, a vial, and every card upgraded, one of them rare.' },
+  ];
 // Cargo hold: every swim further in is better loot and worse odds. Lose your nerve too late and you drop the lot.
 const HOLD = [
   {
@@ -584,7 +641,7 @@ function trackHunt() {
 // Every room you can still reach from here
 function below() {
   const seen = new Set();
-  let l = G.pos?.r === ROWS ? [] : nextNodes().filter(n => n.type !== 'boss');
+  let l = G.pos?.r >= ROWS ? [] : nextNodes().filter(n => !['boss', 'ferry'].includes(n.type));
   while (l.length) {
     const nx = [];
     for (const n of l)
@@ -598,12 +655,51 @@ function below() {
 }
 /* ---------- combat ---------- */
 // The Duchess: every relic is a grudge, and pearls make her skip her worst attack. The price doubles each time.
-const payPrice = () => (G.pk?.word ? 15 : 40) * 2 ** (C.pays || 0),
-  wantsPay = () => alive().find(e => foeMove(e).worst && !e.paid) || null;
-function payFoe() {
+// The Ferryman names something else every turn (toll), and uses whatever you hand over.
+const wantsPay = () => alive().find(e => foeMove(e).worst && !e.paid) || null,
+  tollOf = () => wantsPay() && foeMove(wantsPay()).toll,
+  payPrice = () =>
+    ({ gold: 30 + 10 * (C.tolls || 0), hp: 6, card: 1 })[tollOf()] || (G.pk?.word ? 15 : 40) * 2 ** (C.pays || 0),
+  canPay = () => {
+    const t = tollOf();
+    return t === 'hp' ? G.hp > payPrice() : t === 'card' ? C.hand.length > 0 : G.gold >= payPrice();
+  };
+// What your card is worth to him: an Attack hits you, anything else shields him, a Power makes him stronger, a clog is a clog
+function giveCard(e, c) {
+  C.hand.splice(C.hand.indexOf(c), 1);
+  const d = CARDS[c.id],
+    k = (d.cost || 0) + 1;
+  e.giftT = C.turn;
+  if (d.y === 'A') e.st.gifta = 4 * k;
+  else if (d.y === 'S') e.st.giftb = 5 * k;
+  else if (d.y === 'P') X.st(e, 'str', 2);
+  else UI.note('He looks at it, and then at you');
+}
+const giftNow = e => (e.giftT < C.turn && e.st.gifta) || 0;
+async function payFoe() {
   const e = C && C.phase === 'you' && !C.over && wantsPay(),
-    n = e && payPrice();
-  if (!e || G.gold < n) return false;
+    n = e && payPrice(),
+    toll = e && foeMove(e).toll;
+  if (!e || !canPay()) return false;
+  if (toll) {
+    if (toll === 'card') {
+      const [c] = await UI.pick('Give him a card. He plays it next turn', C.hand, 1);
+      if (!c) return false;
+      giveCard(e, c);
+    } else if (toll === 'hp') {
+      X.lose(n);
+      const h = Math.min(2 * n, e.max - e.hp);
+      e.hp += h;
+      UI.fx('heal', e, h);
+    } else {
+      G.gold -= n;
+      C.tolls = (C.tolls || 0) + 1;
+    }
+    e.paid = 1;
+    UI.fx('paid', e, toll === 'gold' ? n : 0);
+    if (toll === 'gold') X.st(e, 'str', 1);
+    return true;
+  }
   G.gold -= n;
   C.pays = (C.pays || 0) + 1;
   e.paid = 1;
@@ -634,6 +730,7 @@ function calcHit(src, t, b, card) {
     if (ps('weak')) d *= 0.75;
     if (card?.ench === 'blood') d *= 1.5;
     if (t?.st.vuln) d *= 1.5;
+    if (t?.st.belly) d *= 1.5;
   }
   if (src === 'p' && card) {
     if (inSet('allin') && C.owe >= 20) d += 4;
@@ -641,14 +738,14 @@ function calcHit(src, t, b, card) {
     if (has('bolts') && C.press >= 10) d += 2;
     if (!C.crew.length)
       d += (has('chair') ? 3 : 0) + (ps('table') && C.atk <= (C.cur ? 1 : 0) && CARDS[card.id].y === 'A' ? 6 : 0);
-    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 3;
+    if (has('lampw') && X.ebb() && CARDS[card.id].y === 'A' && C.atk <= (C.cur ? 1 : 0)) d += 2;
     if (has('pteeth')) d += Math.floor(G.gold / 100);
     if (has('glassh') && CARDS[card.id].y === 'A') d *= 1.4;
     if (!C.whet && has('lastr')) d *= 2;
   } else if (src === 'crew') {
     if (t?.st.vuln) d *= 1.5;
   } else if (src !== 'p') {
-    d += (src.st.str || 0) + (src.st.bone || 0);
+    d += (src.st.str || 0) + (src.st.bone || 0) + (src.st.count || 0);
     if (ps('thick') && src === alive().find(e => foeMove(e).d)) d *= 0.5;
     if (src.st.weak) d *= 0.75;
     if (ps('vuln')) d *= 1.5;
@@ -664,8 +761,8 @@ const calcBlock = (n, card) => {
 };
 const foeMove = e => {
   const d = FOES[e.id];
-  if (e.paid) return d.pay;
   const m = (e.ph ? d.m2 : d.m)[e.i];
+  if (e.paid) return m.easy || d.pay;
   if (m.echo) return { ...m, d: Math.max(m.d, Math.min(30, C.big || 0)) }; // your own biggest hit this turn
   return m.flee && G.cornered ? d.m.reduce((a, b) => ((b.d || 0) > (a.d || 0) ? b : a)) : m; // nowhere left to run
 };
@@ -720,6 +817,16 @@ const loose = e => {
       o.hp = 0;
       UI.fx('die', o);
     }
+  const w = FOES[e.id].ex && C.en.find(o => o.id === FOES[e.id].ex && o.hp > 0);
+  if (w && !w.ph) {
+    // the one who is left: a turn of grief, then fury
+    w.ph = 1;
+    w.i = 0;
+    w.st.spat = 0;
+    w.st.grief = 1;
+    w.late = C.phase === 'foe' && w.acted === C.turn ? 1 : 0;
+    UI.fx('rage', w);
+  }
   if (e.id === 'snuff') for (const c of [...C.draw, ...C.disc, ...C.hand]) if (c.aff === 'dark') c.aff = null;
 };
 function hurtFoe(e, n, pierce) {
@@ -750,6 +857,13 @@ function hurtFoe(e, n, pierce) {
   e.hp = Math.max(0, e.hp - n);
   if (UI.src === 'card' && n + b >= 100) UI.feat('hit');
   UI.fx(n ? 'hit' : 'blocked', e, n || b);
+  if (e.hp > 0 && n) {
+    if (e.st.belly) {
+      e.st.belly = Math.max(0, e.st.belly - n);
+      if (!e.st.belly) cutOut(e);
+    }
+    if (e.st.asleep && (e.woke = (e.woke || 0) + n) >= 30) wake(e, 1);
+  }
   if (FOES[e.id].shed && !e.ph && e.hp > 0 && e.hp <= e.max / 2) {
     e.ph = 1;
     e.i = 0;
@@ -763,6 +877,32 @@ function hurtFoe(e, n, pierce) {
     loose(e);
     fire('kill', e);
   }
+}
+// Inside Old Open-Wide: cut through the belly and you are out, with whatever else was in there
+function swallowed(e) {
+  C.gulps = (C.gulps || 0) + 1;
+  e.ph = 1;
+  e.i = 0;
+  e.late = 1; // it starts on you next turn
+  e.st.belly = 36 + 8 * C.gulps;
+  C.p.st.acid = 5;
+  UI.fx('swallow', e);
+}
+function cutOut(e) {
+  e.ph = 0;
+  e.i = 0;
+  e.block = 0;
+  C.p.st.acid = 0;
+  G.gold += 20;
+  UI.fx('spit', e);
+  X.st(e, 'vuln', 2);
+}
+function wake(e, early) {
+  e.st.asleep = 0;
+  e.ph = 1;
+  e.i = 0;
+  if (early) X.st(e, 'vuln', 2);
+  UI.fx('rage', e);
 }
 function hurtMe(n, pierce) {
   if (C.over) return;
@@ -1079,6 +1219,10 @@ function startCombat() {
   const foe = (d, hp, R) => {
     let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
       st = Math.floor(R / 3);
+    if (G.stake) {
+      q *= STAKES[G.stake].hp;
+      st += G.stake * (G.act ? 2 : 1);
+    }
     /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
       q *= DAYQ[G.act][0];
       st += DAYQ[G.act][1];
@@ -1236,11 +1380,18 @@ async function playCard(c, t) {
     C.cur = null;
     if (d.y === 'A') C.whet = 1;
     fire('played', c);
-    for (const e of alive()) if (FOES[e.id].wary) e.st.closed = d.y === 'A' ? 1 : 0;
+    for (const e of alive()) {
+      if (FOES[e.id].wary) e.st.closed = d.y === 'A' ? 1 : 0;
+      if (e.st.keeps) e.st.count = (e.st.count || 0) + 1;
+    }
   }
+  C.fin = null;
   if (d.y !== 'P') {
     if (kw(c, 'exhaust')) exhaust(c);
-    else C.disc.push(c);
+    else {
+      C.disc.push(c);
+      C.fin = c.uid;
+    }
   }
   C.phase = 'you';
   check();
@@ -1271,6 +1422,20 @@ async function endTurn() {
   }
   if (C.owe && !--C.due) {
     await collect();
+    if (C.over) return;
+  }
+  if (C.fin != null && alive().some(e => e.st.eats)) {
+    const c = C.disc.find(c => c.uid === C.fin);
+    if (c) {
+      C.disc.splice(C.disc.indexOf(c), 1);
+      UI.note(`It eats your ${CARDS[c.id].n}`);
+      exhaust(c);
+    }
+  }
+  C.fin = null;
+  if (ps('acid')) {
+    X.lose(ps('acid'));
+    C.p.st.acid += 2;
     if (C.over) return;
   }
   for (const c of C.hand) if (c.id === 'leech' || c.id === 'gold') X.lose(2);
@@ -1339,7 +1504,9 @@ async function endTurn() {
       e.fresh = 0;
       continue;
     }
+    e.acted = C.turn;
     await foeAct(e);
+    if (!alive().length) break;
     UI.fx('sync');
     await UI.beat(1);
     if (C.over) return;
@@ -1361,7 +1528,16 @@ async function endTurn() {
       UI.fx('change', e);
       continue;
     }
-    if (d.m2 && !e.ph && e.hp <= e.max / 2) {
+    if (e.late) {
+      e.late = 0;
+      continue;
+    }
+    if (e.ph && e.st.grief) e.st.grief = 0;
+    if (e.st.asleep && !--e.st.asleep) {
+      wake(e);
+      continue;
+    }
+    if (d.m2 && !e.ph && !d.ex && !d.gulp && !d.sleeps && e.hp <= e.max / 2) {
       e.ph = 1;
       e.i = 0;
       if (d.boss) UI.fx('rage', e);
@@ -1387,6 +1563,27 @@ function filch(e, n) {
 async function foeAct(e) {
   const m = foeMove(e);
   UI.fx('act', e, m);
+  if (giftNow(e)) {
+    UI.note('He plays your card');
+    hurtMe(calcHit(e, null, e.st.gifta));
+    e.st.gifta = 0;
+    if (C.over) return;
+  }
+  if (e.st.giftb && e.giftT < C.turn) {
+    e.block += e.st.giftb;
+    UI.fx('block', e, e.st.giftb);
+    e.st.giftb = 0;
+  }
+  if (m.row) {
+    const o = alive().find(o => o.id === FOES[e.id].ex);
+    if (o) {
+      let n = m.row + (e.st.str || 0);
+      if (e.st.weak) n *= 0.75;
+      if (o.st.vuln) n *= 1.5;
+      hurtFoe(o, Math.floor(n));
+      if (e.hp <= 0) return;
+    }
+  }
   if (m.d)
     for (let i = 0; i < (m.x || 1); i++) {
       if (ps('cover') && C.crew.length) {
@@ -1402,6 +1599,8 @@ async function foeAct(e) {
       if (C.over) return;
       if (m.x) await UI.beat(0.35);
     }
+  if (m.d && e.st.count) e.st.count = 0;
+  if (m.swallow) return swallowed(e);
   if (m.b) {
     e.block += m.b;
     UI.fx('block', e, m.b);
@@ -1502,11 +1701,18 @@ function finishCombat() {
   const k = G.kind,
     rw = {
       gold: Math.floor(
-        (k === 'boss' ? ri(85, 100) : k === 'elite' ? ri(32, 42) : ri(14, 22)) * (has('purse') ? 1.25 : 1),
+        (k === 'boss' ? ri(85, 100) : k === 'elite' ? ri(32, 42) : ri(14, 22)) *
+          (has('purse') ? 1.25 : 1) *
+          STAKES[G.stake || 0].gold,
       ),
       cards: G.daily ? null : rollCards(k, has('spy') ? 4 : 3),
       notes: [],
     };
+  if (G.stake && rw.cards) {
+    if (G.stake > 1 && !rw.cards.some(c => CARDS[c.id].r === 'r')) rw.cards[0] = make(one(pool('r')), 1);
+    for (const c of G.stake > 1 ? rw.cards : rw.cards.slice(0, 1)) c.up = c.up || 1;
+    rw.potion = G.stake > 1 ? randPotion() : null;
+  }
   if (G.daily && k !== 'boss' && G.deck.some(canUp)) rw.mend = 1;
   if (k === 'elite') {
     G.elites = (G.elites || 0) + 1;
@@ -1526,7 +1732,7 @@ function finishCombat() {
   // a bargain after the first two bosses: take one of two, or neither
   if (k === 'boss' && !G.daily && G.act < ACTS.length - 1)
     rw.deal = shuffle(Object.keys(RELICS).filter(r => RELICS[r].r === 'b' && !G.relics.includes(r))).slice(0, 2);
-  if (rnd() < 0.4) rw.potion = randPotion();
+  if (!rw.potion && rnd() < 0.4) rw.potion = randPotion();
   if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
   rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win']));
   if (G.hunt && G.cornered) {
@@ -1538,6 +1744,21 @@ function finishCombat() {
     pk().dead = 1;
     rw.notes.push(
       '"Good," says Mr. Pockle, from the floor. "Good. I would have charged you more." He means it. He is almost proud.',
+    );
+  }
+  if (G.enc[0] === 'mort')
+    rw.notes.push(
+      'They sit side by side in the wreckage of the furniture, not speaking. After a while, one of them passes the other the lamp.',
+    );
+  if (G.enc[0] === 'gulp')
+    rw.notes.push(
+      'It sneezes. Out come a rowing boat, a man with a lamp, and the last nine years. He asks you who won the boat race.',
+    );
+  if (G.enc[0] === 'ferry') {
+    const n = Math.min(G.max - G.hp, Math.floor(G.max * 0.4));
+    G.hp += n;
+    rw.notes.push(
+      `He rows you the rest of the way. You sleep in the bottom of the boat and wake ${n ? `with ${n} HP back` : 'rested'}. "She is expecting you," he says. "She is expecting everybody."`,
     );
   }
   if (G.enc[0] === 'forest')
@@ -1561,7 +1782,7 @@ function finishCombat() {
 function leaveReward() {
   if (G.reward?.cards && has('stubb')) growR('stubb');
   G.reward = null;
-  if (G.kind === 'boss') {
+  if (G.kind === 'boss' && G.enc[0] !== 'ferry') {
     if (G.daily) {
       G.screen = 'won';
       return;
@@ -1600,12 +1821,14 @@ function incoming() {
         }
         raw += calcHit(e, null, m.d);
       }
+    if (giftNow(e)) raw += calcHit(e, null, e.st.gifta);
   }
   const fall = ps('bones') === 1 ? FALL : 0;
   raw += fall;
   const self =
     Math.max(0, C.press - limit()) +
     (C.owe && C.due === 1 ? C.owe : 0) +
+    ps('acid') +
     2 * C.hand.filter(c => c.id === 'leech' || c.id === 'gold').length;
   return { raw, fall, stop: Math.min(raw, b), self, net: Math.max(0, raw - b) + self };
 }
@@ -1648,6 +1871,7 @@ function newDaily(day) {
     }
   }
   G.place = null;
+  G.foil = null;
   G.gold = [90, 160, 220][p.act];
   G.map = genMap();
   G.pos = null;

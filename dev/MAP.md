@@ -38,7 +38,10 @@ The check says what is missing, so add the data first and let it tell you.
 - **Foe:** 16-foes, its place in 17-acts, `FOEFX`, picture `f_id`.
 - **? room:** `19-` or `19a-events`. Options: `when` hides one, `if` greys it out, `ic` an icon; `x` and `o` may be functions; a `do` that returns no text stays in the room. Keep one option that costs nothing. Picture `e_<id>` (or `pic`), listed in ROOMS in `art/produce.py`. `solo` rooms only come up when called.
 - **Foe's body:** every foe is listed once in BODY (`16a-bodies`): float, swim, sway, crawl, stand, heavy or hang. `ui/14a-alive.js` bends the still picture (idle, wind-up, blows); `08-motion.css` has the entrance, lunge and death for each. `python3 test/frames.py diver crab,octo "X.rawAll(99)"` shows motion as a strip.
-- **Boss:** also words in `16b-boss-words` (`sub`, `say`, `rage`); the entrance is `ui/14b-boss-entrance.js`. Signature moves are statuses or move fields: `parry`, `netted`, `brittle`, `dance`, `echo`, the `seed` card. Give a new boss one like these, not bigger numbers.
+- **Boss:** also words in `16b-boss-words` (`sub`, `say`, `rage`); the entrance is `ui/14b-boss-entrance.js`. Signature moves are statuses or move fields: `parry`, `netted`, `brittle`, `dance`, `echo`, the `seed` card, `row` and `ex` (the divorced pair), `swallow` and status `belly` (Old Open-Wide), `toll` and `easy` (the Ferryman's offers). Give a new boss one like these, not bigger numbers.
+- **Second bosses:** `G.foil` on the run (one flag per act), FOIL in `05-map`. Acts 1 and 2 swap theirs in; in Act 3 the Ferryman is a `ferry` room before the Duchess. `side` marks the half of a pair that needs no name card.
+- **Stakes:** `G.dare` is what was asked for on the map, `G.stake` what this fight is, STAKES holds the numbers. Never in daily dives.
+- **Marked monsters:** MARKS and `markMap` in `05-map`, one per map, always avoidable. Tricks: `keeps`, `asleep`, `eats`.
 - **The Captain's orders:** `canOrder` and `giveOrder` in `08-turns`, once a turn, free.
 - **Strange relics:** `14b`. `r:'b'` are bargains, two offered after a boss and optional. Growing ones use `grown(id)` and `growR(id)`.
 - **Balance knobs:** ODDS (card rarity) in 03-run, TOUGH (enemy HP by act) in 01-state, KITS in 14a.
@@ -49,7 +52,7 @@ The check says what is missing, so add the data first and let it tell you.
 - **Diver:** CHARS, KITS, a scene `s_<id>`, cards, a starting relic, SETS and FUSE (three each), OUTFITS and a sleeve, daily decks, `GAUGE`, pictures, tests, and the bot in `test/sim.mjs` if there is a new resource. Unlocking comes from `lk` and `lock` in CHARS.
 
 ## Music
-- TUNES in `src/music/02-tunes.js`. Five places (calm `c`, fight `f`, elite `e`), six bosses (`b`, named by the boss's id), the title. `tune()` in `ui/11-rooms.js` picks the piece; PLACETUNE says which place has which.
+- TUNES in `src/music/02-tunes.js`. Five places (calm `c`, fight `f`, elite `e`), nine bosses (`b`, named by the boss's id), the title. `tune()` in `ui/11-rooms.js` picks the piece; PLACETUNE says which place has which.
 - Real notes played by the game, so a new piece costs no download unless it needs a new instrument. Melodies are written out (`n`), accompaniment is a pattern over the chords (`p`), drums are letters (`d`). `w:'1011'` rests a part on some times through, so it does not wear out.
 - `hers` is the Duchess's tune. Scraps of it are in the title and every place; only she plays all of it. The coat plays the Captain's march backwards.
 - A boss walks in to silence (`AU.hush`), its theme slams in with its name (`bossTune`), and `AU.finish` ends it. No change at half health, on purpose.
@@ -59,13 +62,15 @@ The check says what is missing, so add the data first and let it tell you.
 
 ## Pictures (`dev/art/`)
 A shape in `render.html` (scene number `S`) is rendered in four passes to `raw/`, engraved by `etch` in `cards.py`, and saved to `../img/`.
-Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. 65–68 the divers' scenes · 350–413 second batch of cards · 420–433 shape changers, thieves, teams · 440 Lookout. New ones start at 450 · 450 Mr. Pockle, 451–468 ? rooms, 470–472 his relic icons, 473–482 strange relics, 483–494 the redrawn Act 2 and 3 enemies, 495 Forest Seed
+Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. 65–68 the divers' scenes · 350–413 second batch of cards · 420–433 shape changers, thieves, teams · 440 Lookout. New ones start at 505 · 450 Mr. Pockle, 451–468 ? rooms, 470–472 his relic icons, 473–482 strange relics, 483–494 the redrawn Act 2 and 3 enemies, 495 Forest Seed, 500–504 the second bosses (503 is the inside of 502), 69 the stomach backdrop `bg5`
 1. Write `if(S==350){…}`, and add its size to `render.py` if it is not a card picture.
 2. `python3 render.py 0.4 350 0,1` for a quick look, then `python3 render.py 1 350`.
 3. Add it to a list in `produce.py` or `debt.py`, then `python3 produce.py card:d_kick`. Scenes missing from `raw/` render themselves.
 4. After changing a shape, delete its files in `raw/` first.
 
-The first 55 icons, the vials and the elders came from old drawings and have no scene.
+The title's boards and sea floor: `python3 poster.py boards floor dune`, drawn flat, no scene.
+
+Most of the first 55 icons, the vials and the elders came from old drawings and have no scene.
 
 ## Releasing: two copies
 
