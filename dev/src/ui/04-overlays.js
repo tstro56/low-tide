@@ -225,6 +225,7 @@ const ovClick = e => {
   if (!x) return;
   if (x === 'close') closeOv();
   if (x === 'restore') full.restore(t => UI.note(t));
+  if (x === 'privacy') privacy();
   if (x === 'fast') {
     opt.fast = !opt.fast;
     store.set(OPT, opt);
