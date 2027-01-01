@@ -3,7 +3,7 @@
 const CHARS={
  diver:{n:'The Diver',sleeve:'helmet',hp:84,relic:'gauge0',deck:['d_kick','d_kick','d_kick','d_kick','d_brace','d_brace','d_brace','d_brace','d_bear','d_blow'],
   d:'Owes money in four ports. The Duchess went down with enough gold to fix that. Hoards Pressure, then spends it on one enormous hit.',mech:'Pressure and Burst'},
- salt:{n:'The Saltwife',sleeve:'moon',hp:76,relic:'penny',deck:['s_hook','s_hook','s_hook','s_hook','s_shawl','s_shawl','s_shawl','s_shawl','s_rub','s_turn'],
+ salt:{n:'The Saltwife',sleeve:'moon',hp:72,relic:'penny',deck:['s_hook','s_hook','s_hook','s_hook','s_shawl','s_shawl','s_shawl','s_shawl','s_rub','s_turn'],
   d:'Married the sea. Now he is keeping a Duchess at the bottom, and she would like a word. Plays the turning tide and lets Brine do the killing.',mech:'Tide and Brine'},
  cap:{n:'The Drowned Captain',lk:'captain',lock:'Beat Captain Fathom, the boss of the Wreckyard, to find out who.',sleeve:'skull',hp:66,relic:'call',deck:['k_cut','k_cut','k_cut','k_cut','k_coat','k_coat','k_coat','k_coat','k_muster','k_plank'],
   d:'Guarded the Duchess\'s door for ninety years. He would like his ship back. Commands a ghost crew that fights beside him, right up until he needs something to throw.',mech:'Ghosts and Overboard'},
