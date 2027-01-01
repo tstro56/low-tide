@@ -34,7 +34,7 @@ const pickWho = () => {
       .join(
         '',
       )}</div>${found && !open ? full.foot() : `<button class="btn go" data-o="dive" ${open ? '' : 'disabled'}>${open ? 'Dive' : 'Locked'}</button>`}`,
-    open ? '' : 'shut',
+    found ? '' : 'shut',
   );
   on(o => {
     if (full.act(o)) return;
