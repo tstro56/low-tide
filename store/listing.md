@@ -37,8 +37,10 @@ Apple: Games > Card, secondary Games > Strategy. Google: Card.
 ## Price
 Free download, one in-app purchase: "Full game", product id low_tide_full, $6.99, non-consumable. Apple: turn on Family Sharing only if you want it; it can't be turned off later.
 
-## Support URL and privacy policy URL
-Fill in once the demo site exists. Privacy page draft: store/privacy.html (needs the contact email).
+## Contact, support URL and privacy policy URL
+Contact email: playlowtides@gmail.com
+Privacy policy: https://tstro56.github.io/low-tide/store/privacy.html (moves to the demo site when the repository goes private)
+Support URL: the same page until a support page exists.
 
 ## Never in the listing
 The name of any other game, "beta", other platforms, or anything the app doesn't do.
