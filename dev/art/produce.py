@@ -126,6 +126,39 @@ def bosses(only=None):
     for n,s,c in(('mort',500,{18:'#d9573f',24:'#5f8f9a',13:'#b0835c',7:'#8a5a3c',12:'#ffd98a',17:'#f3ebd6'}),('dot',501,{18:'#e0705a',24:'#a987bd',12:'#ee7a9a',4:'#7fd0c4',17:'#f7f1df',6:'#7f8f9a'}),('gulp',502,{4:'#6f8fb0',24:'#a987bd',18:'#ee7a5c',12:'#ffcb55',13:'#c89a72'}),('gulp2',503,{12:'#e2573a',24:'#a987bd',18:'#9a4a52',10:'#efe6cd',7:'#8a6a4c'}),('ferry',504,{24:'#5a6f8f',13:'#b58a5c',12:'#ffcb55',7:'#a8704a',17:'#efe6cd'})):
         if only and n!=only: continue
         g=G(s); g['eye']=True; L,col,rim,T=etch(g,c); L=np.where(np.isin(g['mat'],[11]+([12] if n in('gulp','ferry') else [])),1,L); sprite(L,col,rim,g['c'],'f_'+n,760)
+def foes6(only=None):
+    # the submarine update's enemies. stalk1-3 are mostly dark: fade() leaves light only where it is asked for
+    def fade(g,spots,seed):
+        h,w=g['c'].shape; yy,xx=np.mgrid[0:h,0:w].astype(np.float32); f=np.zeros((h,w),np.float32); wob=(noise(h,w,h/9,seed)-.5)*.5
+        for x,y,rx,ry in spots: f=np.maximum(f,np.clip((1.18+wob-np.hypot((xx/w-x)/rx,(yy/h-y)/ry))/.55,0,1))
+        return f*f*(3-2*f)
+    PALE={10:'#ece4d2',13:'#8d7a66',17:'#f7f1e2',12:'#ddd5a4',18:'#a8453c'}
+    for n,s,c,spots in(('brick',530,{4:'#5f9fa8',18:'#cf5f45',7:'#a8704a',6:'#b9c6cc',13:'#c48a55',17:'#ece4ce',3:'#b9ae98',10:'#e6dcc6'},None),('sprat',531,{5:'#c9d6da',6:'#8fa3ad',24:'#8f5f9a',18:'#d9573f',4:'#8fc4cc',17:'#f3ebd6',2:'#f5c266'},None),('barrel',532,{13:'#8d6f56',6:'#8b98a3',24:'#b48ac4',2:'#d9a850',3:'#e6dcc6'},None),
+      ('sponge',533,{8:'#b98a94',4:'#7fc4cc'},None),('pan',534,{5:'#b9c2c0',2:'#e0ab52',1:'#c98f4a',6:'#76858f'},None),('seam',535,{24:'#8a6fa8',4:'#5fa3a0',18:'#cf5f45',13:'#b58a5c',3:'#d9cfb4',8:'#a9bcc4',10:'#efe6cd',17:'#f3ebd6'},None),('mako',536,{24:'#6f8fb5',3:'#dfe3dc',18:'#d9655a'},None),
+      ('stalk1',537,PALE,[(.5,.47,.47,.43)]),('stalk2',538,PALE,[(.28,.45,.34,.46),(.56,.33,.34,.36)]),('stalk3',539,PALE,[(.33,.33,.24,.20),(.62,.39,.15,.13),(.45,.68,.24,.25),(.72,.52,.17,.2)])):
+        if only and n not in only: continue
+        g=G(s); g['eye']=True; L,col,rim,T=etch(g,c); L=np.where(g['mat']==11,1,L)
+        if spots: f=fade(g,spots,s); L=L*f; rim=rim*np.clip(f*1.4-.4,0,1)
+        sprite(L,col,rim,g['c'],'f_'+n,760 if spots else 640)
+        if spots:
+            # the dark round it has no edge either
+            m=cv2.dilate(g['c'].astype(np.uint8),EL(15)); y,x=np.where(np.clip(cv2.GaussianBlur(m.astype(np.float32),(0,0),2.5)*1.1,0,1)>.02); p=(slice(y.min(),y.max()+1),slice(x.min(),x.max()+1)); a=cv2.imread(OUT+f'f_{n}.webp',-1); h,w=g['c'].shape; r=h*.045
+            d=cv2.distanceTransform(np.pad(m,((1,1),(1,1 if n=='stalk1' else 0))),cv2.DIST_L2,5)[1:-1,1:w+1]; k=np.maximum(np.clip(d/r,0,1)**1.5,np.clip(f*2.5,0,1)); k=cv2.resize(k[p].astype(np.float32),(a.shape[1],a.shape[0]),interpolation=cv2.INTER_AREA); a[...,3]=(a[...,3]*k).astype(np.uint8); cv2.imwrite(OUT+f'f_{n}.webp',a,[cv2.IMWRITE_WEBP_QUALITY,84])
+ICONS6=({18:'#ee7a5c'},{},{2:'#f5c266',4:'#7fd0dc'},{2:'#ffcb55'},{6:'#d3dfe4'},{15:'#b4c8c0'},{8:'#d8a78a',18:'#5fa8a0',10:'#fbf6e6'},{10:'#ece4d2',11:'#efe7b0'})
+def newicons2():
+    a=cv2.imread(OUT+'icons.webp',-1); n=80+len(ICONS6); H=-(-n//10)*160
+    if a.shape[0]<H: cv2.imwrite(OUT+'icons.webp',np.pad(a,((0,H-a.shape[0]),(0,0),(0,0))),[cv2.IMWRITE_WEBP_QUALITY,100])
+    sheet({80+j:icon(540+j,x) for j,x in enumerate(ICONS6)})
+def props(only=None):
+    if not only or 'rooms' in only:
+        old=dict(C.COL); C.COL.update({9:'#4f7f86',12:'#cfe8dc',15:'#8fa9a2',24:'#a987bd'}); cardart('squeeze',548,S,'wave',pre='e_',size=620); cardart('cut',551,S,'wave',pre='e_',size=620); C.COL.clear(); C.COL.update(old)
+    if not only or 'porthole' in only:
+        g=G(549); L,col,rim,T=etch(g,{2:'#e6b45c',1:'#b98243'}); h,w=g['c'].shape; yy,xx=np.mgrid[0:h,0:w].astype(np.float32); d=np.hypot(xx-(w-1)/2,yy-(h-1)/2)/w
+        im=INK*(1-L[...,None])+col*L[...,None]; e=np.clip(1-np.abs(d-.388)/.0022,0,1)+np.clip(1-np.abs(d-.488)/.0022,0,1); im=im*(1-.9*e[...,None])+BONE*.9*e[...,None]; im=np.where(((d<.3855)|(d>.4905))[...,None],INK,im)
+        al=np.clip((d-.380)*w+.5,0,1)*np.clip((.497-d)*w+.5,0,1); web('porthole',np.dstack([im,al]).astype(np.float32),560,88)
+    if not only or 'hull' in only:
+        g=G(550); L,col,rim,T=etch(g,{5:'#5f8587',6:'#7f98a0',1:'#c98f4a',2:'#e0ab52',18:'#cf5f45',17:'#ece4ce'}); h,w=L.shape; yy,xx=np.mgrid[0:h,0:w].astype(np.float32); ed=np.abs(yy/h-.5)*2; k=.13+.72*np.clip((ed-.66)/.17,0,1)**1.3; k=k*(1-.35*np.abs(xx/w-.5)*2)
+        b=H1('#081317'); im=b*(1-(L*k)[...,None])+col*(L*k)[...,None]; web('hull',im.astype(np.float32),1600,74)
 def marked():
     # the marked monsters: old creatures of their kind, scarred and a different colour
     for n,s,c,r in(('grudge2',50,{8:'#8f7fb5',18:'#8f7fb5',1:'#8f7fb5',10:'#f3ebd6',4:'#8f7fb5'},25),('pale',277,{24:'#ece4ce',3:'#ffffff',18:'#ee7a8a'},25),('gloom',1,{8:'#4f5a86',16:'#a987bd',12:'#ff6a4a',10:'#f3ebd6'},20)):

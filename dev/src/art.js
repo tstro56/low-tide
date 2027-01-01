@@ -99,6 +99,14 @@ const ICONS = [
   'tally',
   'dough',
   'stubb',
+  'xcrown',
+  'xmirror',
+  'xcup',
+  'xring',
+  'xchain',
+  'cut',
+  'bet',
+  'follow',
 ];
 const motif = k => {
   let i = ICONS.indexOf(k);
