@@ -72,10 +72,12 @@ def pitch(x, near):
         if e > best[0]: best = (e, m)
     return round(float(best[1]), 2)
 
-def peak(x, lo=65, hi=200):
-    """A drum's note: its strongest low tone."""
-    n = 1 << 17; w = x[int(.1 * R):int(1.1 * R)]; s = np.abs(np.fft.rfft(w * np.hanning(len(w)), n)); a, b = int(lo * n / R), int(hi * n / R)
-    return round(float(69 + 12 * np.log2((a + np.argmax(s[a:b])) * R / n / 440)), 2)
+def peak(x):
+    """A kettledrum's note. Its second tone, a fifth up, is often the louder one, so look below the loudest for a partner."""
+    n = 1 << 17; w = x[int(.1 * R):int(1.1 * R)]; s = np.abs(np.fft.rfft(w * np.hanning(len(w)), n)); at = lambda lo, hi: (lambda a, b: a + int(np.argmax(s[a:b])))(int(lo * n / R), int(hi * n / R))
+    j = at(65, 320); f = j * R / n; k = at(f / 1.53, f / 1.44)
+    if s[k] > s[j] * .25: f = k * R / n
+    return round(float(69 + 12 * np.log2(f / 440)), 2)
 
 def rms(x): return float(np.sqrt(np.mean(x ** 2)) + 1e-9)
 
@@ -104,7 +106,7 @@ def tone(k):
     lib, pat, ns, sec, loop = TONES[k]; notes = []
     for n in ns.split():
         x = read(fetch(lib, pat.format(n))); m = re.search(r'([A-G]#?)(\d)', n)
-        near = N[m[1]] + 12 * (int(m[2]) + (1 if k == 'pip' else 2)) if m else 0  # these libraries write most notes an octave low
+        near = N[m[1]] + 12 * (int(m[2]) + (1 if k in ('pip', 'fid') else 2)) if m else 0  # these libraries write most notes an octave low
         x, lp = shape(x, sec, loop); p = pitch(x, near) if near else peak(x); g = .16 / rms(x[:int(.8 * R)]) if loop else .8 / np.abs(x).max()
         notes.append((p, x * min(g, .93 / np.abs(x).max()), lp)); print(k, n, 'name', near, 'real', p, 'sec', round(len(x) / R, 2), 'loop' if lp else '')
     return pack(k, sorted(notes, key=lambda q: q[0]))
