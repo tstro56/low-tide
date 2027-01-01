@@ -139,7 +139,7 @@ const loose = e => {
         hp,
         max: hp,
         block: 0,
-        st: {},
+        st: born(FOES[id]),
         i: k % FOES[id].m.length,
         ph: 0,
         fresh: C.phase === 'foe' ? 1 : 0,

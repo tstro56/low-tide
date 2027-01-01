@@ -63,7 +63,7 @@
 @media(max-height:660px) and (max-width:640px){
   .hang .rope{height:7vh}
   .fig{padding-top:0}
-  .fig img{width:auto;max-width:62vw}
+  .fig img:not(.sc){width:auto;max-width:62vw}
 }
 .pk .sc{position:absolute;z-index:0;left:0;right:0;top:0;width:100%;height:58%;max-height:none;object-fit:cover;object-position:50% 40%;-webkit-mask-image:linear-gradient(#000 66%,transparent);mask-image:linear-gradient(#000 66%,transparent)}
 .pk.shut .fig .sc{filter:brightness(.35)}

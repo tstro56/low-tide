@@ -107,6 +107,22 @@ const locker = () =>
    })
    .join('')}</div>`,
   );
+// A lost run counts toward Keep Practising, once
+const countLoss = () => {
+  if (G.bank || G.floor < 3) return;
+  prog.losses++;
+  if (prog.losses >= 3) UI.feat('lose');
+};
+// Starting a new dive over one you left: it is logged and pays its salvage, as if you had given it up
+const leaveRun = () => {
+  if (!saved) return;
+  G = JSON.parse(JSON.stringify(saved));
+  countLoss();
+  logRun(false);
+  const { n } = bank();
+  G = saved = null;
+  if (n) UI.note(`The dive you left brings up ${n} salvage`);
+};
 // Past dives, newest first. Each keeps its deck.
 const logRun = won => {
   if (G.logged || G.tut) return;
@@ -147,7 +163,7 @@ const pastDives = () => {
     n = l.filter(x => !x.day).length;
   overlay(
     'Past dives',
-    `<div class="mid">${l.length ? `<p class="lead">${n} dive${n === 1 ? '' : 's'}, ${w} won${l.length > n ? `, and ${l.length - n} daily` : ''}. Tap one to see its deck.</p>${l.map((x, i) => `<button class="opt dive" data-lg="${i}"><i>${heroPic(x.c)}</i><span><b>${x.day ? `Daily: ${x.day}` : CHARS[x.c].n}</b>${x.won ? `<em class="w">Won</em>${x.depth ? ` at Depth ${x.depth}` : ''}` : `${ACTS[x.act].n}, room ${x.floor}. ${x.by === 'Gave up' ? 'Gave up.' : `Lost to ${x.by}.`}`}${x.sc != null ? ` Score ${x.sc}.` : ''}<small>${new Date(x.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${x.k} foes beaten, ${x.rel.length} relics, ${x.deck.length} cards</small></span></button>`).join('')}` : '<p class="lead">Nothing here yet. Every dive you finish is kept here, with the deck you finished it with.</p>'}</div>`,
+    `<div class="mid">${l.length ? `<p class="lead">${n} dive${n === 1 ? '' : 's'}, ${w} won${l.length > n ? `, and ${l.length - n} daily` : ''}. Tap one to see its deck.</p>${l.map((x, i) => `<button class="opt dive" data-lg="${i}"><i>${heroPic(x.c)}</i><span><b>${x.day ? `Daily: ${x.day}` : CHARS[x.c].n}</b>${x.won ? `<em class="w">Won</em>${x.depth ? ` at Depth ${x.depth}` : ''}` : `${placeOf(x.act, { place: x.pl }).n}, room ${x.floor}. ${x.by === 'Gave up' ? 'Gave up.' : `Lost to ${x.by}.`}`}${x.sc != null ? ` Score ${x.sc}.` : ''}<small>${new Date(x.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${x.k} foes beaten, ${x.rel.length} relics, ${x.deck.length} cards</small></span></button>`).join('')}` : '<p class="lead">Nothing here yet. Every dive you finish is kept here, with the deck you finished it with.</p>'}</div>`,
   );
 };
 // Sleeves and outfits: won once, worn whenever you like
@@ -183,7 +199,7 @@ const wardrobe = () => {
     `<div class="mid"><p class="lead">Win these by playing. They change how things look and nothing else.</p><h2>Card sleeves</h2><div class="wrs">${SLEEVES.map(x => tile('sleeve', x, backPic('', x.id), !x.id || own.has(x.id), WEAR.sleeve === x.id)).join('')}</div>${Object.entries(
       OUTFITS,
     )
-      .filter(([c]) => avail(CHARS[c]))
+      .filter(([c]) => !CHARS[c].lk || UI.open(CHARS[c].lk))
       .map(
         ([c, l]) =>
           `<h2>${CHARS[c].n}</h2><div class="wrs he">${l.map(x => tile(c, x, heroPic(c, x.id), !x.id || own.has(c + '_' + x.id), WEAR[c] === x.id)).join('')}</div>`,

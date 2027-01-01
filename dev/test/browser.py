@@ -213,11 +213,26 @@ async def offline(b, _):
             await g.p.wait_for_timeout(100)
         check('plays with no connection', [await g.js('G.screen'), await g.js('[...document.images].every(i=>i.naturalWidth)'), g.errs], ['bless', True, []]); await g.ctx.close()
 
+async def fixed(b, url):
+    """Found in the big bug check of Jan 1 2027."""
+    g = await Game.open(b, url, DESK); p = g.p
+    await g.fight('diver', ['d_kick'] * 5, ['crab', 'crab', 'crab']); hp = await g.js('C.en.map(e=>e.hp)')
+    x = await g.js("(()=>{const r=document.querySelectorAll('.card.h')[2].getBoundingClientRect(),f=document.querySelectorAll('.foe')[2].getBoundingClientRect();return[r.x+r.width/2,r.y+40,f.x+f.width/2,f.y+f.height/2]})()")
+    await p.mouse.move(x[0], x[1]); await p.mouse.down(); await p.mouse.move(x[2], x[3]); await p.mouse.up(); await p.wait_for_timeout(1200)
+    check('a quick flick hits the foe it was thrown at', await g.js('C.en.map(e=>e.hp)'), [hp[0], hp[1], hp[2] - 6])
+    await g.js("()=>{const r=document.createElement('button');r.style.cssText='position:absolute;top:120%';document.querySelector('#cb').append(r);r.focus()}"); check('the fight never scrolls', await g.js("document.querySelector('#cb').scrollTop+document.querySelector('#main').scrollTop"), 0)
+    await g.screen("newRun('diver',9);G.screen='map'"); await g.tap('[data-a=map]'); await p.click('#ov .nd >> nth=3', force=True); check('the map from the top bar says what a room is', await g.js("document.querySelector('#ov #ninfo').hidden"), False)
+    await g.screen("newRun('diver',9);G.screen='map';G.floor=6"); await p.reload(); await p.wait_for_timeout(400); await g.tap('[data-o=new]'); await g.tap('[data-o=dive]', 400)
+    check('a dive you leave still pays', await g.js("[JSON.parse(localStorage['lowtide.prog']).sal,JSON.parse(localStorage['lowtide.log'])[0].floor,G.floor,G.screen]"), [48, 6, 0, 'bless'])
+    await g.fight('diver', ['d_kick'] * 5, ['gull'], extra="G.relics.push('barn','friend');G.grow={barn:15};"); await p.wait_for_timeout(2500); check('a fight won before the first card ends', await g.js('G.screen'), 'reward')
+    await g.fight('diver', ['d_kick'] * 5, ['crab'], extra="G.relics.push('leaky');G.hp=2;"); await p.wait_for_timeout(2500); check('and one lost that way', [await g.js('G.screen'), g.errs], ['dead', []]); await g.ctx.close()
+    g = await Game.open(b, url, SMALL); await g.tap('[data-o=new]'); check('the scene behind a diver fills a small phone', await g.js("Math.round(document.querySelector('.pk .sc').getBoundingClientRect().width)"), SMALL[0]); await g.ctx.close()
+
 async def main(only):
     async with async_playwright() as pw:
         with Server() as s:
             b = await pw.chromium.launch(); U = s.url
-            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'hands': lambda: hands(b, U), 'bosses': lambda: bosses(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'music': lambda: music(b, U), 'offline': lambda: offline(b, U)}
+            parts = {'fixed': lambda: fixed(b, U), 'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'hands': lambda: hands(b, U), 'bosses': lambda: bosses(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'music': lambda: music(b, U), 'offline': lambda: offline(b, U)}
             async def run(k):
                 try: await parts[k]()
                 except Exception as e: print(f'FAIL {k} stopped: {str(e).splitlines()[0]} at {traceback.extract_tb(e.__traceback__)[1].lineno}', flush=True)

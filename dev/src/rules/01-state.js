@@ -13,7 +13,8 @@ const UI = {
   fork: async () => 1,
   fuse: async l => l[0],
 };
-const avail = o => !o.lk || UI.open(o.lk); // locked things stay out of every reward until found
+// Locked things stay out of every reward until found. A daily dive never holds any, so it is the same for everyone
+const avail = o => !o.lk || (!G?.daily && UI.open(o.lk));
 const rnd = () => {
   let t = (G.rng = (G.rng + 0x6d2b79f5) | 0);
   t = Math.imul(t ^ (t >>> 15), 1 | t);
@@ -32,3 +33,4 @@ const shuffle = a => {
 const TOUGH = [1.06, 1.23, 1.37]; // enemy HP by act, outside daily dives
 const mine = () => (C?.gone ? G.relics.filter(r => r !== C.gone) : G.relics); // a stolen relic does nothing until you get it back
 const has = r => mine().includes(r);
+const taken = r => G.relics.includes(r) || G.hunt?.relic === r; // yours, even if a thief has it right now

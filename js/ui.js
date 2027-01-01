@@ -862,6 +862,22 @@ const locker = () =>
    })
    .join('')}</div>`,
   );
+// A lost run counts toward Keep Practising, once
+const countLoss = () => {
+  if (G.bank || G.floor < 3) return;
+  prog.losses++;
+  if (prog.losses >= 3) UI.feat('lose');
+};
+// Starting a new dive over one you left: it is logged and pays its salvage, as if you had given it up
+const leaveRun = () => {
+  if (!saved) return;
+  G = JSON.parse(JSON.stringify(saved));
+  countLoss();
+  logRun(false);
+  const { n } = bank();
+  G = saved = null;
+  if (n) UI.note(`The dive you left brings up ${n} salvage`);
+};
 // Past dives, newest first. Each keeps its deck.
 const logRun = won => {
   if (G.logged || G.tut) return;
@@ -902,7 +918,7 @@ const pastDives = () => {
     n = l.filter(x => !x.day).length;
   overlay(
     'Past dives',
-    `<div class="mid">${l.length ? `<p class="lead">${n} dive${n === 1 ? '' : 's'}, ${w} won${l.length > n ? `, and ${l.length - n} daily` : ''}. Tap one to see its deck.</p>${l.map((x, i) => `<button class="opt dive" data-lg="${i}"><i>${heroPic(x.c)}</i><span><b>${x.day ? `Daily: ${x.day}` : CHARS[x.c].n}</b>${x.won ? `<em class="w">Won</em>${x.depth ? ` at Depth ${x.depth}` : ''}` : `${ACTS[x.act].n}, room ${x.floor}. ${x.by === 'Gave up' ? 'Gave up.' : `Lost to ${x.by}.`}`}${x.sc != null ? ` Score ${x.sc}.` : ''}<small>${new Date(x.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${x.k} foes beaten, ${x.rel.length} relics, ${x.deck.length} cards</small></span></button>`).join('')}` : '<p class="lead">Nothing here yet. Every dive you finish is kept here, with the deck you finished it with.</p>'}</div>`,
+    `<div class="mid">${l.length ? `<p class="lead">${n} dive${n === 1 ? '' : 's'}, ${w} won${l.length > n ? `, and ${l.length - n} daily` : ''}. Tap one to see its deck.</p>${l.map((x, i) => `<button class="opt dive" data-lg="${i}"><i>${heroPic(x.c)}</i><span><b>${x.day ? `Daily: ${x.day}` : CHARS[x.c].n}</b>${x.won ? `<em class="w">Won</em>${x.depth ? ` at Depth ${x.depth}` : ''}` : `${placeOf(x.act, { place: x.pl }).n}, room ${x.floor}. ${x.by === 'Gave up' ? 'Gave up.' : `Lost to ${x.by}.`}`}${x.sc != null ? ` Score ${x.sc}.` : ''}<small>${new Date(x.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${x.k} foes beaten, ${x.rel.length} relics, ${x.deck.length} cards</small></span></button>`).join('')}` : '<p class="lead">Nothing here yet. Every dive you finish is kept here, with the deck you finished it with.</p>'}</div>`,
   );
 };
 // Sleeves and outfits: won once, worn whenever you like
@@ -938,7 +954,7 @@ const wardrobe = () => {
     `<div class="mid"><p class="lead">Win these by playing. They change how things look and nothing else.</p><h2>Card sleeves</h2><div class="wrs">${SLEEVES.map(x => tile('sleeve', x, backPic('', x.id), !x.id || own.has(x.id), WEAR.sleeve === x.id)).join('')}</div>${Object.entries(
       OUTFITS,
     )
-      .filter(([c]) => avail(CHARS[c]))
+      .filter(([c]) => !CHARS[c].lk || UI.open(CHARS[c].lk))
       .map(
         ([c, l]) =>
           `<h2>${CHARS[c].n}</h2><div class="wrs he">${l.map(x => tile(c, x, heroPic(c, x.id), !x.id || own.has(c + '_' + x.id), WEAR[c] === x.id)).join('')}</div>`,
@@ -1184,7 +1200,7 @@ const pickWho = () => {
   stage(
     img('s_' + k, 'sc') + heroPic(k),
     open
-      ? `<h1>${c.n}</h1><p class="bio">${c.d}</p><div class="kits">${KITS[k].map((x, i) => `<button class="kit ${i === kit ? 'on' : ''}" data-o="k_${i}" aria-pressed="${i === kit}"><i>${motif(RELICS[x.relic].i)}</i>${x.n}</button>`).join('')}</div><p class="how"><b>${q.d}</b> <em>${RELICS[q.relic].n}.</em> ${RELICS[q.relic].d} <button class="lnk" data-o="cards">See the cards</button></p>${ladder()}`
+      ? `<h1>${c.n}</h1><p class="bio">${c.d}</p><div class="kits">${KITS[k].map((x, i) => `<button class="kit ${i === kit ? 'on' : ''}" data-o="k_${i}" aria-pressed="${i === kit}"><i>${motif(RELICS[x.relic].i)}</i>${x.n}</button>`).join('')}</div><p class="how"><b>${q.d}</b> <em>${RELICS[q.relic].n}.</em> ${RELICS[q.relic].d} <button class="lnk" data-o="cards">See the cards</button></p>${saved ? '<p class="how">Diving ends the run you left. You keep its salvage.</p>' : ''}${ladder()}`
       : found
         ? `<h1>${c.n}</h1><p class="bio">${c.d}</p>${full.pitch()}`
         : `<h1>Someone else</h1><p>${c.lock}</p>${full.has() ? '' : '<p>Part of the full game.</p>'}`,
@@ -1223,12 +1239,14 @@ const pickWho = () => {
       return pickWho();
     }
     if (o === 'dive') {
+      leaveRun();
       newRun(k, (Math.random() * 2 ** 31) | 0, opt.depth || 0, kit);
       show();
     }
   });
 };
 const dayCard = () => {
+  if (savedDay?.daily?.day !== dayNow()) savedDay = null; // midnight passed while the game was open
   const p = dailyPlan(dayNow()),
     b = store.get('lowtide.best'),
     r = RELICS[p.twist];
@@ -1638,10 +1656,7 @@ const SCREENS = {
     });
   },
   dead() {
-    if (!G.bank && G.floor >= 3) {
-      prog.losses++;
-      if (prog.losses >= 3) UI.feat('lose');
-    }
+    countLoss();
     logRun(false);
     if (G.daily)
       return end(
@@ -1697,8 +1712,11 @@ const SCREENS = {
       '<h2>That is the whole game</h2><p class="lead">Read what they are about to do, spend your energy, and make your deck better after every fight. Everything else explains itself: tap anything you do not know.</p><button class="btn" data-o="real">Start a real dive</button><button class="btn low" data-o="back">Back to the title</button>',
     );
     on(o => {
-      if (o === 'real') newRun('diver', (Math.random() * 2 ** 31) | 0);
-      else G = null;
+      G = null;
+      if (o === 'real') {
+        leaveRun();
+        newRun('diver', (Math.random() * 2 ** 31) | 0);
+      }
       show();
     });
   },
@@ -1884,7 +1902,7 @@ function drawMap(root, live) {
     .join('')}</div></div><div id="ninfo" hidden></div>`;
   const m = root.querySelector('#map');
   m.scrollTop = Math.max(0, (G.pos ? Y0(G.pos) : 0) - 120);
-  const info = $('#ninfo'),
+  const info = root.querySelector('#ninfo'),
     dive = n => {
       hideTip();
       AU.sfx('click');
@@ -2804,6 +2822,7 @@ function fight() {
   AU.sfx('deal');
   sync();
   if (G.stake) $('#cb').classList.add('staked');
+  if (C.over) return after(); // relics can end a fight before the first card
   const boss = G.kind === 'boss' && BOSS[G.enc[0]];
   if (boss) entrance(G.enc[0]);
   else
@@ -3066,7 +3085,8 @@ async function preview() {
   const id = ++pvN;
   pv = null;
   paintPv();
-  if (!sel || busy || !canPlay(sel) || sel.aff === 'dark' || !CARDS[sel.id]) return;
+  await 0; // trial() swaps the whole fight for a copy, so let whoever called us finish first
+  if (id !== pvN || !C || !sel || busy || !canPlay(sel) || sel.aff === 'dark' || !CARDS[sel.id]) return;
   const c = sel,
     o = {};
   if (CARDS[c.id].t) {

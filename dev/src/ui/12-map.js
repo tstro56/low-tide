@@ -113,7 +113,7 @@ function drawMap(root, live) {
     .join('')}</div></div><div id="ninfo" hidden></div>`;
   const m = root.querySelector('#map');
   m.scrollTop = Math.max(0, (G.pos ? Y0(G.pos) : 0) - 120);
-  const info = $('#ninfo'),
+  const info = root.querySelector('#ninfo'),
     dive = n => {
       hideTip();
       AU.sfx('click');

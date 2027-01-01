@@ -19,6 +19,7 @@ function dailyPlan(day) {
 function newDaily(day) {
   const p = dailyPlan(day);
   newRun(p.c, p.seed);
+  G.rng = p.seed | 0; // newRun rolls more or less often depending on what you have unlocked
   G.daily = { day, n: p.n, twist: p.twist };
   G.deck = p.d.split(' ').flatMap(x => {
     const [id, n] = x.split('*');

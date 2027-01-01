@@ -377,10 +377,7 @@ const SCREENS = {
     });
   },
   dead() {
-    if (!G.bank && G.floor >= 3) {
-      prog.losses++;
-      if (prog.losses >= 3) UI.feat('lose');
-    }
+    countLoss();
     logRun(false);
     if (G.daily)
       return end(
@@ -436,8 +433,11 @@ const SCREENS = {
       '<h2>That is the whole game</h2><p class="lead">Read what they are about to do, spend your energy, and make your deck better after every fight. Everything else explains itself: tap anything you do not know.</p><button class="btn" data-o="real">Start a real dive</button><button class="btn low" data-o="back">Back to the title</button>',
     );
     on(o => {
-      if (o === 'real') newRun('diver', (Math.random() * 2 ** 31) | 0);
-      else G = null;
+      G = null;
+      if (o === 'real') {
+        leaveRun();
+        newRun('diver', (Math.random() * 2 ** 31) | 0);
+      }
       show();
     });
   },

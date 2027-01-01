@@ -49,8 +49,8 @@ function finishCombat() {
   if (k === 'boss' && !G.daily && G.act < ACTS.length - 1)
     rw.deal = shuffle(Object.keys(RELICS).filter(r => RELICS[r].r === 'b' && !G.relics.includes(r))).slice(0, 2);
   if (!rw.potion && rnd() < 0.4) rw.potion = randPotion();
-  if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
-  rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win']));
+  rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win'])); // first, since a quest may hand you a relic
+  if (k === 'elite') rw.relic = G.guard && !taken(G.guard) ? G.guard : randRelic();
   if (G.hunt && G.cornered) {
     rw.gold += 25;
     rw.notes.push('It gives everything back, and looks at you as if you were the thief.');
@@ -119,32 +119,88 @@ const salvage = () =>
     (G.floor * 8 + (G.elites || 0) * 25 + (G.bosses || 0) * 80 + (G.screen === 'won' ? 200 : 0)) *
       (1 + (G.depth || 0) * 0.1),
   );
+// What you lose if you end the turn now. Walks through endTurn in the same order, without rolling dice:
+// enemies your crew or powers might kill first are still counted, so the number may be too high but should not be too low.
 function incoming() {
-  let raw = 0,
-    cov = C.crew.length ? ps('cover') : 0,
-    b = C.p.block + C.crew.filter(g => g.j === 'bos').reduce((a, g) => a + jobVal(g), 0) * (ps('twice') ? 2 : 1);
-  if (!C.p.block && has('coat')) b += 6;
-  if (inSet('deep') && C.press >= 10) b += 7;
-  if (has('net')) b += 2 * C.hand.length;
-  for (const e of alive()) {
-    if ((e.st.brine || 0) >= e.hp) continue;
-    const m = foeMove(e);
-    if (m.d)
-      for (let i = 0; i < (m.x || 1); i++) {
-        if (cov) {
-          cov--;
-          continue;
+  const held = [C.p.st, ...alive().map(e => e.st)],
+    me = (C.p.st = { ...C.p.st }),
+    foes = alive();
+  for (const e of foes) e.st = { ...e.st };
+  let b = C.p.block,
+    raw = 0,
+    fall = 0,
+    stop = 0,
+    self = 0,
+    net = 0,
+    bub = !C.bub && has('bubble'),
+    cov = Math.min(C.crew.length, ps('cover'));
+  const hit = (n, pierce) => {
+    const x = pierce ? 0 : Math.min(b, n);
+    b -= x;
+    if (pierce) self += n;
+    else {
+      raw += n;
+      stop += x;
+    }
+    n -= x;
+    if (n && bub) return ((bub = false), 0);
+    net += n;
+    return n;
+  };
+  try {
+    // the end of your turn
+    for (const r of mine()) {
+      if (r === 'coat' && !b) b += 6;
+      if (r === 'net') b += 2 * C.hand.length;
+    }
+    if (ps('flood') && X.flow()) b += ps('flood');
+    if (inSet('deep') && C.press >= 10) b += 7;
+    const over = C.press - limit();
+    if (over > 0) hit(over, true);
+    const due = C.owe && C.due === 1,
+      hold = ps('house') && due ? foes.filter(e => e.hp > C.owe) : foes; // who is left after the house wins
+    if (!hold.length) return { raw, fall, stop, self, net };
+    if (due) {
+      hit(C.owe, true);
+      if (inSet('clean')) b += 8;
+    }
+    const burn = has('whale') ? 4 : 0;
+    if (burn && C.fin != null && foes.some(e => e.st.eats) && C.disc.some(c => c.uid === C.fin)) b += burn;
+    if (ps('acid')) hit(ps('acid'), true);
+    for (const c of C.hand) if (c.id === 'leech' || c.id === 'gold') hit(2, true);
+    for (const g of C.crew)
+      if (g.j === 'bos') b += jobVal(g) * (ps('twice') ? 2 : 1) * (ps('mate') && g === C.crew[0] ? 3 : 1);
+    if (ps('bones') === 1) hit((fall = FALL));
+    b += burn * C.hand.filter(c => kw(c, 'ethereal')).length;
+    // then each of them in turn, with whatever the ones before did to you or for them
+    const gone = new Set(),
+      fed = new Map(); // healed by a friend, so Brine may no longer finish it
+    const seeds = C.hand.filter(c => c.id === 'seed').length;
+    for (const e of hold) if (FOES[e.id].heart) fed.set(e, 10 * seeds);
+    for (const e of hold) {
+      if (gone.has(e) || e.fresh || (e.st.brine || 0) >= Math.min(e.max, e.hp + (fed.get(e) || 0))) continue;
+      const m = foeMove(e);
+      if (giftNow(e)) hit(calcHit(e, null, e.st.gifta));
+      const o = m.row && hold.find(o => o.id === FOES[e.id].ex);
+      if (o && Math.floor((m.row + (e.st.str || 0)) * (e.st.weak ? 0.75 : 1) * (o.st.vuln ? 1.5 : 1)) >= o.hp)
+        gone.add(o);
+      if (m.d)
+        for (let i = 0; i < (m.x || 1); i++) {
+          if (cov) {
+            cov--;
+            if (has('call')) b += 4;
+            continue;
+          }
+          if (hit(calcHit(e, null, m.d)) && ps('brittle') && FOES[e.id].m.some(m => m.st?.brittle))
+            e.st.bone = (e.st.bone || 0) + 1;
         }
-        raw += calcHit(e, null, m.d);
-      }
-    if (giftNow(e)) raw += calcHit(e, null, e.st.gifta);
+      if (m.mend) for (const x of hold) fed.set(x, (fed.get(x) || 0) + m.mend);
+      for (const k in m.st || {}) me[k] = (me[k] || 0) + m.st[k];
+      for (const k in m.all || {}) for (const x of hold) x.st[k] = (x.st[k] || 0) + m.all[k];
+    }
+  } finally {
+    C.p.st = held[0];
+    foes.forEach((e, i) => (e.st = held[i + 1]));
   }
-  const fall = ps('bones') === 1 ? FALL : 0;
-  raw += fall;
-  const self =
-    Math.max(0, C.press - limit()) +
-    (C.owe && C.due === 1 ? C.owe : 0) +
-    ps('acid') +
-    2 * C.hand.filter(c => c.id === 'leech' || c.id === 'gold').length;
-  return { raw, fall, stop: Math.min(raw, b), self, net: Math.max(0, raw - b) + self };
+  return { raw, fall, stop, self, net };
 }

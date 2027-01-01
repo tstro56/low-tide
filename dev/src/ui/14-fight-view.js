@@ -242,6 +242,7 @@ function fight() {
   AU.sfx('deal');
   sync();
   if (G.stake) $('#cb').classList.add('staked');
+  if (C.over) return after(); // relics can end a fight before the first card
   const boss = G.kind === 'boss' && BOSS[G.enc[0]];
   if (boss) entrance(G.enc[0]);
   else

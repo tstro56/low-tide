@@ -33,7 +33,7 @@ img{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer
 .pot{width:34px;height:40px;padding:1px;border-radius:8px}
 .pot img{width:100%;height:100%;object-fit:contain}
 .pot.sel{background:var(--coral)}
-main{flex:1;position:relative;min-height:0;overflow:hidden}
+main{flex:1;position:relative;min-height:0;overflow:hidden;overflow:clip}
 .bg,.shade{position:absolute;inset:0;width:100%;height:100%}
 .bg{object-fit:cover;object-position:50% 40%}
 .shade{background:var(--ink);opacity:.72}

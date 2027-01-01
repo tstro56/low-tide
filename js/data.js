@@ -667,9 +667,9 @@ const EVENTS={
   {t:'Fold',s:'Leave with a vial.',do:()=>gainPotion(randPotion())?'They let you take a drink for the road.':'They offer you a drink, but your belt is full.'}]},
  gulls:{n:'The Herring Parliament',i:'fish',x:'Thousands of them, in rows, all turning at once. They stop when you arrive. One swims forward offering a scale, which must hurt, as it is attached.',o:[
   {t:'Accept the scale',s:'Enchant a card with Swift.',do:async()=>{await enchantPick('swift',1);return'The vote was 212 to 9. You will remember the nine.'}},
-  {t:'Bribe the chair',s:'Pay 60 pearls. Gain a relic.',if:()=>G.gold>=60,do:()=>{G.gold-=60;const r=randRelic();gainRelic(r);return`Motion carried. You are awarded: ${RELICS[r].n}.`}}]},
+  {t:'Bribe the chair',s:'Pay 60 pearls. Gain a relic.',if:()=>G.gold>=60,do:()=>{G.gold-=60;const r=randRelic();gainRelic(r);return`Motion carried. You are awarded: ${r?RELICS[r].n:'nothing. You own it all already'}.`}}]},
  shrine:{n:'Shrine to a Smaller God',i:'fish',x:'Knee high, made of cans. A god of lost keys, maybe, or of wet socks. It looks delighted to have a visitor.',o:[
-  {t:'Leave an offering',s:'Lose 8 HP. Gain a relic.',do:()=>{loseOut(8);const r=randRelic();gainRelic(r);return`Something small and grateful presses a gift on you: ${RELICS[r].n}.`}},
+  {t:'Leave an offering',s:'Lose 8 HP. Gain a relic.',do:()=>{loseOut(8);const r=randRelic();gainRelic(r);return`Something small and grateful presses a gift on you: ${r?RELICS[r].n:'nothing. You own it all already'}.`}},
   {t:'Sleep beside it',s:'Heal 25% of your max HP.',do:()=>{heal(Math.floor(G.max*.25));return'You dream of finding everything you ever lost. Most of it was socks.'}}]},
  wreck:{n:'A Ship You Recognise',i:'anchor',x:'You served on her, or nearly did. The cabin door is wedged, but the galley hatch is open and the water around it tastes, impossibly, of soup.',o:[
   {t:'Force the cabin',s:'Choose 1 of 3 cards. Lose 5 HP.',do:async()=>{loseOut(5);await addPick('u');return'The captain\'s log ends mid-sentence. You take what is useful.'}},
@@ -677,7 +677,7 @@ const EVENTS={
  // Found with salvage
  lost:{n:'Lost Property',lk:4,i:'crate',x:'A counter, a bell, and a shelf of things people dropped off ships. The attendant is a crab in a small hat. "Describe it," says the crab.',o:[
   {t:'Describe something you own',s:'Trade your newest relic for 2 random ones.',if:()=>G.relics.length>1,do:()=>{G.relics.pop();const a=randRelic();gainRelic(a);const b=randRelic();gainRelic(b);return'"Funny," says the crab, "someone handed in two." You leave before it can ask anything else.'}},
-  {t:'Describe something you don\'t',s:'60%: gain a relic. 40%: gain a Bad Omen.',do:()=>{if(rnd()<.6){const r=randRelic();gainRelic(r);return`"That does sound like yours," says the crab. It was not. You now own: ${RELICS[r].n}.`}addCard('omen');return'"Describe the scratch on the back," says the crab. You cannot. It writes your name down.'}},
+  {t:'Describe something you don\'t',s:'60%: gain a relic. 40%: gain a Bad Omen.',do:()=>{if(rnd()<.6){const r=randRelic();gainRelic(r);return`"That does sound like yours," says the crab. It was not. You now own: ${r?RELICS[r].n:'nothing. You own it all already'}.`}addCard('omen');return'"Describe the scratch on the back," says the crab. You cannot. It writes your name down.'}},
   {t:'Hand something in',s:'Remove a card.',do:async()=>{await removePick(1);return'The crab tickets it, shelves it, and forgets you completely.'}}]},
  door:{n:'A Door, Standing Up',lk:10,i:'door',x:'No wall. No ship. Just a door on the seabed, painted green, with light under it. Somebody on the other side is humming.',o:[
   {t:'Knock',s:'Choose 1 of 3 rare cards. Lose 10 HP.',do:async()=>{loseOut(10);await addPick('r');return'The humming stops. The door opens exactly wide enough for one arm, which hands you something and then hits you.'}},

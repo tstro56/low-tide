@@ -96,7 +96,7 @@ function markMap(g) {
   const deepest = l.filter(n => n.r > 2),
     n = one(deepest.length ? deepest : l),
     rare = Object.keys(RELICS).filter(
-      k => RELICS[k].r === 'r' && avail(RELICS[k]) && !has(k) && !g.flat().some(q => q?.relic === k),
+      k => RELICS[k].r === 'r' && avail(RELICS[k]) && !taken(k) && !g.flat().some(q => q?.relic === k),
     );
   n.type = 'mark';
   n.rule = null;

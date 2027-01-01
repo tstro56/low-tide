@@ -15,6 +15,8 @@ Look here first, then open only the one or two files you need. `grep -rn "k_shif
 | `python3 test/browser.py fits` | one browser part: rooms fits pockle hands bosses saving moving fights menus music offline |
 | `python3 test/look.py pick:debt` | pictures of a screen, phone beside desktop, in `shots/look.png`. Run it bare for the options |
 | `CH=debt KIT=1 N=100 OPEN=1 npm run -s sim` | a bot plays whole runs and reports how often it wins |
+| `N=300 npm run -s fuzz` | a reckless player in every room and fight: crashes, lost or doubled cards and relics, a wrong warning above your health. Run it after any rules change |
+| `python3 test/monkey.py 6` | six restless players tapping, dragging and reloading on real screens for 6 minutes |
 | `npm run format` | tidy the code (rules, ui, tests, sound; the data files keep one item per line on purpose) |
 
 ## Where things are
@@ -82,6 +84,9 @@ Most of the first 55 icons, the vials and the elders came from old drawings and 
 ## Easy to get wrong
 - **Old saves must load.** Never rename an id (`gull` is the Cross Puffer, `thirst` the Duchess, `gulls` the Herring Parliament). New fields on `G` need a fallback.
 - Saves are `lowtide.*`; the ones in SYNC also go to the player's account on claude.ai. Two copies join in `mergeSave`, and nothing earned may be lost.
+- `incoming()` (the number above your health) walks through `endTurn` in order. Change one, change the other; `npm run fuzz` compares them.
+- `trial()` swaps `G` and `C` for copies while it runs. Never start it inside somebody else's turn of code.
+- Daily dives ignore what you have unlocked (`avail`), so they are the same for everyone.
 - Randomness in rules goes through `rnd()`, or daily dives stop being the same for everyone.
 - No text box may pop up while a card is being chosen: iPhones may cancel the tap.
 - Class names are shared by the whole page: `.tx` is card text, `.mi` a menu line.

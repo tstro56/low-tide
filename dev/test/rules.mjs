@@ -200,12 +200,38 @@ newRun('diver',3);UI.open=()=>false;{let g=0;for(let i=0;i<60;i++){newRun('diver
 newRun('diver',5);G.act=1;G.map=genMap();G.dare=2;G.pos=null;const nd=nextNodes()[0];enterNode(nd);t('stakes',[G.stake,G.dare],[2,0]);G.enc=['hand'];startCombat();t('doubled',C.en[0].st.str,4);C.en[0].hp=0;C.over='win';G.relics=[];finishCombat();t('worth it',[G.reward.gold>=42,G.reward.cards.every(c=>c.up),G.reward.cards.some(c=>CARDS[c.id].r==='r'),!!G.reward.potion],[true,true,true,true]);`;
 
 // Every card can be played, both upgrades too, without an error or a number that is not a number
+// Found in the big bug check of Jan 1 2027
+const fixed = String.raw`
+const ends=async()=>{const h=G.hp,w=incoming().net,was=JSON.stringify([C,G]);incoming();t('looking changes nothing',JSON.stringify([C,G])===was,true);let at=null;const o=startTurn;startTurn=()=>{at=G.hp;return o()};await endTurn();startTurn=o;return[h-at,w]};
+P('salt');C.p.st.flood=8;C.tide='flow';C.hand=[];C.en.forEach(e=>e.i=1);{const[a,b]=await ends();t('warning counts Let It In',a,b)}
+P('diver',[],['moray','moray']);C.hand=[];C.en[0].i=1;C.en[1].i=0;{const[a,b]=await ends();t('warning counts a friend\'s Strength',a,b)}
+P('diver',[],['port','star']);C.hand=[];C.en[0].i=1;C.en[1].i=1;{const[a,b]=await ends();t('warning counts Vulnerable from the first one',a,b)}
+P('diver',[],['collect']);C.en[0].st={bone:1};C.en[0].i=3;C.p.st.brittle=2;C.hand=[];{const[a,b]=await ends();t('warning counts Hold Still',a,b)}
+P('diver');G.relics=['net','coat'];C.hand=[make('silt')];C.en.forEach(e=>e.i=1);{const[a,b]=await ends();t('warning knows the coat comes after the net',a,b)}
+P('cap');C.p.st.mate=1;C.p.st.twice=1;X.aboard('bos');C.hand=[];C.en.forEach(e=>e.i=1);{const[a,b]=await ends();t('warning counts every Bosun turn',a,b)}
+P('cap');X.aboard('cook');C.p.st.cover=3;C.hand=[];C.en.forEach(e=>e.i=1);{const[a,b]=await ends();t('cover needs a ghost',a,b)}
+P('diver',[],['gent']);C.en[0].st={coats:1,brine:999};C.p.block=99;await endTurn();t('rats are ready after Brine opens the coat',C.en.map(e=>e.fresh),[0,0,0]);
+P('diver',[],['pearl']);G.stake=2;C.en[0].st={egg:1};C.p.block=99;await endTurn();t('what hatches keeps the stakes',[C.en[0].st.str,C.en[0].hp>=Math.floor(104*1.06*1.45)],[2,true]);G.stake=0;
+P('diver',['q_bottle']);G.relics=Object.keys(RELICS).filter(r=>'curf'.includes(RELICS[r].r)&&r!=='whale');G.deck.find(c=>c.id==='q_bottle').q=2;G.kind='elite';G.guard='whale';C.en.forEach(e=>e.hp=0);C.over='win';finishCombat();t('a quest and an elite never give the same relic',[G.relics.filter(r=>r==='whale').length,G.reward.relic],[1,null]);
+newRun('diver',5);G.relics=Object.keys(RELICS).filter(r=>'curf'.includes(RELICS[r].r)&&r!=='whale');G.hunt={id:'ray',relic:'whale',gold:0,at:null};t('a stolen relic is not handed out again',randRelic(),null);
+{const see=d=>{newDaily(d);return JSON.stringify([G.map,G.relics,G.deck,G.rng])};let same=0;for(let d=0;d<40;d++){UI.open=()=>true;const a=see(d);UI.open=()=>false;same+=a===see(d)}t('the daily is the same for everyone',same,40)}`;
+
 const everyCard = String.raw`
 for(const id in CARDS){const d=CARDS[id];if(!CHARS[d.c])continue;for(const up of[0,1,2]){try{P(d.c);C.owe=9;C.due=5;C.press=6;C.crew=[{uid:'g1',j:'gun'}];await use(id,up);n++;if(![C.p.block,C.energy,C.press,C.owe,...C.en.map(e=>e.hp)].every(Number.isFinite))bad.push(id+up+': made something that is not a number')}catch(e){bad.push(id+up+': '+e.message)}}}`;
 
 export async function rules() {
   const out = [[], 0];
-  for (const [name, code] of Object.entries({ builds, places, debtor, more, creatures, pockle, foils, everyCard })) {
+  for (const [name, code] of Object.entries({
+    builds,
+    places,
+    debtor,
+    more,
+    creatures,
+    pockle,
+    foils,
+    fixed,
+    everyCard,
+  })) {
     const r = await inGame(`${setup}${code}\nreturn {bad,n}`);
     out[0].push(...r.bad.map(b => `${name}: ${b}`));
     out[1] += r.n;

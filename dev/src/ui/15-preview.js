@@ -37,7 +37,8 @@ async function preview() {
   const id = ++pvN;
   pv = null;
   paintPv();
-  if (!sel || busy || !canPlay(sel) || sel.aff === 'dark' || !CARDS[sel.id]) return;
+  await 0; // trial() swaps the whole fight for a copy, so let whoever called us finish first
+  if (id !== pvN || !C || !sel || busy || !canPlay(sel) || sel.aff === 'dark' || !CARDS[sel.id]) return;
   const c = sel,
     o = {};
   if (CARDS[c.id].t) {

@@ -22,7 +22,7 @@ const pickWho = () => {
   stage(
     img('s_' + k, 'sc') + heroPic(k),
     open
-      ? `<h1>${c.n}</h1><p class="bio">${c.d}</p><div class="kits">${KITS[k].map((x, i) => `<button class="kit ${i === kit ? 'on' : ''}" data-o="k_${i}" aria-pressed="${i === kit}"><i>${motif(RELICS[x.relic].i)}</i>${x.n}</button>`).join('')}</div><p class="how"><b>${q.d}</b> <em>${RELICS[q.relic].n}.</em> ${RELICS[q.relic].d} <button class="lnk" data-o="cards">See the cards</button></p>${ladder()}`
+      ? `<h1>${c.n}</h1><p class="bio">${c.d}</p><div class="kits">${KITS[k].map((x, i) => `<button class="kit ${i === kit ? 'on' : ''}" data-o="k_${i}" aria-pressed="${i === kit}"><i>${motif(RELICS[x.relic].i)}</i>${x.n}</button>`).join('')}</div><p class="how"><b>${q.d}</b> <em>${RELICS[q.relic].n}.</em> ${RELICS[q.relic].d} <button class="lnk" data-o="cards">See the cards</button></p>${saved ? '<p class="how">Diving ends the run you left. You keep its salvage.</p>' : ''}${ladder()}`
       : found
         ? `<h1>${c.n}</h1><p class="bio">${c.d}</p>${full.pitch()}`
         : `<h1>Someone else</h1><p>${c.lock}</p>${full.has() ? '' : '<p>Part of the full game.</p>'}`,
@@ -61,12 +61,14 @@ const pickWho = () => {
       return pickWho();
     }
     if (o === 'dive') {
+      leaveRun();
       newRun(k, (Math.random() * 2 ** 31) | 0, opt.depth || 0, kit);
       show();
     }
   });
 };
 const dayCard = () => {
+  if (savedDay?.daily?.day !== dayNow()) savedDay = null; // midnight passed while the game was open
   const p = dailyPlan(dayNow()),
     b = store.get('lowtide.best'),
     r = RELICS[p.twist];

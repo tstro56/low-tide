@@ -35,29 +35,35 @@ const exhaust = c => {
   fire('exhaust', c);
 };
 const canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cost(c) <= C.energy;
+// A foe's HP and extra Strength: act, daily, depth, and the stakes you raised. R: relics she holds against you
+const sized = (d, hp, R = 0) => {
+  let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
+    st = Math.floor(R / 3);
+  if (G.stake) {
+    q *= STAKES[G.stake].hp;
+    st += G.stake * (G.act ? 2 : 1);
+  }
+  /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
+    q *= DAYQ[G.act][0];
+    st += DAYQ[G.act][1];
+  }
+  if (d.elite && deep(2)) {
+    q *= 1.2;
+    st++;
+  }
+  if (d.boss && deep(5)) {
+    q *= 1.1;
+    st++;
+  }
+  return [Math.floor(hp * q), st];
+};
+// What a foe starts with, also when it climbs out of something, hatches or grows back mid-fight
+const born = (d, R = 0) => {
+  const [, st] = sized(d, 0, R);
+  return { ...d.st, ...(R ? { grudge: R } : {}), ...(st ? { str: st + (d.st?.str || 0) } : {}) };
+};
 function startCombat() {
   const n = G.enc.length;
-  const foe = (d, hp, R) => {
-    let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
-      st = Math.floor(R / 3);
-    if (G.stake) {
-      q *= STAKES[G.stake].hp;
-      st += G.stake * (G.act ? 2 : 1);
-    }
-    /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
-      q *= DAYQ[G.act][0];
-      st += DAYQ[G.act][1];
-    }
-    if (d.elite && deep(2)) {
-      q *= 1.2;
-      st++;
-    }
-    if (d.boss && deep(5)) {
-      q *= 1.1;
-      st++;
-    }
-    return [Math.floor(hp * q), st];
-  };
   C = {
     sets: setsFor().filter(k => setCount(k) >= 3),
     crew: [],
@@ -76,14 +82,14 @@ function startCombat() {
     en: G.enc.map((id, k) => {
       const d = FOES[id],
         R = d.greed ? G.relics.length : 0,
-        [hp, st] = foe(d, ri(...d.hp) + R * 3, R);
+        [hp] = sized(d, ri(...d.hp) + R * 3, R);
       return {
         uid: k,
         id,
         hp,
         max: hp,
         block: 0,
-        st: { ...d.st, ...(R ? { grudge: R } : {}), ...(st ? { str: st + (d.st?.str || 0) } : {}) },
+        st: born(d, R),
         i:
           d.boss || (d.elite && n === 1) || id === 'cannon'
             ? 0
@@ -225,7 +231,7 @@ async function usePotion(i, t) {
   if (p.t && !t) t = alive()[0];
   p.do(X, t);
   if (C) {
-    for (const r of G.relics) RELICS[r].vial?.();
+    for (const r of mine()) RELICS[r].vial?.();
     check();
   }
   return true;
@@ -300,7 +306,7 @@ async function endTurn() {
     if (e.hp <= 0 && FOES[e.id].twin && alive().some(x => FOES[x.id].twin && !x.fresh)) {
       e.hp = Math.ceil(e.max / 2);
       e.block = 0;
-      e.st = { ...FOES[e.id].st };
+      e.st = born(FOES[e.id]);
       e.fresh = 1;
       UI.fx('relight', e);
     }
@@ -333,6 +339,7 @@ async function endTurn() {
     if (C.over) return;
   }
   if (check()) return;
+  for (const e of C.en) e.fresh = 0; // anyone who turned up during the enemies' turn is ready for the next one
   if (hadV) C.p.st.vuln--;
   if (ps('brittle')) C.p.st.brittle--;
   for (const e of alive()) {
@@ -343,8 +350,8 @@ async function endTurn() {
     if (e.st.egg && !--e.st.egg) {
       const n = FOES[d.hatch];
       e.id = d.hatch;
-      e.hp = e.max = Math.floor(ri(...n.hp) * (G.daily ? 1 : TOUGH[G.act]));
-      e.st = e.st.brine ? { brine: e.st.brine } : {};
+      e.hp = e.max = sized(n, ri(...n.hp))[0];
+      e.st = { ...born(n), ...(e.st.brine ? { brine: e.st.brine } : {}) };
       e.i = 0;
       UI.fx('change', e);
       continue;
@@ -370,7 +377,7 @@ async function endTurn() {
 function regrow(o) {
   o.hp = o.max;
   o.block = 0;
-  o.st = {};
+  o.st = born(FOES[o.id]);
   o.fresh = 1;
   UI.fx('relight', o);
 }

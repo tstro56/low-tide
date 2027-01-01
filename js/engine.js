@@ -13,7 +13,8 @@ const UI = {
   fork: async () => 1,
   fuse: async l => l[0],
 };
-const avail = o => !o.lk || UI.open(o.lk); // locked things stay out of every reward until found
+// Locked things stay out of every reward until found. A daily dive never holds any, so it is the same for everyone
+const avail = o => !o.lk || (!G?.daily && UI.open(o.lk));
 const rnd = () => {
   let t = (G.rng = (G.rng + 0x6d2b79f5) | 0);
   t = Math.imul(t ^ (t >>> 15), 1 | t);
@@ -32,6 +33,7 @@ const shuffle = a => {
 const TOUGH = [1.06, 1.23, 1.37]; // enemy HP by act, outside daily dives
 const mine = () => (C?.gone ? G.relics.filter(r => r !== C.gone) : G.relics); // a stolen relic does nothing until you get it back
 const has = r => mine().includes(r);
+const taken = r => G.relics.includes(r) || G.hunt?.relic === r; // yours, even if a thief has it right now
 /* ---------- cards ---------- */
 const make = (id, up = 0, ench = null) => ({ uid: ++G.uid, id, up, ench });
 const p2 = (c, k) => c.up === 2 && path2(c.id) === k;
@@ -112,7 +114,7 @@ const randRelic = () => {
     w = r < 0.5 ? 'c' : r < 0.85 ? 'u' : 'r',
     f = x =>
       Object.keys(RELICS).filter(
-        k => x.includes(RELICS[k].r) && avail(RELICS[k]) && !has(k) && !(G.shop?.relics || []).some(s => s.id === k),
+        k => x.includes(RELICS[k].r) && avail(RELICS[k]) && !taken(k) && !(G.shop?.relics || []).some(s => s.id === k),
       );
   let l = f(w);
   if (!l.length) l = f('cur');
@@ -320,7 +322,7 @@ function markMap(g) {
   const deepest = l.filter(n => n.r > 2),
     n = one(deepest.length ? deepest : l),
     rare = Object.keys(RELICS).filter(
-      k => RELICS[k].r === 'r' && avail(RELICS[k]) && !has(k) && !g.flat().some(q => q?.relic === k),
+      k => RELICS[k].r === 'r' && avail(RELICS[k]) && !taken(k) && !g.flat().some(q => q?.relic === k),
     );
   n.type = 'mark';
   n.rule = null;
@@ -802,7 +804,7 @@ const loose = e => {
         hp,
         max: hp,
         block: 0,
-        st: {},
+        st: born(FOES[id]),
         i: k % FOES[id].m.length,
         ph: 0,
         fresh: C.phase === 'foe' ? 1 : 0,
@@ -1222,29 +1224,35 @@ const exhaust = c => {
   fire('exhaust', c);
 };
 const canPlay = c => C && !C.over && C.phase === 'you' && cost(c) != null && cost(c) <= C.energy;
+// A foe's HP and extra Strength: act, daily, depth, and the stakes you raised. R: relics she holds against you
+const sized = (d, hp, R = 0) => {
+  let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
+    st = Math.floor(R / 3);
+  if (G.stake) {
+    q *= STAKES[G.stake].hp;
+    st += G.stake * (G.act ? 2 : 1);
+  }
+  /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
+    q *= DAYQ[G.act][0];
+    st += DAYQ[G.act][1];
+  }
+  if (d.elite && deep(2)) {
+    q *= 1.2;
+    st++;
+  }
+  if (d.boss && deep(5)) {
+    q *= 1.1;
+    st++;
+  }
+  return [Math.floor(hp * q), st];
+};
+// What a foe starts with, also when it climbs out of something, hatches or grows back mid-fight
+const born = (d, R = 0) => {
+  const [, st] = sized(d, 0, R);
+  return { ...d.st, ...(R ? { grudge: R } : {}), ...(st ? { str: st + (d.st?.str || 0) } : {}) };
+};
 function startCombat() {
   const n = G.enc.length;
-  const foe = (d, hp, R) => {
-    let q = (has('t_big') ? 1.35 : 1) * (G.daily ? 1 : TOUGH[G.act]),
-      st = Math.floor(R / 3);
-    if (G.stake) {
-      q *= STAKES[G.stake].hp;
-      st += G.stake * (G.act ? 2 : 1);
-    }
-    /* deeper acts are tougher, to match decks with a build bonus */ if (G.daily) {
-      q *= DAYQ[G.act][0];
-      st += DAYQ[G.act][1];
-    }
-    if (d.elite && deep(2)) {
-      q *= 1.2;
-      st++;
-    }
-    if (d.boss && deep(5)) {
-      q *= 1.1;
-      st++;
-    }
-    return [Math.floor(hp * q), st];
-  };
   C = {
     sets: setsFor().filter(k => setCount(k) >= 3),
     crew: [],
@@ -1263,14 +1271,14 @@ function startCombat() {
     en: G.enc.map((id, k) => {
       const d = FOES[id],
         R = d.greed ? G.relics.length : 0,
-        [hp, st] = foe(d, ri(...d.hp) + R * 3, R);
+        [hp] = sized(d, ri(...d.hp) + R * 3, R);
       return {
         uid: k,
         id,
         hp,
         max: hp,
         block: 0,
-        st: { ...d.st, ...(R ? { grudge: R } : {}), ...(st ? { str: st + (d.st?.str || 0) } : {}) },
+        st: born(d, R),
         i:
           d.boss || (d.elite && n === 1) || id === 'cannon'
             ? 0
@@ -1412,7 +1420,7 @@ async function usePotion(i, t) {
   if (p.t && !t) t = alive()[0];
   p.do(X, t);
   if (C) {
-    for (const r of G.relics) RELICS[r].vial?.();
+    for (const r of mine()) RELICS[r].vial?.();
     check();
   }
   return true;
@@ -1487,7 +1495,7 @@ async function endTurn() {
     if (e.hp <= 0 && FOES[e.id].twin && alive().some(x => FOES[x.id].twin && !x.fresh)) {
       e.hp = Math.ceil(e.max / 2);
       e.block = 0;
-      e.st = { ...FOES[e.id].st };
+      e.st = born(FOES[e.id]);
       e.fresh = 1;
       UI.fx('relight', e);
     }
@@ -1520,6 +1528,7 @@ async function endTurn() {
     if (C.over) return;
   }
   if (check()) return;
+  for (const e of C.en) e.fresh = 0; // anyone who turned up during the enemies' turn is ready for the next one
   if (hadV) C.p.st.vuln--;
   if (ps('brittle')) C.p.st.brittle--;
   for (const e of alive()) {
@@ -1530,8 +1539,8 @@ async function endTurn() {
     if (e.st.egg && !--e.st.egg) {
       const n = FOES[d.hatch];
       e.id = d.hatch;
-      e.hp = e.max = Math.floor(ri(...n.hp) * (G.daily ? 1 : TOUGH[G.act]));
-      e.st = e.st.brine ? { brine: e.st.brine } : {};
+      e.hp = e.max = sized(n, ri(...n.hp))[0];
+      e.st = { ...born(n), ...(e.st.brine ? { brine: e.st.brine } : {}) };
       e.i = 0;
       UI.fx('change', e);
       continue;
@@ -1557,7 +1566,7 @@ async function endTurn() {
 function regrow(o) {
   o.hp = o.max;
   o.block = 0;
-  o.st = {};
+  o.st = born(FOES[o.id]);
   o.fresh = 1;
   UI.fx('relight', o);
 }
@@ -1741,8 +1750,8 @@ function finishCombat() {
   if (k === 'boss' && !G.daily && G.act < ACTS.length - 1)
     rw.deal = shuffle(Object.keys(RELICS).filter(r => RELICS[r].r === 'b' && !G.relics.includes(r))).slice(0, 2);
   if (!rw.potion && rnd() < 0.4) rw.potion = randPotion();
-  if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
-  rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win']));
+  rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win'])); // first, since a quest may hand you a relic
+  if (k === 'elite') rw.relic = G.guard && !taken(G.guard) ? G.guard : randRelic();
   if (G.hunt && G.cornered) {
     rw.gold += 25;
     rw.notes.push('It gives everything back, and looks at you as if you were the thief.');
@@ -1811,34 +1820,90 @@ const salvage = () =>
     (G.floor * 8 + (G.elites || 0) * 25 + (G.bosses || 0) * 80 + (G.screen === 'won' ? 200 : 0)) *
       (1 + (G.depth || 0) * 0.1),
   );
+// What you lose if you end the turn now. Walks through endTurn in the same order, without rolling dice:
+// enemies your crew or powers might kill first are still counted, so the number may be too high but should not be too low.
 function incoming() {
-  let raw = 0,
-    cov = C.crew.length ? ps('cover') : 0,
-    b = C.p.block + C.crew.filter(g => g.j === 'bos').reduce((a, g) => a + jobVal(g), 0) * (ps('twice') ? 2 : 1);
-  if (!C.p.block && has('coat')) b += 6;
-  if (inSet('deep') && C.press >= 10) b += 7;
-  if (has('net')) b += 2 * C.hand.length;
-  for (const e of alive()) {
-    if ((e.st.brine || 0) >= e.hp) continue;
-    const m = foeMove(e);
-    if (m.d)
-      for (let i = 0; i < (m.x || 1); i++) {
-        if (cov) {
-          cov--;
-          continue;
+  const held = [C.p.st, ...alive().map(e => e.st)],
+    me = (C.p.st = { ...C.p.st }),
+    foes = alive();
+  for (const e of foes) e.st = { ...e.st };
+  let b = C.p.block,
+    raw = 0,
+    fall = 0,
+    stop = 0,
+    self = 0,
+    net = 0,
+    bub = !C.bub && has('bubble'),
+    cov = Math.min(C.crew.length, ps('cover'));
+  const hit = (n, pierce) => {
+    const x = pierce ? 0 : Math.min(b, n);
+    b -= x;
+    if (pierce) self += n;
+    else {
+      raw += n;
+      stop += x;
+    }
+    n -= x;
+    if (n && bub) return ((bub = false), 0);
+    net += n;
+    return n;
+  };
+  try {
+    // the end of your turn
+    for (const r of mine()) {
+      if (r === 'coat' && !b) b += 6;
+      if (r === 'net') b += 2 * C.hand.length;
+    }
+    if (ps('flood') && X.flow()) b += ps('flood');
+    if (inSet('deep') && C.press >= 10) b += 7;
+    const over = C.press - limit();
+    if (over > 0) hit(over, true);
+    const due = C.owe && C.due === 1,
+      hold = ps('house') && due ? foes.filter(e => e.hp > C.owe) : foes; // who is left after the house wins
+    if (!hold.length) return { raw, fall, stop, self, net };
+    if (due) {
+      hit(C.owe, true);
+      if (inSet('clean')) b += 8;
+    }
+    const burn = has('whale') ? 4 : 0;
+    if (burn && C.fin != null && foes.some(e => e.st.eats) && C.disc.some(c => c.uid === C.fin)) b += burn;
+    if (ps('acid')) hit(ps('acid'), true);
+    for (const c of C.hand) if (c.id === 'leech' || c.id === 'gold') hit(2, true);
+    for (const g of C.crew)
+      if (g.j === 'bos') b += jobVal(g) * (ps('twice') ? 2 : 1) * (ps('mate') && g === C.crew[0] ? 3 : 1);
+    if (ps('bones') === 1) hit((fall = FALL));
+    b += burn * C.hand.filter(c => kw(c, 'ethereal')).length;
+    // then each of them in turn, with whatever the ones before did to you or for them
+    const gone = new Set(),
+      fed = new Map(); // healed by a friend, so Brine may no longer finish it
+    const seeds = C.hand.filter(c => c.id === 'seed').length;
+    for (const e of hold) if (FOES[e.id].heart) fed.set(e, 10 * seeds);
+    for (const e of hold) {
+      if (gone.has(e) || e.fresh || (e.st.brine || 0) >= Math.min(e.max, e.hp + (fed.get(e) || 0))) continue;
+      const m = foeMove(e);
+      if (giftNow(e)) hit(calcHit(e, null, e.st.gifta));
+      const o = m.row && hold.find(o => o.id === FOES[e.id].ex);
+      if (o && Math.floor((m.row + (e.st.str || 0)) * (e.st.weak ? 0.75 : 1) * (o.st.vuln ? 1.5 : 1)) >= o.hp)
+        gone.add(o);
+      if (m.d)
+        for (let i = 0; i < (m.x || 1); i++) {
+          if (cov) {
+            cov--;
+            if (has('call')) b += 4;
+            continue;
+          }
+          if (hit(calcHit(e, null, m.d)) && ps('brittle') && FOES[e.id].m.some(m => m.st?.brittle))
+            e.st.bone = (e.st.bone || 0) + 1;
         }
-        raw += calcHit(e, null, m.d);
-      }
-    if (giftNow(e)) raw += calcHit(e, null, e.st.gifta);
+      if (m.mend) for (const x of hold) fed.set(x, (fed.get(x) || 0) + m.mend);
+      for (const k in m.st || {}) me[k] = (me[k] || 0) + m.st[k];
+      for (const k in m.all || {}) for (const x of hold) x.st[k] = (x.st[k] || 0) + m.all[k];
+    }
+  } finally {
+    C.p.st = held[0];
+    foes.forEach((e, i) => (e.st = held[i + 1]));
   }
-  const fall = ps('bones') === 1 ? FALL : 0;
-  raw += fall;
-  const self =
-    Math.max(0, C.press - limit()) +
-    (C.owe && C.due === 1 ? C.owe : 0) +
-    ps('acid') +
-    2 * C.hand.filter(c => c.id === 'leech' || c.id === 'gold').length;
-  return { raw, fall, stop: Math.min(raw, b), self, net: Math.max(0, raw - b) + self };
+  return { raw, fall, stop, self, net };
 }
 // Daily foes are tougher, because your deck already works: HP multiplier and extra Strength
 const DAYQ = [
@@ -1861,6 +1926,7 @@ function dailyPlan(day) {
 function newDaily(day) {
   const p = dailyPlan(day);
   newRun(p.c, p.seed);
+  G.rng = p.seed | 0; // newRun rolls more or less often depending on what you have unlocked
   G.daily = { day, n: p.n, twist: p.twist };
   G.deck = p.d.split(' ').flatMap(x => {
     const [id, n] = x.split('*');

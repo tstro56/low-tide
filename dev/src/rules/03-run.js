@@ -37,7 +37,7 @@ const randRelic = () => {
     w = r < 0.5 ? 'c' : r < 0.85 ? 'u' : 'r',
     f = x =>
       Object.keys(RELICS).filter(
-        k => x.includes(RELICS[k].r) && avail(RELICS[k]) && !has(k) && !(G.shop?.relics || []).some(s => s.id === k),
+        k => x.includes(RELICS[k].r) && avail(RELICS[k]) && !taken(k) && !(G.shop?.relics || []).some(s => s.id === k),
       );
   let l = f(w);
   if (!l.length) l = f('cur');
