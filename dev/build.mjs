@@ -13,7 +13,7 @@ const OUT = path.join(DEV, 'out/claude');
 const URL_ = 'https://tstro56.github.io/low-tide/';
 const ABOUT = 'A deckbuilding dive for sunken gold. Four divers, three acts, and something with a lot of arms.';
 const read = f => fs.readFileSync(path.join(DEV, f), 'utf8');
-const join = dir =>
+export const join = dir =>
   fs
     .readdirSync(path.join(DEV, dir))
     .sort()
@@ -30,7 +30,7 @@ export const bundles = () => ({
   'art.js': read('src/art.js'),
   'engine.js': join('src/rules') + '\n',
   'fx.js': read('src/fx.js'),
-  'audio.js': read('src/audio.js'),
+  'audio.js': join('src/music') + '\n' + read('src/audio.js'),
   'ui.js': `{\n${join('src/ui')}\n}\n`,
 });
 
@@ -104,7 +104,7 @@ export function build() {
       1,
     ),
   );
-  const files = ['img', 'fonts', 'js']
+  const files = ['img', 'fonts', 'js', 'snd']
     .flatMap(d => fs.readdirSync(path.join(ROOT, d)).map(f => `${d}/${f}`))
     .filter(f => !f.endsWith('.txt'))
     .sort()
@@ -127,7 +127,7 @@ export function buildApp() {
   build();
   const www = path.join(ROOT, 'app/www');
   fs.rmSync(www, { recursive: true, force: true });
-  for (const d of ['img', 'fonts', 'js']) fs.cpSync(path.join(ROOT, d), path.join(www, d), { recursive: true });
+  for (const d of ['img', 'fonts', 'js', 'snd']) fs.cpSync(path.join(ROOT, d), path.join(www, d), { recursive: true });
   put(
     www,
     'index.html',

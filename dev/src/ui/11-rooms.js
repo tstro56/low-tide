@@ -404,14 +404,14 @@ const SCREENS = {
     );
     on(o => {
       if (o === 'down') {
-        AU.music('off');
+        AU.hush();
         AU.sfx('final');
         main.innerHTML = `<div id="under">${img('under')}</div><div class="page"><div class="mid" id="last"><h1>She was only the lid</h1><p class="lead">It has been asleep under her for a very long time. It is not asleep now.</p><p class="lead">Your win is saved: ${G.kills} foes, ${G.relics.length} relics.${nx ? ` Depth ${(G.depth || 0) + 1} is open. ${nx.n}: ${nx.d}` : ' There is no deeper rung than this one. Yet.'}</p><div class="row"><button class="btn" data-o="haul">Bring up the salvage</button><button class="btn low" data-o="deck">See the deck</button></div></div></div>`;
-        setTimeout(() => AU.music('boss', 2), 2600);
+        setTimeout(() => AU.music('trench', 'e'), 2600);
         return;
       }
       if (o === 'haul') {
-        AU.music('calm', 0);
+        AU.music('title');
         page(
           `<h2>What you brought up</h2>${bankHtml(bk)}<div class="row"><button class="btn" data-o="again">Dive again</button><button class="btn low" data-o="deck">See the deck</button></div>`,
         );
@@ -478,11 +478,22 @@ document.addEventListener(
   },
   true,
 );
+// which music goes with this screen. A boss waits in silence: entrance() starts its theme
+const tuneOf = a => PLACETUNE[a][G.place?.[a] || 0];
+const bossTune = () => AU.music(G.enc[0], 'b', [[tuneOf(G.act), 'c']]);
 const tune = () => {
   const x = G ? G.screen : 'title';
-  AU.music(x === 'dead' ? 'off' : x === 'combat' ? (G.kind === 'fight' ? 'fight' : 'boss') : 'calm', G ? G.act : 0);
+  if (!G) AU.music('title');
+  else if (x === 'dead') AU.music('');
+  else if (x !== 'combat')
+    AU.music(tuneOf(G.act), 'c', [
+      [tuneOf(G.act), 'f'],
+      [bossOf(G.act)[0], 'b'],
+    ]);
+  else if (G.kind === 'boss' && TUNES[G.enc[0]]) AU.hush();
+  else AU.music(tuneOf(G.act), G.kind === 'fight' ? 'f' : 'e', [[tuneOf(G.act), 'c']]);
   AU.low(false);
-  if (x === 'reward') AU.sfx('win');
+  if (x === 'reward' && !AU.finishing) AU.sfx('win');
   if (x === 'dead') AU.sfx('lose');
 };
 function show() {

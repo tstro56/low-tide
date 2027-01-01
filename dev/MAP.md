@@ -12,10 +12,10 @@ Look here first, then open only the one or two files you need. `grep -rn "k_shif
 | `npm i` | once, on a new machine (browser tests also need Python with Playwright and Pillow) |
 | `npm run quick` | build and check everything except the browser, a few seconds |
 | `npm run check` | the same plus a real browser playing the game, under a minute |
-| `python3 test/browser.py fits` | one browser part: rooms fits pockle hands bosses saving moving fights menus offline |
+| `python3 test/browser.py fits` | one browser part: rooms fits pockle hands bosses saving moving fights menus music offline |
 | `python3 test/look.py pick:debt` | pictures of a screen, phone beside desktop, in `shots/look.png`. Run it bare for the options |
 | `CH=debt KIT=1 N=100 OPEN=1 npm run -s sim` | a bot plays whole runs and reports how often it wins |
-| `npm run format` | tidy the code (rules, ui, tests; the data files keep one item per line on purpose) |
+| `npm run format` | tidy the code (rules, ui, tests, sound; the data files keep one item per line on purpose) |
 
 ## Where things are
 Files join in name order, so the number in front is the order. Names are shared across files, except that everything in `src/ui` is private to it.
@@ -29,7 +29,7 @@ Files join in name order, so the number in front is the order. Names are shared 
 **`src/ui/`: what you see**
 01 saving (store, cloud) · 02 card html, word explanations · 03 top bar · 04 overlays: pick, fork, fuse, builds · 05 menu, save codes · 06 locker, unlocks, past dives, wardrobe, notes · 07 text boxes · 08 page helpers · 09 guided first fight · 10 title, choose a diver, daily · 11 every room between fights (SCREENS), `show()` · 12 map · 13 fight effects and the queue that plays them (CARDFX, FOEFX say which effect) · 14 foes, ghosts, intents · 15 preview and undo · 16 fight screen (`sync`), and GAUGE, the box for each diver's resource · 17 hand · 18 playing cards, Repay, end turn · 19 touch, mouse, keys · 20 starting up
 
-**The rest:** `src/art.js` picture lookups, ICONS (order of the icon sheet) · `src/fx.js` effect drawing · `src/audio.js` all sound, no files · `src/css/` styles by area, screen sizes last · `src/page.html`, `src/sw.js` · `../img/` the game's pictures: `c_` card, `f_` foe, `h_` diver or outfit, `g_` ghost, `v_` vial, `bg`, `back_` sleeve, `s_` a diver's scene, `frame_`
+**The rest:** `src/art.js` picture lookups, ICONS (order of the icon sheet) · `src/fx.js` effect drawing · `src/audio.js` sound effects, and when music starts and stops · `src/music/` 01 where each recorded note is (made by `music/samples.py`), 02 TUNES, 03 the band that plays them, recordings in `../snd/` · `src/css/` styles by area, screen sizes last · `src/page.html`, `src/sw.js` · `../img/` the game's pictures: `c_` card, `f_` foe, `h_` diver or outfit, `g_` ghost, `v_` vial, `bg`, `back_` sleeve, `s_` a diver's scene, `frame_`
 
 ## Adding things
 The check says what is missing, so add the data first and let it tell you.
@@ -48,6 +48,15 @@ The check says what is missing, so add the data first and let it tell you.
 - **Kit:** ten cards, at most two of any build, never both halves of a fusion, or it starts too strong.
 - **Diver:** CHARS, KITS, a scene `s_<id>`, cards, a starting relic, SETS and FUSE (three each), OUTFITS and a sleeve, daily decks, `GAUGE`, pictures, tests, and the bot in `test/sim.mjs` if there is a new resource. Unlocking comes from `lk` and `lock` in CHARS.
 
+## Music
+- TUNES in `src/music/02-tunes.js`. Five places (calm `c`, fight `f`, elite `e`), six bosses (`b`, named by the boss's id), the title. `tune()` in `ui/11-rooms.js` picks the piece; PLACETUNE says which place has which.
+- Real notes played by the game, so a new piece costs no download unless it needs a new instrument. Melodies are written out (`n`), accompaniment is a pattern over the chords (`p`), drums are letters (`d`). `w:'1011'` rests a part on some times through, so it does not wear out.
+- `hers` is the Duchess's tune. Scraps of it are in the title and every place; only she plays all of it. The coat plays the Captain's march backwards.
+- A boss walks in to silence (`AU.hush`), its theme slams in with its name (`bossTune`), and `AU.finish` ends it. No change at half health, on purpose.
+- **New boss or place:** add its piece, or the check complains.
+- `python3 music/listen.py thirst:b` writes a sound file to `shots/music/` and measures it. Aim for calm -28.5, fight -25.5, elite -24.5, boss -22.5 LUFS with `lv`.
+- **Instruments:** `music/samples.py` holds the list. Only CC0 recordings (VSCO 2 Community Edition and VCSL, both by Versilian Studios). MP3, because claude.ai cannot review M4A.
+
 ## Pictures (`dev/art/`)
 A shape in `render.html` (scene number `S`) is rendered in four passes to `raw/`, engraved by `etch` in `cards.py`, and saved to `../img/`.
 Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. 65–68 the divers' scenes · 350–413 second batch of cards · 420–433 shape changers, thieves, teams · 440 Lookout. New ones start at 450 · 450 Mr. Pockle, 451–468 ? rooms, 470–472 his relic icons, 473–482 strange relics, 483–494 the redrawn Act 2 and 3 enemies, 495 Forest Seed
@@ -63,7 +72,7 @@ The first 55 icons, the vials and the elders came from old drawings and have no 
 `sh dev/release.sh "what changed"` does everything for the public copy and prints the file list for the Claude copy. It stops if a check fails or a merge needs a person. After updating the Claude copy, `sh dev/release.sh done`.
 1. `npm run check`, all ok.
 2. Commit and push `main`: https://tstro56.github.io/low-tide/ follows in a minute or so. A phone shows the new version on the open after next.
-3. The claude.ai copy: put the seven files in `dev/out/claude/` at its top level, plus any changed `img/` files.
+3. The claude.ai copy: put the seven files in `dev/out/claude/` at its top level, plus any changed `img/` and `snd/` files.
 
 ## Easy to get wrong
 - **Old saves must load.** Never rename an id (`gull` is the Cross Puffer, `thirst` the Duchess, `gulls` the Herring Parliament). New fields on `G` need a fallback.

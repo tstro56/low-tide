@@ -19,6 +19,7 @@ async function entrance(id) {
   cb.append(d);
   AU.sfx('charge');
   await until(calm ? 200 : 950);
+  if (cb.isConnected) bossTune();
   if (!d.skipped && cb.isConnected) {
     cb.classList.add('seen');
     AU.sfx('burst');

@@ -173,6 +173,30 @@ async def menus(b, url):
         for x in ('builds', 'wear', 'log', 'move'): await g.tap('[data-o=menu]'); await g.tap(f'#ov [data-x={x}]'); await g.tap('#ov [data-x=close]')
         await g.tap('[data-o=day]'); await g.tap('[data-o=back]'); await g.tap('[data-o=learn]', 1800); await g.tap('#gotit'); check(f'menus and the guided fight at {size[0]}px', [await g.js('G.tut'), g.errs], [1, []]); await g.ctx.close()
 
+async def music(b, url):
+    """The right piece plays in each place, a boss arrives out of silence, and its fight ends on a closing hit."""
+    g = await Game.open(b, url, PHONE); NOW = "(n=>n&&n.go?n.id+':'+n.mood:'')(AU.band?.now)"
+    async def heard(want, ms=9000):
+        for _ in range(ms // 100):
+            if await g.js(NOW) == want: return want
+            await g.p.wait_for_timeout(100)
+        return await g.js(NOW)
+    await g.tap('[data-o=menu]'); await g.tap('#ov [data-x=close]'); got = [await heard('title:c')]
+    for a, v, w in ((0, 0, 'shallows'), (0, 1, 'kelp'), (1, 0, 'wreck'), (1, 1, 'bones'), (2, 0, 'trench')):
+        for kind, m in (('', 'c'), ('fight', 'f'), ('elite', 'e')):
+            await g.js("()=>{newRun('diver',9);G.act=%d;G.place=[%d,%d,0];G.map=genMap();G.screen='map';if('%s'){G.kind='%s';G.enc=['crab'];G.screen='combat'}show()}" % (a, v, v, kind, kind)); got.append(await heard(f'{w}:{m}'))
+    check('each place has its music', got, ['title:c'] + [f'{w}:{m}' for w in ('shallows', 'kelp', 'wreck', 'bones', 'trench') for m in 'cfe'])
+    await g.js("()=>{newRun('diver',9);G.act=2;G.map=genMap();G.kind='boss';G.enc=['thirst'];G.screen='combat';show()}"); await g.p.wait_for_timeout(250)
+    quiet = await g.js(NOW); on = await heard('thirst:b'); await g.p.wait_for_function("!document.querySelector('#intro')"); await g.ready()
+    await g.js("()=>{C.en[0].hp=1;C.en[0].ph=1;C.en[0].block=0;C.hand=[make('d_kick')];C.energy=3;sync()}"); await g.p.keyboard.press('1'); await g.p.wait_for_timeout(120); await g.p.keyboard.press('Enter')
+    for _ in range(60):
+        end = await g.js("[AU.finishing,AU.band.now===null]")
+        if end[0]: break
+        await g.p.wait_for_timeout(50)
+    check('a boss: silence, its theme, a closing hit', [quiet, on, end, await heard('trench:c'), g.errs], ['', 'thirst:b', [True, True], 'trench:c', []])
+    await g.js("()=>{G=null;show()}"); await heard('title:c'); await g.tap('[data-o=menu]'); await g.tap('#ov [data-x=music]'); await g.p.wait_for_timeout(700)
+    check('music can be turned off', await g.js("AU.graph.m.gain.value<.01"), True); await g.ctx.close()
+
 async def offline(b, _):
     with Server() as s:
         g = await Game.open(b, s.url, workers='allow'); await g.js('navigator.serviceWorker.ready')
@@ -185,7 +209,7 @@ async def main(only):
     async with async_playwright() as pw:
         with Server() as s:
             b = await pw.chromium.launch(); U = s.url
-            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'hands': lambda: hands(b, U), 'bosses': lambda: bosses(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'offline': lambda: offline(b, U)}
+            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'hands': lambda: hands(b, U), 'bosses': lambda: bosses(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'music': lambda: music(b, U), 'offline': lambda: offline(b, U)}
             async def run(k):
                 try: await parts[k]()
                 except Exception as e: print(f'FAIL {k} stopped: {str(e).splitlines()[0]} at {traceback.extract_tb(e.__traceback__)[1].lineno}', flush=True)

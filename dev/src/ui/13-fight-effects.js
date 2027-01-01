@@ -342,6 +342,7 @@ async function perform(e) {
     paint(u, 0, 0);
     FX.die(at(u));
     AU.sfx(last ? 'final' : 'die');
+    if (last && G.kind === 'boss') AU.finish();
     el.classList.add('dying');
     for (const x of alive()) if (x !== u) jolt(x, 0.12);
     if (last && !calm) {

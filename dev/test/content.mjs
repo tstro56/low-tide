@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { bundles, ROOT } from '../build.mjs';
+import { bundles, join, ROOT } from '../build.mjs';
 
 export function content() {
   const b = bundles(),
@@ -129,8 +129,41 @@ export function content() {
       id = n.replace(/^(c|f|h|v|g|s|e|bg|gem|frame|back)_/, '');
     need(used.includes(id) || /^bg\d$/.test(n), `picture ${f}: nothing uses it`);
   }
+  // music: every bar adds up, every note and drum has a recording, every place and boss has a piece
+  const m = vm.runInNewContext(`${join('src/music')}\n;({TUNES,NOTES,PLACETUNE})`, {});
+  for (const k of [...m.PLACETUNE.flat(), ...Object.keys(g.BOSS), 'title']) need(m.TUNES[k], `music: nothing for ${k}`);
+  for (const k of Object.keys(m.NOTES))
+    need(fs.existsSync(path.join(ROOT, 'snd', k + '.mp3')), `music: no snd/${k}.mp3`);
+  for (const [k, t] of Object.entries(m.TUNES)) {
+    const bars = t.ch.split(' ').length;
+    for (const md of Object.keys(t.bpm))
+      need(
+        t.parts.some(p => p.in.includes(md)),
+        `music ${k}: silent in mood ${md}`,
+      );
+    for (const p of t.parts) {
+      const l = (p.n || p.p || p.d).split('|');
+      need(m.NOTES[p.i], `music ${k}: no instrument ${p.i}`);
+      if (p.n) need(l.length === bars, `music ${k} ${p.i}: ${l.length} bars of tune over ${bars} chords`);
+      for (const x of l) {
+        const n = p.n
+          ? x
+              .trim()
+              .split(/\s+/)
+              .reduce((a, w) => a + +(w.split('/')[1] || 1), 0)
+          : x.length;
+        need(n === t.bar, `music ${k} ${p.i}: a bar lasts ${n}, not ${t.bar}: ${x}`);
+        if (p.d)
+          for (const c of x.replace(/\./g, ''))
+            need(
+              m.NOTES.hit.some(h => h[0] === c),
+              `music ${k}: no drum ${c}`,
+            );
+      }
+    }
+  }
   return [
     bad,
-    `${Object.keys(g.CARDS).length} cards, ${Object.keys(g.FOES).length} foes, ${Object.keys(g.CHARS).length} divers`,
+    `${Object.keys(g.CARDS).length} cards, ${Object.keys(g.FOES).length} foes, ${Object.keys(g.CHARS).length} divers, ${Object.keys(m.TUNES).length} pieces of music`,
   ];
 }

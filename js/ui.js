@@ -681,7 +681,7 @@ const HOME =
 const menu = () =>
   overlay(
     'Menu',
-    `<div class="mid"><button class="opt" data-x="fast"><span><b>Fast fights: ${opt.fast ? 'on' : 'off'}</b>Quicker effects and shorter pauses.</span></button><button class="opt" data-x="sound"><span><b>Sound: ${opt.sound ? 'on' : 'off'}</b>Hits, cards and creatures.</span></button><button class="opt" data-x="music"><span><b>Music: ${opt.music ? 'on' : 'off'}</b>Quiet between fights, drums inside them.</span></button>${G ? '' : '<button class="opt" data-x="learn"><span><b>Guided first fight</b>A few minutes with someone talking you through it.</span></button>'}<button class="opt" data-x="builds"><span><b>Builds and fusions</b>Three ways to play each character, and which cards join together.</span></button><button class="opt" data-x="wear"><span><b>Wardrobe</b>Card sleeves and outfits you have won.</span></button><button class="opt" data-x="log"><span><b>Past dives</b>How each one ended, and the deck you had.</span></button><button class="opt" data-x="locker"><span><b>Salvage locker</b>What you have found, and the feats left to do.</span></button>${G ? '' : '<button class="opt" data-x="move"><span><b>Move your save</b>Carry your progress to another phone or copy of the game.</span></button>'}${APP ? '<button class="opt" data-x="restore"><span><b>Restore purchase</b>Opens the full game again if you bought it on this store account.</span></button>' : ''}<button class="opt" data-x="privacy"><span><b>Privacy</b>What the game keeps, and what it never collects.</span></button><button class="opt" data-x="test"><span><b>Test sound</b><span id="tst">Plays three bells and a thud.</span></span></button>${G ? '<button class="opt" data-x="codex"><span><b>All cards</b>Every card your character can find.</span></button><button class="opt" data-x="quit"><span><b>Give up run</b>Ends the dive. You keep its salvage.</span></button>' : ''}<p class="lead">${cloud.state === 'on' ? 'Your progress is saved to your Claude account.' : cloud.state === 'wait' ? 'Connecting to your Claude account to save progress.' : `Your progress is saved on this device only.${HOME ? ' ' + HOME : ''}`}</p><p class="lead">In a fight, drag a card up to play it, or tap it and then tap a target. On a keyboard: 1 to 0 pick a card, Enter plays it, arrows change target, E ends the turn, Z takes back a card. The Drowned Captain\'s cards may ask you to tap a ghost. The Debtor pays off debt with the Repay button, or R. Tap or hover over an enemy to read its next move and every effect on it. Your run saves itself between rooms.</p></div><dl>${[...Object.entries(KEYWORDS), ...Object.values({ ...AFFLICT, ...ENCHANTS }).map(x => [x.n, x.d])].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`,
+    `<div class="mid"><button class="opt" data-x="fast"><span><b>Fast fights: ${opt.fast ? 'on' : 'off'}</b>Quicker effects and shorter pauses.</span></button><button class="opt" data-x="sound"><span><b>Sound: ${opt.sound ? 'on' : 'off'}</b>Hits, cards and creatures.</span></button><button class="opt" data-x="music"><span><b>Music: ${opt.music ? 'on' : 'off'}</b>Each place and each boss has its own.</span></button>${G ? '' : '<button class="opt" data-x="learn"><span><b>Guided first fight</b>A few minutes with someone talking you through it.</span></button>'}<button class="opt" data-x="builds"><span><b>Builds and fusions</b>Three ways to play each character, and which cards join together.</span></button><button class="opt" data-x="wear"><span><b>Wardrobe</b>Card sleeves and outfits you have won.</span></button><button class="opt" data-x="log"><span><b>Past dives</b>How each one ended, and the deck you had.</span></button><button class="opt" data-x="locker"><span><b>Salvage locker</b>What you have found, and the feats left to do.</span></button>${G ? '' : '<button class="opt" data-x="move"><span><b>Move your save</b>Carry your progress to another phone or copy of the game.</span></button>'}${APP ? '<button class="opt" data-x="restore"><span><b>Restore purchase</b>Opens the full game again if you bought it on this store account.</span></button>' : ''}<button class="opt" data-x="privacy"><span><b>Privacy</b>What the game keeps, and what it never collects.</span></button><button class="opt" data-x="test"><span><b>Test sound</b><span id="tst">Plays three bells and a thud.</span></span></button>${G ? '<button class="opt" data-x="codex"><span><b>All cards</b>Every card your character can find.</span></button><button class="opt" data-x="quit"><span><b>Give up run</b>Ends the dive. You keep its salvage.</span></button>' : ''}<p class="lead">${cloud.state === 'on' ? 'Your progress is saved to your Claude account.' : cloud.state === 'wait' ? 'Connecting to your Claude account to save progress.' : `Your progress is saved on this device only.${HOME ? ' ' + HOME : ''}`}</p><p class="lead">In a fight, drag a card up to play it, or tap it and then tap a target. On a keyboard: 1 to 0 pick a card, Enter plays it, arrows change target, E ends the turn, Z takes back a card. The Drowned Captain\'s cards may ask you to tap a ghost. The Debtor pays off debt with the Repay button, or R. Tap or hover over an enemy to read its next move and every effect on it. Your run saves itself between rooms.</p></div><dl>${[...Object.entries(KEYWORDS), ...Object.values({ ...AFFLICT, ...ENCHANTS }).map(x => [x.n, x.d])].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`,
   );
 const privacy = () =>
   overlay(
@@ -1664,14 +1664,14 @@ const SCREENS = {
     );
     on(o => {
       if (o === 'down') {
-        AU.music('off');
+        AU.hush();
         AU.sfx('final');
         main.innerHTML = `<div id="under">${img('under')}</div><div class="page"><div class="mid" id="last"><h1>She was only the lid</h1><p class="lead">It has been asleep under her for a very long time. It is not asleep now.</p><p class="lead">Your win is saved: ${G.kills} foes, ${G.relics.length} relics.${nx ? ` Depth ${(G.depth || 0) + 1} is open. ${nx.n}: ${nx.d}` : ' There is no deeper rung than this one. Yet.'}</p><div class="row"><button class="btn" data-o="haul">Bring up the salvage</button><button class="btn low" data-o="deck">See the deck</button></div></div></div>`;
-        setTimeout(() => AU.music('boss', 2), 2600);
+        setTimeout(() => AU.music('trench', 'e'), 2600);
         return;
       }
       if (o === 'haul') {
-        AU.music('calm', 0);
+        AU.music('title');
         page(
           `<h2>What you brought up</h2>${bankHtml(bk)}<div class="row"><button class="btn" data-o="again">Dive again</button><button class="btn low" data-o="deck">See the deck</button></div>`,
         );
@@ -1738,11 +1738,22 @@ document.addEventListener(
   },
   true,
 );
+// which music goes with this screen. A boss waits in silence: entrance() starts its theme
+const tuneOf = a => PLACETUNE[a][G.place?.[a] || 0];
+const bossTune = () => AU.music(G.enc[0], 'b', [[tuneOf(G.act), 'c']]);
 const tune = () => {
   const x = G ? G.screen : 'title';
-  AU.music(x === 'dead' ? 'off' : x === 'combat' ? (G.kind === 'fight' ? 'fight' : 'boss') : 'calm', G ? G.act : 0);
+  if (!G) AU.music('title');
+  else if (x === 'dead') AU.music('');
+  else if (x !== 'combat')
+    AU.music(tuneOf(G.act), 'c', [
+      [tuneOf(G.act), 'f'],
+      [bossOf(G.act)[0], 'b'],
+    ]);
+  else if (G.kind === 'boss' && TUNES[G.enc[0]]) AU.hush();
+  else AU.music(tuneOf(G.act), G.kind === 'fight' ? 'f' : 'e', [[tuneOf(G.act), 'c']]);
   AU.low(false);
-  if (x === 'reward') AU.sfx('win');
+  if (x === 'reward' && !AU.finishing) AU.sfx('win');
   if (x === 'dead') AU.sfx('lose');
 };
 function show() {
@@ -2237,6 +2248,7 @@ async function perform(e) {
     paint(u, 0, 0);
     FX.die(at(u));
     AU.sfx(last ? 'final' : 'die');
+    if (last && G.kind === 'boss') AU.finish();
     el.classList.add('dying');
     for (const x of alive()) if (x !== u) jolt(x, 0.12);
     if (last && !calm) {
@@ -2909,6 +2921,7 @@ async function entrance(id) {
   cb.append(d);
   AU.sfx('charge');
   await until(calm ? 200 : 950);
+  if (cb.isConnected) bossTune();
   if (!d.skipped && cb.isConnected) {
     cb.classList.add('seen');
     AU.sfx('burst');

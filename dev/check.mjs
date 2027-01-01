@@ -28,7 +28,7 @@ const lint = new ESLint({
       ecmaVersion: 'latest',
       sourceType: 'script',
       globals: Object.fromEntries(
-        'window document localStorage navigator matchMedia addEventListener innerWidth innerHeight getComputedStyle requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval performance console Image Audio TextEncoder TextDecoder Response Blob CompressionStream DecompressionStream btoa atob AudioContext OfflineAudioContext Path2D devicePixelRatio URL location module'
+        'window document localStorage navigator matchMedia addEventListener innerWidth innerHeight getComputedStyle requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval performance console Image Audio TextEncoder TextDecoder Response Blob CompressionStream DecompressionStream btoa atob AudioContext OfflineAudioContext Path2D devicePixelRatio URL location fetch module'
           .split(' ')
           .map(k => [k, 'readonly']),
       ),

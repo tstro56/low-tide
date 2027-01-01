@@ -22,8 +22,8 @@ git add -A; git diff --cached --quiet && [ ! -f .git/MERGE_HEAD ] || git commit 
 git push -q origin main
 echo "Pushed $(git log -1 --format=%h)"
 LAST=$(cat dev/claude-copy.txt)
-git diff --quiet "$LAST" HEAD -- js index.html img 2>/dev/null && { echo "The Claude copy needs nothing"; exit; }
+git diff --quiet "$LAST" HEAD -- js index.html img snd 2>/dev/null && { echo "The Claude copy needs nothing"; exit; }
 echo "For the Claude copy, publish these, then run: sh dev/release.sh done"
 R=$(pwd)
 { for f in index.html art.js audio.js data.js engine.js fx.js ui.js; do echo "{\"as\":\"$f\",\"path\":\"$R/dev/out/claude/$f\"}"; done
-  git diff --name-only --diff-filter=AM "$LAST" HEAD -- img | while read -r f; do echo "{\"as\":\"$f\",\"path\":\"$R/$f\"}"; done; } | paste -sd, | sed 's/.*/[&]/'
+  git diff --name-only --diff-filter=AM "$LAST" HEAD -- img snd | while read -r f; do echo "{\"as\":\"$f\",\"path\":\"$R/$f\"}"; done; } | paste -sd, | sed 's/.*/[&]/'

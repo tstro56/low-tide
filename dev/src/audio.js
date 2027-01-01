@@ -1,7 +1,8 @@
-// All sound is made here with Web Audio: no files. AU.sfx(name, power), AU.music(mode, act), AU.build(ctx) for offline checks.
+// AU: all sound. Effects are made here with Web Audio, no files. Music is the band in src/music, playing recorded notes from snd/.
+// AU.sfx(name, power), AU.music(id, mood), AU.build(ctx) for offline checks.
 const AU = (() => {
   let B = null,
-    want = { mode: 'off', act: 0 },
+    want = { id: '', mood: 'c' },
     set = { sound: true, music: true },
     low = false,
     timer = 0;
@@ -300,140 +301,31 @@ const AU = (() => {
       b.bell(t, 55, 4, 0.24);
     },
   };
-  /* ---------- music: slow tide out of a fight, drums inside one ---------- */
-  const MODE = { calm: { bpm: 62, v: 0.44 }, fight: { bpm: 92, v: 0.46 }, boss: { bpm: 106, v: 0.52 } },
-    SC = [
-      [0, 2, 3, 5, 7, 9, 10],
-      [0, 2, 3, 5, 7, 8, 10],
-      [0, 1, 3, 5, 7, 8, 10],
-    ],
-    ROOT = [38, 36, 33],
-    PROG = [
-      [0, 5, 3, 0],
-      [0, 5, 6, 4],
-      [0, 1, 0, 6],
-    ],
-    MOT = [
-      [0, null, 2, null, 4, null, null, 3, null, 2, null, null, null, null, null, null],
-      [4, null, null, 5, null, 4, null, 2, null, null, 0, null, null, null, null, null],
-      [7, null, null, null, 6, null, 4, null, null, null, 5, null, 4, null, null, null],
-    ];
-  function step(b, t, k, mode, act, lowhp) {
-    // one sixteenth
-    const M = MODE[mode],
-      d = 60 / M.bpm / 4,
-      sc = SC[act],
-      bar = k >> 4,
-      i = k & 15,
-      deg = PROG[act][bar & 3],
-      nt = (g, o = 0) => ROOT[act] + o * 12 + sc[((g % 7) + 7) % 7] + 12 * Math.floor(g / 7),
-      m = b.m;
-    if (!i) {
-      const L = 16 * d * 1.05;
-      for (const [g, o, v, w] of [
-        [deg, 0, 0.13, 'sawtooth'],
-        [deg + 4, 0, 0.075, 'sawtooth'],
-        [deg + 2, 1, 0.05, 'triangle'],
-        [deg, 1, 0.05, 'triangle'],
-      ]) {
-        const x = b.c.createOscillator(),
-          y = b.c.createOscillator(),
-          f = b.c.createBiquadFilter(),
-          e = b.c.createGain(),
-          q = mtof(nt(g, o));
-        x.type = y.type = w;
-        x.frequency.value = q;
-        y.frequency.value = q * 1.006;
-        f.type = 'lowpass';
-        f.frequency.setValueAtTime(170, t);
-        f.frequency.linearRampToValueAtTime(mode === 'calm' ? 400 : 560, t + L * 0.5);
-        f.frequency.linearRampToValueAtTime(180, t + L);
-        e.gain.setValueAtTime(0.0001, t);
-        e.gain.linearRampToValueAtTime(v, t + L * 0.3);
-        e.gain.linearRampToValueAtTime(0.0001, t + L * 1.12);
-        x.connect(f);
-        y.connect(f);
-        f.connect(e).connect(m);
-        x.start(t);
-        y.start(t);
-        x.stop(t + L * 1.15);
-        y.stop(t + L * 1.15);
-      }
-    }
-    const pl = (g, o, v, l = 0.9) => {
-      const f = mtof(nt(g, o));
-      b.o(t, l, 'triangle', f, f, v, 0.004, m);
-      b.o(t, l * 0.4, 'sine', f * 2, f * 2, v * 0.35, 0.002, m);
-    };
-    const mo = MOT[((bar >> 1) + act) % 3][i];
-    if (mode === 'calm') {
-      if (bar & 1 && mo != null) pl(deg + mo, 2, 0.085, 1.6);
-      if (!(bar & 1) && (i === 6 || i === 12) && (bar * 7 + i) % 5 < 3)
-        pl(deg + [4, 2, 7][(bar + i) % 3], 2, 0.05, 1.8);
-      if (i === 0 && bar % 4 === 2) b.n(t, 3.2, 'lowpass', 240, 700, 0.6, 0.05, 1.6, m);
-      return;
-    }
-    const boss = mode === 'boss';
-    if (i % 2 === 0) {
-      const f = mtof(nt(deg, 0) - (i % 8 === 6 ? 0 : 0));
-      b.o(t, d * 1.5, 'sawtooth', f, f, (i % 4 ? 0.05 : 0.085) * (boss ? 1.25 : 1), 0.004, m);
-      b.o(t, d * 1.7, 'sine', f, f, i % 4 ? 0.1 : 0.17, 0.004, m);
-    }
-    const K = boss
-      ? [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0]
-      : [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1];
-    if (K[i]) {
-      b.o(t, 0.26, 'sine', 118, 40, i ? 0.3 : 0.44, 0.002, m);
-      b.n(t, 0.05, 'lowpass', 900, 200, 0.8, 0.12, 0.001, m);
-    }
-    if (i === 4 || i === 12) {
-      b.n(t, 0.13, 'bandpass', 420, 230, 1.3, 0.22, 0.001, m);
-      b.o(t, 0.12, 'sine', 190, 96, 0.16, 0.001, m);
-    }
-    if (i % 2) b.n(t, 0.03, 'highpass', 6200, 7800, 0.7, i % 4 === 3 ? 0.035 : 0.018, 0.001, m);
-    if ((bar & 3) >= (boss ? 0 : 2) && mo != null) pl(deg + mo, boss ? 1 : 2, boss ? 0.12 : 0.08, 0.5);
-    if (boss && (i === 0 || i === 3 || i === 6) && bar % 2 === 0) {
-      const f = mtof(nt(deg + (i === 6 ? 4 : 0), 0));
-      for (const q of [1, 1.005, 1.5]) {
-        const x = b.c.createOscillator(),
-          z = b.c.createBiquadFilter(),
-          e = b.c.createGain();
-        x.type = 'sawtooth';
-        x.frequency.value = f * q;
-        z.type = 'lowpass';
-        z.frequency.setValueAtTime(900, t);
-        z.frequency.exponentialRampToValueAtTime(200, t + 0.3);
-        b.env(e, t, 0.08, 0.01, 0.32);
-        x.connect(z).connect(e).connect(m);
-        x.start(t);
-        x.stop(t + 0.4);
-      }
-    }
-    if (boss && i === 0 && bar % 4 === 0) b.bell(t, mtof(nt(0, 1)), 3, 0.08, m);
-    if (lowhp && (i === 0 || i === 3)) b.o(t, 0.17, 'sine', 62, 40, i ? 0.34 : 0.48, 0.004, m);
-  }
-  let k = 0,
-    next = 0,
-    cur = 'off';
+  /* ---------- music: the band in src/music plays it ---------- */
+  const LEVEL = 0.62;
+  let M = null,
+    until = 0, // after a boss's closing hit, silence until then
+    cur = '';
   function pump() {
     if (!B || B.c.state !== 'running') return;
     const t = B.c.currentTime,
-      g = B.m.gain,
-      on = set.music && want.mode !== 'off';
-    if (cur !== want.mode) {
-      cur = want.mode;
-      k = 0;
-      next = t + 0.12;
-      g.cancelScheduledValues(t);
-      g.setTargetAtTime(on ? MODE[cur].v : 0, t, 0.35);
+      on = set.music && want.id;
+    if (cur !== !!set.music + '') {
+      cur = !!set.music + '';
+      B.m.gain.cancelScheduledValues(t);
+      B.m.gain.setTargetAtTime(set.music ? LEVEL : 0, t, 0.15);
     }
-    if (!on) return;
-    if (next < t) next = t + 0.05;
-    while (next < t + 0.35) {
-      step(B, next, k, cur, want.act, low);
-      next += 60 / MODE[cur].bpm / 4;
-      k++;
+    if (t < until) return;
+    if (!on) {
+      M.stop(want.cut || 0.4);
+      return;
     }
+    M.play(want.id, want.mood);
+    if (want.next) {
+      M.ahead(want.next);
+      want.next = null;
+    }
+    M.pump(low);
   }
   // iPhones mute web audio when the ring switch is on silent, unless the page asks to be treated like a music app
   let hush = null,
@@ -494,6 +386,8 @@ const AU = (() => {
         err = String(e);
       });
       clearInterval(timer);
+      M = band(B);
+      cur = '';
       timer = setInterval(pump, 90);
     } catch (e) {
       err = String(e);
@@ -514,8 +408,6 @@ const AU = (() => {
   return {
     build,
     S,
-    step,
-    MODE,
     LOUD,
     sfx(name, p = 0.4) {
       if (!set.sound || !B || B.c.state !== 'running' || !S[name]) return;
@@ -526,22 +418,35 @@ const AU = (() => {
         B.use(LOUD[name]);
         S[name](B, t + 0.004, p);
         B.use(1);
-        if (DUCK[name] && MODE[cur] && set.music) {
-          B.m.gain.setTargetAtTime(MODE[cur].v * 0.25, t, 0.03);
-          B.m.gain.setTargetAtTime(MODE[cur].v, t + 0.55, 0.35);
+        if (DUCK[name] && set.music) {
+          B.m.gain.setTargetAtTime(LEVEL * 0.3, t, 0.03);
+          B.m.gain.setTargetAtTime(LEVEL, t + 0.55, 0.35);
         }
       } catch {}
     },
-    music(mode, act = 0) {
-      want = { mode, act };
+    // id from TUNES and a mood: c calm, f fight, e elite, b boss. next: [[id, mood]] worth fetching now. music('') is silence
+    music(id, mood = 'c', next = null) {
+      want = { id, mood, next };
+    },
+    // silence at once, for a boss about to walk in
+    hush() {
+      want = { id: '', mood: 'c', cut: 0.12 };
+      if (M) M.stop(0.12);
+    },
+    // the closing hit of a boss fight
+    finish() {
+      if (!M || !set.music || B.c.state !== 'running') return;
+      until = B.c.currentTime + M.finish();
+      want = { id: '', mood: 'c' };
+    },
+    get finishing() {
+      return !!B && B.c.currentTime < until;
     },
     low(v) {
       low = v;
     },
     set(o) {
-      const m = set.music;
       set = { sound: o.sound, music: o.music };
-      if (m !== o.music) cur = '?';
       if (B) claim();
     },
     // plays an obvious sound and reports what the browser says about it
@@ -573,6 +478,9 @@ const AU = (() => {
     },
     get graph() {
       return B;
+    },
+    get band() {
+      return M;
     },
   };
 })();
