@@ -1,0 +1,54 @@
+# Cloud builds for the store apps on Codemagic's free plan (no card on file, so it can never bill).
+# Before the first build, in Codemagic's settings: add the App Store Connect API key as an integration named
+# "low_tide_asc", upload the Android upload keystore as "low_tide_upload", and a Google Play service account
+# as the variable group "google_play" (GCLOUD_SERVICE_ACCOUNT_CREDENTIALS). Steps: app/README.md.
+workflows:
+  ios:
+    name: iPhone build to TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: low_tide_asc
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: io.github.tstro56.lowtide
+    scripts:
+      - name: Build the game
+        script: cd app && npm ci && npm run sync
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Build number
+        script: cd app/ios/App && agvtool new-version -all $BUILD_NUMBER
+      - name: Build the app
+        script: xcode-project build-ipa --project app/ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+  android:
+    name: Android build to the closed test
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 22
+      java: 21
+      android_signing:
+        - low_tide_upload
+      groups:
+        - google_play
+    scripts:
+      - name: Build the game
+        script: cd app && npm ci && npm run sync
+      - name: Build the app
+        script: cd app/android && ./gradlew bundleRelease
+    artifacts:
+      - app/android/app/build/outputs/bundle/release/*.aab
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: alpha

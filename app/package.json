@@ -1,0 +1,18 @@
+{
+  "name": "low-tide-app",
+  "private": true,
+  "description": "The Low Tide game wrapped for the App Store and Google Play. See README.md.",
+  "scripts": {
+    "www": "node ../dev/build.mjs app",
+    "sync": "node ../dev/build.mjs app && npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8",
+    "@capacitor/core": "^8",
+    "@capacitor/ios": "^8",
+    "cordova-plugin-purchase": "^13.20.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8"
+  }
+}

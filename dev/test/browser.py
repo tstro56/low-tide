@@ -115,6 +115,10 @@ async def fights(b, url):
     await g.fight('diver', ['d_kick'] * 5, ['ray', 'eyes'], extra="G.relics.push('shark');"); await g.js('()=>{C.en[0].i=3;C.p.block=99}'); await g.end(); check('the thief leaves', await g.js('[C.en[0].hp,C.over||0]'), [0, 0])
     check('no errors in fights', g.errs, []); await g.ctx.close()
 
+async def seen(g):  # the room's picture has arrived
+    try: await g.p.wait_for_function("document.querySelector('.epic img')?.naturalWidth>0", timeout=15000)
+    except Exception: pass
+
 async def pockle(b, url):
     for size in (SMALL, DESK):
         g = await Game.open(b, url, size); S = f' at {size[0]}px'
@@ -125,9 +129,10 @@ async def pockle(b, url):
         for _ in range(12): # steal until he notices
             if await g.js('G.shop.shut'): break
             k = await g.js("G.shop.relics.length?'r0':'c'+G.shop.cards.findIndex(x=>x.c)"); await g.tap(f'[data-o={k}]'); await g.tap('[data-o=swipe]', 300)
-        check('he catches a thief in the end' + S, await g.js("[G.shop.shut,pk().mood<0,!!document.querySelector('.epic img').naturalWidth]"), [1, True, True]); await g.tap('[data-o=go]'); check('then the map' + S, await g.js('G.screen'), 'map')
+        await seen(g); check('he catches a thief in the end' + S, await g.js("[G.shop.shut,pk().mood<0,!!document.querySelector('.epic img').naturalWidth]"), [1, True, True]); await g.tap('[data-o=go]'); check('then the map' + S, await g.js('G.screen'), 'map')
         for i in await g.js('Object.keys(EVENTS)'):
             await g.screen(f"newRun('salt',5);G.act={2 if i == 'pock3' else 1};G.map=genMap();G.gold=300;G.ev={{id:'{i}',res:null,n:0,pick:['skkey','scales']}};G.screen='event'", 250)
+            await seen(g)
             if not await g.js("[...document.querySelectorAll('.opt')].length>1&&document.querySelector('.epic img').naturalWidth>0&&document.documentElement.scrollWidth<=innerWidth"): check(f'the {i} room{S}', False, True)
         await g.screen("newRun('diver',5);G.map=genMap();G.pos={r:0,c:+Object.keys(G.map[0]).find(c=>G.map[0][c])};G.hunt={id:'octo',relic:'watchb',gold:0,at:null};G.screen='map'", 500)
         check('the thief is on the map' + S, await g.js("document.querySelectorAll('.nd.hunt').length"), 1)
@@ -185,6 +190,7 @@ async def main(only):
                 try: await parts[k]()
                 except Exception as e: print(f'FAIL {k} stopped: {str(e).splitlines()[0]} at {traceback.extract_tb(e.__traceback__)[1].lineno}', flush=True)
             await run('rooms') if not only or 'rooms' in only else None
-            await asyncio.gather(*[run(k) for k in parts if k != 'rooms' and (not only or k in only)])
+            todo = [k for k in parts if k != 'rooms' and (not only or k in only)]
+            for i in range(0, len(todo), 4): await asyncio.gather(*[run(k) for k in todo[i:i + 4]])
 
 asyncio.run(main(sys.argv[1:]))
