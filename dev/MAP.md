@@ -59,6 +59,8 @@ Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138
 The first 55 icons, the vials and the elders came from old drawings and have no scene.
 
 ## Releasing: two copies
+
+`sh dev/release.sh "what changed"` does everything for the public copy and prints the file list for the Claude copy. It stops if a check fails or a merge needs a person. After updating the Claude copy, `sh dev/release.sh done`.
 1. `npm run check`, all ok.
 2. Commit and push `main`: https://tstro56.github.io/low-tide/ follows in a minute or so. A phone shows the new version on the open after next.
 3. The claude.ai copy: put the seven files in `dev/out/claude/` at its top level, plus any changed `img/` files.
