@@ -104,6 +104,11 @@ MORE={k:(350+i,*v) for i,(k,v) in enumerate(dict(d_pin=(A,'speed'),d_jet=(A,'spe
  b_wire=(A,'burst',720,280),b_tip=(S,'rays'),b_sting=(A,'speed'),b_side=(S,'rings'),b_forge=(A,'speed'),b_exit=(S,'rays'),b_mark=(A,'implode'),b_streak=(A,'rays'),b_loaded=(P,'rings'),b_paper=(S,'burst'),b_hush=(S,'rings',450,520),b_rush=(S,'speed'),b_partner=(P,'wave'),b_empty=(A,'fall'),b_ride=(A,'rings'),b_broke=(S,'burst',580,580),b_kings=(P,'rays'),b_friend=(P,'rays')).items())}
 def morecards():
     for k,v in MORE.items(): cardart(k,*v)
+# The second nineteen: scenes 505-523
+PLAYORDER=dict(d_snap=(505,S,'burst'),d_trail=(506,A,'speed'),d_kettle2=(507,S,'rays'),d_after=(508,A,'rings'),s_crest=(509,A,'speed'),s_wrack=(510,S,'wave'),s_seventh=(511,A,'fall'),s_rime=(512,S,'rays'),k_heave=(513,A,'speed'),k_ho=(514,S,'rings'),k_splash=(515,A,'burst',450,420),k_rise=(516,S,'fall'),
+ b_flash=(517,A,'burst',450,450),b_sober=(518,S,'wave'),b_receipt=(519,S,'fall'),b_bolt=(520,A,'speed'),x_letter=(521,Q,'wave'),x_knife=(522,Q,'rings'),x_bell=(523,Q,'rings',430,470))
+def playorder():
+    for k,v in PLAYORDER.items(): cardart(k,*v)
 def foes4():
     for n,s,c in(('hermit',420,{10:'#efe6cd',4:'#6fa9c9'}),('hermit2',421,{10:'#efe6cd',4:'#6fa9c9',8:'#e8a08a'}),('gent',422,{24:'#8f79a8',7:'#b08a6a',18:'#e2694a'}),('pearl',423,{24:'#a987bd',18:'#e8866f',17:'#f7f1df'}),('hatch',424,{24:'#8f6fa8',8:'#d9b8a8',17:'#efe6cd'}),('cutp',425,{4:'#b9b45a',18:'#d9694c',6:'#7f8f9a'}),('porter',426,{8:'#8fae7a',13:'#b98a5c',7:'#a8704a',24:'#5fa8a0'}),('ray',427,{6:'#6f86a0'}),('nurse',428,{18:'#f08a72'}),('lob',429,{18:'#d9573f',24:'#a987bd'}),('drum',430,{18:'#d9573f',24:'#4f7fa0'}),('butler',431,{8:'#c99ab0',6:'#8393a0',5:'#dfe5e6'}),('maid',432,{18:'#efe2c8',24:'#c08ab8',4:'#8fd6cc',6:'#6f8094'}),('footman',433,{15:'#8fae9a',24:'#6a5a9a',3:'#efe6cd'})):
         g=G(s); g['eye']=True; L,col,rim,T=etch(g,c); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],'f_'+n)
@@ -186,7 +191,7 @@ def stomach(): scenes((9,))
 def homes(): scenes((5,6,7,8)) # where each diver stands on the choose-a-diver screen
 if __name__=='__main__':
     for f in sys.argv[1:]:
-        if f[:5]=='card:': k=f[5:]; cardart(k,*{**CARDS,**CAP,**SALT,**BUILD,**MORE}[k])
+        if f[:5]=='card:': k=f[5:]; cardart(k,*{**CARDS,**CAP,**SALT,**BUILD,**MORE,**PLAYORDER}[k])
         elif f=='cards':
             for k,v in CARDS.items(): cardart(k,*v)
         else: globals()[f]()
