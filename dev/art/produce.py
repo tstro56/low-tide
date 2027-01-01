@@ -1,4 +1,4 @@
-# Makes the game's pictures in img/ from scenes: python3 produce.py <function> ... (cards buildcards capcards saltcards sprites foes2 foes3 witch skins sleeves frames scenes homes under newicons morecards foes4 lookout)
+# Makes the game's pictures in img/ from scenes: python3 produce.py <function> ... (cards buildcards capcards saltcards sprites foes2 foes3 witch skins sleeves frames scenes homes under newicons morecards foes4 lookout rooms pockle)
 # One card only: python3 produce.py card:d_kick
 import sys, numpy as np, cv2
 from paths import IMG as OUT
@@ -40,13 +40,13 @@ def fxbg(fx,typ,h,w,cx,cy,seed,avoid):
     else: B=wave
     B=B*~avoid; c=H1(TYPE[typ][0]); return INK*(1-(B*.85)[...,None])+c*(B*.85)[...,None]
 WIN=(slice(45,657),slice(63,837)) # art window inside a 900x760 picture
-def cardart(name,s,typ,fx,cx=450,cy=370):
+def cardart(name,s,typ,fx,cx=450,cy=370,pre='c_',size=460):
     g=G(s); g['eye']=s in(8,9,48,33,20,37) or s>=100
     if s in(207,217): g['dif']=np.maximum(g['dif'],.62*np.isin(g['mat'],[8,10,11,17,2])); g['ao']=np.maximum(g['ao'],.8)
     L,col,rim,T=etch(g,{8:'#a9c98f'} if s in(207,217) else {}); h,w=L.shape
     if s==39: rim=rim*0
     im=fxbg(fx,typ,h,w,cx,cy,s,cv2.dilate(g['c'].astype(np.uint8),EL(25)).astype(bool)); im=im*(1-L[...,None])+col*L[...,None]; im=np.where((g['c']&(L<.01))[...,None],INK,im); q=g['c'][...,None]; im=np.where(q,INK*(1-L[...,None])+col*L[...,None],im); im=im*(1-(rim*.9)[...,None])+BONE*(rim*.9)[...,None]
-    web('c_'+name,im[WIN],460)
+    web(pre+name,im[WIN],size)
 A,S,P,Q,X='Attack','Skill','Power','Quest','Status'
 CARDS=dict(d_kick=(3,A,'burst',250,600),d_brace=(4,S,'rings',480,300),d_bear=(20,S,'rings'),d_blow=(21,A,'burst',520,250),d_anchor=(22,A,'speed'),d_wrench=(23,A,'speed'),d_rivet=(24,A,'burst',440,300),d_toll=(25,A,'rings',450,420),d_quick=(26,S,'rays'),d_shore=(27,S,'wave'),d_shoulder=(28,A,'speed'),d_steam=(29,S,'fall'),d_charge=(30,A,'fall'),d_lungs=(31,P,'rings'),d_hull=(32,P,'rays'),d_rated=(33,P,'burst'),d_cut=(34,S,'speed'),d_salvage=(6,S,'rays',450,470),d_hammer=(35,A,'burst',560,230),d_grit=(36,P,'burst'),d_air=(37,S,'fall'),d_crush=(38,A,'implode',450,400),d_bulk=(39,S,'wave'),d_breath=(40,S,'wave'),d_fuse=(41,A,'burst',740,210),d_implode=(5,A,'implode'),d_iron=(42,P,'rays'),d_boiler=(8,P,'rings'),d_relief=(43,P,'fall'),d_depth=(44,S,'implode'),d_trophy=(7,A,'speed'),
  silt=(45,X,'wave'),leech=(46,X,'rings'),gold=(47,X,'rays'),omen=(48,X,'burst'),q_bottle=(9,Q,'wave'),q_locket=(49,Q,'rings'))
@@ -109,6 +109,14 @@ def foes4():
         g=G(s); g['eye']=True; L,col,rim,T=etch(g,c); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],'f_'+n)
 def lookout():
     g=G(440); g['eye']=True; L,col,rim,T=etch(g,{4:'#8fd6cc'}); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],'g_look',420)
+# A picture for every ? room, and Mr. Pockle
+ROOMS=dict(pock=(451,Q,'rays',450,300),pock1=(452,S,'wave'),welder=(453,S,'burst',300,480),bottle=(9,Q,'wave'),widow=(49,P,'rays'),smith=(468,A,'rays',500,420),mouth=(454,A,'implode'),cards=(459,P,'rays'),gulls=(455,S,'wave'),shrine=(456,P,'rays'),wreck=(386,S,'wave'),lost=(457,Q,'rings'),door=(458,Q,'rings'),
+ scale=(460,P,'rays'),twin=(461,S,'rings'),bell=(389,S,'rings'),library=(462,Q,'rings'),ship=(463,P,'wave'),egg=(464,Q,'rays'),race=(465,A,'speed'),confess=(466,Q,'implode'))
+def rooms():
+    for k,v in ROOMS.items(): cardart(k,*(v+(450,370))[:5],pre='e_',size=620)
+    cardart('q_egg',464,Q,'rays'); cardart('q_parcel',467,Q,'burst')
+def pockle():
+    g=G(450); g['eye']=True; L,col,rim,T=etch(g,{8:'#9cbf9a',18:'#d9573f',17:'#f3ebd6',7:'#b98a5c',24:'#a987bd',6:'#7f8f9a'}); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],'f_pockle')
 def capcards():
     for k,v in CAP.items(): cardart(k,*v)
 def crew():
@@ -116,9 +124,9 @@ def crew():
         g=G(s); g['eye']=True; L,col,rim,T=etch(g,{4:'#8fd6cc'}); L=np.where(g['mat']==11,1,L); sprite(L,col,rim,g['c'],n,420 if s<153 else 640)
     a=cv2.imread(OUT+'f_captain.webp',-1); cv2.imwrite(OUT+'h_cap.webp',a[:,::-1],[cv2.IMWRITE_WEBP_QUALITY,84])
 def newicons():
-    a=cv2.imread(OUT+'icons.webp',-1)[:960]; N=['spyglass','duck','spoon','net','saw','rivet','bubble','pocket','gherkin','ribbon','boat','door']; at=np.zeros((1120,1600,4),np.uint8); at[:960]=a
+    a=cv2.imread(OUT+'icons.webp',-1)[:960]; N=['spyglass','duck','spoon','net','saw','rivet','bubble','pocket','gherkin','ribbon','boat','door','scales','key','watch']; at=np.zeros((1120,1600,4),np.uint8); at[:960]=a
     for j,n in enumerate(N):
-        g=G(160+j); g['eye']=True; L,col,rim,T=etch(g,{8:'#9cc26a'}); im=INK*(1-L[...,None])+col*L[...,None]; f=cv2.GaussianBlur(im.astype(np.float32),(0,0),2); im=im*.65+np.where(g['c'][...,None],np.minimum(col*.55,1),im)*.35; im=np.where((g['mat']==9)[...,None],INK,im); s=g['c'].astype(np.uint8); rim=(cv2.dilate(s,EL(9))-cv2.erode(s,EL(5))).astype(np.float32); im=im*(1-(rim*.9)[...,None])+BONE*(rim*.9)[...,None]
+        g=G(160+j if j<12 else 458+j); g['eye']=True; L,col,rim,T=etch(g,{8:'#9cc26a'}); im=INK*(1-L[...,None])+col*L[...,None]; f=cv2.GaussianBlur(im.astype(np.float32),(0,0),2); im=im*.65+np.where(g['c'][...,None],np.minimum(col*.55,1),im)*.35; im=np.where((g['mat']==9)[...,None],INK,im); s=g['c'].astype(np.uint8); rim=(cv2.dilate(s,EL(9))-cv2.erode(s,EL(5))).astype(np.float32); im=im*(1-(rim*.9)[...,None])+BONE*(rim*.9)[...,None]
         al=np.clip(cv2.GaussianBlur(cv2.dilate(s,EL(11)).astype(np.float32),(0,0),1.3),0,1); q=np.dstack([im,al]).astype(np.float32); y,x=np.where(al>.05); c=((y.min()+y.max())//2,(x.min()+x.max())//2); r=max(y.max()-y.min(),x.max()-x.min())//2+4; q=np.pad(q,((r,r),(r,r),(0,0)))[c[0]:c[0]+2*r,c[1]:c[1]+2*r]
         q=(np.clip(cv2.resize(q,(156,156),interpolation=cv2.INTER_AREA),0,1)*255).astype(np.uint8); q=cv2.cvtColor(q,cv2.COLOR_RGBA2BGRA); i=55+j; Y,X=divmod(i,10); at[Y*160+2:Y*160+158,X*160+2:X*160+158]=q
     cv2.imwrite(OUT+'icons.webp',at,[cv2.IMWRITE_WEBP_QUALITY,90])

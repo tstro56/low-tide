@@ -139,6 +139,7 @@ async function takeGift(i) {
 const bossOf = a => (a === 1 && G.char === 'cap' && !G.place?.[1] ? ['coat'] : placeOf(a).boss),
   deep = n => (G.depth || 0) >= n;
 function enterNode(n) {
+  if (n.type === 'hunt' && !G.hunt) n.type = 'fight';
   for (const r of G.relics) RELICS[r].enter?.(n.type);
   G.free = 0;
   G.guard = n.relic || null;
@@ -148,10 +149,15 @@ function enterNode(n) {
   const a = placeOf();
   G.kind = n.type;
   G.rule = n.rule || null;
+  G.cornered = n.type === 'hunt' ? 1 : 0;
   if (n.type === 'fight') {
     const l = (G.fights++ < 2 ? a.easy : a.hard).filter(e => e.join() !== G.last);
     G.enc = one(l);
     G.last = G.enc.join();
+    G.screen = 'combat';
+  } else if (n.type === 'hunt') {
+    G.kind = 'fight';
+    G.enc = [G.hunt.id];
     G.screen = 'combat';
   } else if (n.type === 'elite') {
     G.enc = n.enc || one(a.elite);
@@ -160,15 +166,16 @@ function enterNode(n) {
     G.enc = bossOf(G.act);
     G.screen = 'combat';
   } else if (n.type === 'event') {
-    const ev = Object.keys(EVENTS).filter(e => avail(EVENTS[e]));
+    const ev = Object.keys(EVENTS).filter(e => !EVENTS[e].solo && avail(EVENTS[e]));
     let l = ev.filter(e => !G.seen.includes(e));
     if (!l.length) {
       G.seen = [];
       l = ev;
     }
-    const id = one(l);
-    G.seen.push(id);
-    G.ev = { id, res: null };
+    const him = pockleHere(),
+      id = him || one(l);
+    if (!him) G.seen.push(id);
+    G.ev = { id, res: null, n: 0, pick: counter().slice(0, 2) };
     G.screen = 'event';
   } else if (n.type === 'chest') {
     G.chest = { id: randRelic(), open: false };
@@ -183,18 +190,26 @@ function enterNode(n) {
       sale.p = Math.floor(sale.p / 2);
       sale.sale = 1;
     }
+    const rate = shopRate(),
+      fair = p => Math.round(p * rate);
+    pk().half = 0;
+    for (const x of cards) x.p = fair(x.p);
     const s = {
       cards,
       relics: [],
-      pots: [randPotion(), randPotion()].map(id => ({ id, p: ri(42, 56) })),
+      pots: [randPotion(), randPotion()].map(id => ({ id, p: fair(ri(42, 56)) })),
       removed: 0,
       fused: 0,
     };
     G.shop = s;
     for (let i = 0; i < 2; i++) {
       const id = randRelic();
-      if (id) s.relics.push({ id, p: rp[RELICS[id].r] + ri(-10, 10) });
+      if (id) s.relics.push({ id, p: fair(rp[RELICS[id].r] + ri(-10, 10)) });
     }
+    // he shows his favorites what is under the counter
+    const under = pk().mood >= 2 && !pk().dead && counter()[0];
+    if (under) s.relics[1] = { id: under, p: fair(170), under: 1 };
+    s.say = quests(['shop'])[0] || null;
     G.screen = 'shop';
   } else if (n.type === 'hold') {
     G.hold = { step: 0, got: [], bust: 0 };

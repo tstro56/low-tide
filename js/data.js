@@ -294,8 +294,8 @@ silt:{n:'Silt',y:'X',cost:null,r:'status',v:{},u:{},k:'ethereal',i:'stone',x:'Un
 leech:{n:'Leech',y:'X',cost:1,r:'status',v:{},u:{},k:'exhaust',i:'worm',x:'Lose 2 HP if this is in your hand at end of turn.',do(){}},
 gold:{n:'Cursed Gold',y:'X',cost:1,r:'status',v:{g:6},u:{},k:'exhaust',i:'doub',x:'Gain {g} pearls. Lose 2 HP if this is in your hand at end of turn.',do:(x,v)=>{G.gold+=v.g}},
 omen:{n:'Bad Omen',y:'X',cost:null,r:'curse',v:{},u:{},i:'eye',x:'Unplayable. A curse in your deck.'},
-q_bottle:{n:'Sealed Bottle',y:'Q',cost:null,r:'quest',v:{},u:{},i:'bottle',quest:{on:'win',n:3},x:'Quest: win 3 fights with this in your deck. Then it opens: a relic and 60 pearls.'},
-q_locket:{n:'Widow\'s Locket',y:'Q',cost:null,r:'quest',v:{},u:{},i:'heart',quest:{on:'elite',n:1},x:'Quest: beat an elite with this in your deck. Then it opens: a rare card and 10 max HP.'}
+q_bottle:{n:'Sealed Bottle',y:'Q',cost:null,r:'quest',v:{},u:{},i:'bottle',quest:{on:'win',n:3,done:()=>{const r=randRelic();gainRelic(r);G.gold+=60;return`The Sealed Bottle opens: ${r?RELICS[r].n+' and ':''}60 pearls.`}},x:'Quest: win 3 fights with this in your deck. Then it opens: a relic and 60 pearls.'},
+q_locket:{n:'Widow\'s Locket',y:'Q',cost:null,r:'quest',v:{},u:{},i:'heart',quest:{on:'elite',n:1,done:()=>{const id=one(pool('r'));addCard(id);gainMax(10);return`The Widow's Locket opens: ${CARDS[id].n} and 10 max HP.`}},x:'Quest: beat an elite with this in your deck. Then it opens: a rare card and 10 max HP.'}
 });
 Object.assign(CARDS,{
 /* ---------- More ways to use the same trick. The Diver: spend a little Pressure at a time, or go over the limit on purpose ---------- */
@@ -530,7 +530,9 @@ const FOES={
  cutp:{n:'Cutpurse Eel',hp:[33,37],s:.9,m:[{n:'Dip',d:5,filch:12},{n:'Dip Again',d:7,filch:15},{n:'Count It',b:8},{n:'Slip Away',flee:1}]},
  porter:{n:'The Porter',hp:[60,66],s:1.1,leaks:15,st:{purse:75,leaky:1},m:[{n:'Mind Your Backs',d:12},{n:'Put It Down a Minute',b:10,self:{str:1}},{n:'Trunk',d:16}]},
  ray:{n:'Magpie Ray',hp:[80,86],s:1.15,m:[{n:'Ooh, Shiny',d:9,snatch:1},{n:'Admire It',d:11,b:10},{n:'Swipe',d:18},{n:'Fly Away',flee:1}]},
+ pup:{n:'Magpie Pup',pic:'ray',hp:[46,52],s:.85,m:[{n:'Ooh, Shiny',d:5,snatch:1},{n:'Admire It',d:6,b:6},{n:'Swipe',d:11},{n:'Fly Away',flee:1}]},
  // They work as a team. mend: heals all of them. guard: Block for all of them.
+ pockle:{n:'Mr. Pockle',hp:[165,175],s:1.25,elite:1,st:{purse:120},m:[{n:'Opening Offer',d:10,x:2},{n:'Hidden Fee',d:8,filch:25,st:{weak:2}},{n:'Returns Policy',b:20,self:{str:2}},{n:'Everything Must Go',d:6,x:5},{n:'Final Price',d:27}]},
  nurse:{n:'Nurse Fish',hp:[23,27],s:.78,m:[{n:'Bandage',mend:7},{n:'Needle',d:5},{n:'Bandage',mend:7}]},
  lob:{n:'Old Lobster',hp:[27,31],s:.95,st:{guardf:1},m:[{n:'Behind Me',guard:6},{n:'Crush',d:9}]},
  drum:{n:'Drummer Boy',hp:[28,32],s:.98,m:[{n:'Faster',all:{str:1}},{n:'Sticks',d:4,x:2},{n:'Faster',all:{str:1}}]},
@@ -549,14 +551,14 @@ const FOES={
   m2:[{n:'Thief!',b:20,self:{str:2},add:['gold',3]},{n:'Mine, Mine',d:12,x:2,h:8},{n:'Weigh Him Down',st:{vuln:2},aff:['barn',4],b:10},{n:'Drag Him Under',d:40,worst:1}]}};
 const ACTS=[
  {n:'The Shallows',sub:'Warm water, bright coral, bad tempers',elder:0,easy:[['crab'],['gull','gull'],['slug'],['jelly','gull'],['octo'],['hermit'],['cutp']],hard:[['octo','gull'],['clam','jelly'],['clam','octo'],['gull','gull','gull'],['crab','urchin'],['jelly','slug'],['urchin','urchin','gull'],['jelly','jelly'],['nurse','crab'],['gull','lob','gull'],['nurse','lob'],['hermit','gull'],['cutp','urchin']],elite:[['warden'],['moray','moray']],boss:['mender']},
- {n:'The Wreckyard',sub:'Everyone else who came for the gold',elder:1,easy:[['hand'],['rat','rat'],['figure'],['cannon','rat'],['port','star'],['gent'],['porter']],hard:[['purser','rat'],['purser','cannon'],['port','star','rat'],['hand','cannon'],['rat','rat','rat'],['ghoul','rat'],['figure','rat'],['ghoul','cannon'],['drum','hand'],['drum','rat','rat'],['porter','rat'],['porter','cannon'],['drum','figure']],elite:[['quarter'],['siren']],boss:['captain']},
+ {n:'The Wreckyard',sub:'Everyone else who came for the gold',elder:1,easy:[['hand'],['rat','rat'],['figure'],['cannon','rat'],['port','star'],['gent'],['porter'],['pup']],hard:[['purser','rat'],['purser','cannon'],['port','star','rat'],['hand','cannon'],['rat','rat','rat'],['ghoul','rat'],['figure','rat'],['ghoul','cannon'],['drum','hand'],['drum','rat','rat'],['porter','rat'],['porter','cannon'],['drum','figure']],elite:[['quarter'],['siren']],boss:['captain']},
  {n:'The Trench',sub:'Where the light gives up and the Duchess lies',elder:2,easy:[['angler'],['eyes','eyes'],['squid'],['worm'],['naut'],['pearl'],['ray']],hard:[['snuff','eyes'],['naut','eyes'],['snuff','squid'],['eyes','eyes','eyes'],['angler','eyes'],['squid','worm'],['squid','eyes'],['worm','eyes'],['pearl','eyes'],['ray','eyes'],['footman','butler'],['maid','footman'],['maid','footman','butler']],elite:[['saint'],['mimic']],boss:['thirst']}];
 
 // Another version of an act: its own look, creatures and boss. Which one you get is rolled at the start of the run and shown on the map.
 // Some fights there also carry the place's rule (a status that is on you from the start).
 const ALT=[
  {n:'The Kelp Forest',sub:'Tall, green, and very quiet',elder:0,bg:3,rule:'thick',easy:[['pike'],['otter'],['weed','gull'],['dragon','gull'],['slug'],['hermit'],['cutp']],hard:[['pike','weed'],['otter','dragon'],['weed','weed'],['pike','gull'],['dragon','dragon'],['otter','weed'],['jelly','weed'],['pike','dragon'],['nurse','pike'],['weed','lob'],['nurse','otter'],['cutp','weed']],elite:[['stayed'],['moray','moray']],boss:['forest','stalk','stalk','stalk']},
- {n:'The Whale Graveyard',sub:'Something enormous died here, and everyone came',elder:1,bg:4,rule:'bones',easy:[['hag'],['boneworm','boneworm'],['pod'],['rat','boneworm'],['shark'],['gent'],['porter']],hard:[['shark','boneworm'],['hag','pod'],['pod','boneworm'],['hag','rat'],['boneworm','boneworm','boneworm'],['pod','rat'],['ghoul','boneworm'],['shark','rat'],['drum','pod'],['porter','boneworm'],['drum','boneworm','boneworm']],elite:[['whaler'],['siren']],boss:['collect']}];
+ {n:'The Whale Graveyard',sub:'Something enormous died here, and everyone came',elder:1,bg:4,rule:'bones',easy:[['hag'],['boneworm','boneworm'],['pod'],['rat','boneworm'],['shark'],['gent'],['porter'],['pup']],hard:[['shark','boneworm'],['hag','pod'],['pod','boneworm'],['hag','rat'],['boneworm','boneworm','boneworm'],['pod','rat'],['ghoul','boneworm'],['shark','rat'],['drum','pod'],['porter','boneworm'],['drum','boneworm','boneworm']],elite:[['whaler'],['siren']],boss:['collect']}];
 
 // Elders greet you at the top of each act and offer three gifts (the StS 2 "Ancients" slot)
 const ELDERS=[
@@ -618,6 +620,71 @@ const EVENTS={
   {t:'Knock',s:'Choose 1 of 3 rare cards. Lose 10 HP.',do:async()=>{loseOut(10);await addPick('r');return'The humming stops. The door opens exactly wide enough for one arm, which hands you something and then hits you.'}},
   {t:'Go through',s:'Transform 2 cards. Gain 8 max HP.',do:async()=>{await transformPick(2);gainMax(8);return'You come out the same side you went in. Your pack has been tidied by someone with opinions.'}},
   {t:'Take the door',s:'Gain 110 pearls and a Bad Omen.',do:()=>{G.gold+=110;addCard('omen');return'It comes up easily. The humming follows you for the rest of the day.'}}]}};
+// More ? rooms. x and o may be functions when a room changes. when: hide a choice. if: show it, but greyed out. do returns what happened, or nothing to stay in the room.
+// solo: never drawn at random (see 05a-pockle.js for when Mr. Pockle turns up). pic: use another room's picture.
+const RING=[3,5,8,12,17];
+Object.assign(EVENTS,{
+ scale:{n:'The Weighing',i:'glass',x:'A brass scale as tall as you are, standing on nothing. One pan is empty. The other is also empty, but lower.',o:[
+  {t:'Weigh a card',s:'Sell a card: 20 pearls for a basic one, 35 common, 60 uncommon, 120 rare.',do:async()=>{const c=(await pickDeck('Remove a card: the scale pays you for it',c=>SELL[CARDS[c.id].r],1))[0];if(!c)return;G.deck.splice(G.deck.indexOf(c),1);const p=SELL[CARDS[c.id].r];G.gold+=p;return`The pan drops, and ${p} pearls roll out of the base. It was worth exactly that, apparently.`}},
+  {t:'Weigh yourself',s:'Lose 8 max HP. Choose 1 of 3 rare cards.',do:async()=>{G.max-=8;G.hp=Math.min(G.hp,G.max);await addPick('r');return'You come out lighter. You do not ask what it kept.'}},
+  {t:'Put your thumb on it',s:'50%: gain 110 pearls. 50%: lose 60.',do:()=>{if(rnd()<.5){G.gold+=110;return'It notices. It lets you have this one.'}G.gold=Math.max(0,G.gold-60);return'It notices. It puts ITS thumb on.'}}]},
+ twin:{n:'Somebody in Your Suit',i:'helmet',x:'Same dents. Same patch on the knee. They lift a hand at the same moment you do, and you both wait for the other one to put it down.',o:[
+  {t:'Compare packs',s:'Copy a card in your deck.',do:async()=>{const c=(await pickDeck('Choose a card to copy',c=>CARDS[c.id].y!=='Q'&&CARDS[c.id].y!=='X',1))[0];if(!c)return;const n=make(c.id,c.up);if(c.ench)n.ench=c.ench;G.deck.push(n);return`They have a ${CARDS[c.id].n} too. They hand it over, and look relieved.`}},
+  {t:'Swap a few things',s:'Transform 2 cards. The new ones are upgraded.',do:async()=>{const k=new Set(G.deck);await transformPick(2);for(const c of G.deck)if(!k.has(c)&&canUp(c))c.up=1;return'Everything of theirs is in better condition than yours. You decide not to think about why.'}},
+  {t:'Shake hands',s:'Heal 18 HP.',do:()=>{heal(18);return'The glove is warm. Yours has not been warm in years. You both go the way you came.'}}]},
+ bell:{n:'The Bell That Counts',i:'bell',x:()=>G.ev.n?`It has rung ${G.ev.n} time${G.ev.n>1?'s':''}. Your teeth ache. There are more pearls on the sand than there were.`:'A ship\'s bell, upright in the sand, with a rope that wants pulling. Each ring shakes something valuable loose. Each ring is louder.',o:()=>[
+  ...(G.ev.n||0)<5?[{t:G.ev.n?'Ring it again':'Ring it',s:`Lose ${RING[G.ev.n||0]} HP. Gain ${G.ev.n===4?'a relic':'35 pearls'}.`,do:()=>{const n=G.ev.n||0;G.ev.n=n+1;loseOut(RING[n]);if(n<4){G.gold+=35;return}const r=randRelic();gainRelic(r);return`The fifth ring cracks it down the middle. Inside, wrapped in oilcloth: ${r?RELICS[r].n:'nothing at all'}.`}}]:[],
+  {t:G.ev.n?'Let go of the rope':'Leave it alone',s:G.ev.n?'Leave with what you have.':'Nothing happens.',do:()=>G.ev.n?'Behind you, it rings once more on its own. Nobody is touching it.':'You feel it being disappointed in you for quite some distance.'}]},
+ library:{n:'The Drowned Library',i:'book',x:'The shelves held. The books did not, mostly. A long pale eel in spectacles looks up from the returns desk and puts one fin to her lips.',o:[
+  {t:'Borrow a book',s:'Choose 1 of 5 cards.',do:async()=>{const l=shuffle(pool()).slice(0,5).map(id=>make(id));for(const c of await UI.pick('Choose a card',l,1))G.deck.push(c);return'Due back in two weeks. She stamps it, and then, after thinking about it, your hand.'}},
+  {t:'Read where you stand',s:'Upgrade a card. Heal 6 HP.',do:async()=>{await upgradePick(1);heal(6);return'It is the quietest hour you have had in a year. Somebody has underlined all the good parts.'}},
+  {t:'Take the expensive ones',s:'Gain 95 pearls. Lose 9 HP.',do:()=>{G.gold+=95;loseOut(9);return'She does not shout. She throws the encyclopedia, A to F.'}}]},
+ ship:{n:'The Ship Going the Other Way',i:'boat',x:'Lights in every window, and music. She passes right over you, keel first, sailing along the underside of the water. Someone has left a ladder down.',o:[
+  {t:'Climb aboard',s:'Heal 12 HP. Your next room can be any room in the row below.',do:()=>{heal(12);G.free=1;return'They give you soup and a dance and put you off wherever you point. Nobody will tell you what year it is.'}},
+  {t:'Cut the ladder and keep what falls',s:'Fight an elite. It guards a relic.',do:()=>ambush(one(placeOf().elite))},
+  {t:'Stand very still',s:'Gain 5 max HP.',do:()=>{gainMax(5);return'She takes an hour to go by. By the end of it your heart is beating in time with the band.'}}]},
+ egg:{n:'Something Left You an Egg',i:'shell',x:'It is the size of a football and it is sitting in your footprint. There is no nest and no mother. It is warm, and when you look away it is closer.',o:[
+  {t:'Carry it',s:'Gain the Quest card Warm Egg.',do:()=>{addCard('q_egg');return'You button it into your coat. It settles. You have been chosen for something.'}},
+  {t:'Eat it',s:'Gain 9 max HP. Gain a Bad Omen.',do:()=>{gainMax(9);addCard('omen');return'Delicious. You will think about it every day for the rest of your life.'}}]},
+ race:{n:'Seahorse Racing',i:'ribbon',x:'Three lanes marked out in cutlery. The favourite is called Thunder. The old one is called Gerald. Gerald is asleep.',o:[
+  {t:'Bet on Thunder',s:'Pay 40 pearls. 60%: win 85.',if:()=>G.gold>=40,do:()=>{G.gold-=40;if(rnd()<.6){G.gold+=85;return'Thunder by a length. The crowd, which is one crab, goes wild.'}return'Thunder stops halfway to eat the track.'}},
+  {t:'Bet on Gerald',s:'Pay 40 pearls. 25%: win 220.',if:()=>G.gold>=40,do:()=>{G.gold-=40;if(rnd()<.25){G.gold+=220;return'Nobody can explain it. Gerald wakes up, wins, and goes back to sleep.'}return'Gerald finishes on Thursday.'}},
+  {t:'Have a word with Thunder',s:'Lose 7 HP. Pay 40 pearls. 65%: Gerald wins you 130.',if:()=>G.gold>=40,do:()=>{loseOut(7);G.gold-=40;if(rnd()<.65){G.gold+=130;return'Thunder kicks you twice, then thinks about what you said, and pulls up lame at the last fork. Nobody suspects a thing.'}return'Thunder kicks you twice and wins out of spite.'}},
+  {t:'Just watch',s:'Heal 5 HP.',do:()=>{heal(5);return'You share a bag of something salty with the crab. Gerald snores. It is a lovely afternoon.'}}]},
+ confess:{n:'A Confession Box',i:'door',x:'Carved oak, standing open. On the far side of the grille, something with a great many legs arranges itself comfortably. "Whenever you are ready," it says.',o:[
+  {t:'Confess all of it',s:'Remove every Bad Omen from your deck. Heal 10 HP.',if:()=>G.deck.some(c=>c.id==='omen'),do:()=>{G.deck=G.deck.filter(c=>c.id!=='omen');heal(10);return'"Oh dear," it says, several times, delighted. You do feel better.'}},
+  {t:'Confess something small',s:'Pay 35 pearls. Remove a card.',if:()=>G.gold>=35,do:async()=>{const n=G.deck.length;await removePick(1);if(G.deck.length===n)return;G.gold-=35;return'"Is that all?" it says. It sounds a little let down. The plate comes round anyway.'}},
+  {t:'Sit on the other side',s:'Choose 1 of 3 rare cards. Gain a Bad Omen.',do:async()=>{await addPick('r');addCard('omen');return'You listen for an hour. You learn something useful, and something you would give a great deal not to know.'}}]},
+ /* ---------- Mr. Pockle, once in every act. He remembers. ---------- */
+ pock1:{n:'Mr. Pockle, Pinned',i:'coin',solo:1,x:'An anchor has come down on the tails of his waistcoat. He does not mention it. "Pockle," he says. "Of the Bargain Barge. You look like somebody who buys things."',o:[
+  {t:'Lift the anchor',s:'Lose 6 HP. He will remember it.',do:()=>{loseOut(6);mood(2);return'"I was resting," he says, and straightens every one of his watches. "But I do not forget. Nobody can say Pockle forgets."'}},
+  {t:'Go through his pockets',s:'Gain 75 pearls. He will remember that too.',do:()=>{G.gold+=75;pk().stole++;mood(-2);return'He watches you do it with great interest, the way you would watch a man write down his own address.'}},
+  {t:'Buy the box he is sitting on',s:'Pay 45 pearls. 65%: a relic. 35%: a brick.',if:()=>G.gold>=45,do:()=>{G.gold-=45;mood(1);if(rnd()<.65){const r=randRelic();gainRelic(r);return`Inside: ${r?RELICS[r].n:'dust'}. "I had no idea," says Mr. Pockle, and for once that is true.`}gainRelic('brick');return'It is a brick. "It is a very GOOD brick," says Mr. Pockle.'}}]},
+ pock2:{n:'Mr. Pockle Again',i:'coin',solo:1,pic:'pock',x:()=>pk().mood<0?'He is not alone this time. Something large is standing behind him with its sleeves rolled. "We were just talking about you," says Mr. Pockle. "Weren\'t we, Dennis."':pk().mood>0?'"There you are!" He looks over both shoulders, and then over yours. "I have a small job. I have a small favor. I am a man of many small things."':'"Do I know you?" says Mr. Pockle, who plainly does. He has a parcel under one fin and would rather he did not.',o:[
+  {t:'Carry his parcel',s:'Gain the Quest card Pockle\'s Parcel.',when:()=>pk().mood>=0,do:()=>{addCard('q_parcel');return'"Any of my shops will do. Do not shake it. Do not let it hear you talking about it."'}},
+  {t:'Open it in front of him',s:'Gain a relic from under his counter. He will never forgive it.',when:()=>pk().mood>=0&&counter().length>0,do:()=>{const r=one(counter());gainRelic(r);mood(-4);return`${RELICS[r].n}. He goes very quiet. He takes out a small book and writes in it for a long time.`}},
+  {t:'Ask for the favor',s:'His next shop is half price.',when:()=>pk().mood>0,do:()=>{pk().half=1;return'"For you? Half. Half! I shall have to sell one of the children." He does not have any children.'}},
+  {t:'Pay what you owe him',s:'Pay 80 pearls. He calls it even.',when:()=>pk().mood<0,if:()=>G.gold>=80,do:()=>{G.gold-=80;pk().mood=1;return'He counts it twice, bites one, and puts an arm around you. "Water under the boat," he says.'}},
+  {t:'Meet Dennis',s:'Fight his hired help. They guard a relic.',when:()=>pk().mood<0,do:()=>ambush(['porter','rat'])},
+  {t:'Let them search you',s:'Lose 14 HP. He calms down a little.',when:()=>pk().mood<0,do:()=>{loseOut(14);mood(1);return'Dennis is thorough. Dennis is, in his way, a professional.'}}]},
+ pock3:{n:'Mr. Pockle, Closing Down',i:'coin',solo:1,pic:'pock',x:()=>pk().mood<0?'The barge is shuttered. He is waiting outside it with his waistcoat folded neatly on a crate. "I have been so looking forward to this," he says.':pk().mood>0?'"Everything must go," he says. "Me included. Nobody does business with her and retires." He looks at you for a while. "You have been a good customer. I have had four."':'"Everything must go," says Mr. Pockle, packing. He does not look up. "You buying, or are you just wet?"',o:()=>[
+  ...(pk().mood>0?(G.ev.pick||[]):[]).map(r=>({t:'Take '+RELICS[r].n,s:RELICS[r].d,ic:RELICS[r].i,do:()=>{gainRelic(r);return'"Under the counter," he says. "Where I keep the things I like." He shakes your hand, and then checks that he still has all his rings.'}})),
+  ...(pk().mood===0?(G.ev.pick||[]).slice(0,1):[]).map(r=>({t:'Buy '+RELICS[r].n,s:`Pay 90 pearls. ${RELICS[r].d}`,ic:RELICS[r].i,if:()=>G.gold>=90,do:()=>{G.gold-=90;gainRelic(r);return'"No returns," he says. "Especially not now."'}})),
+  {t:'Ask him to talk to the Duchess',s:`${pk().mood>0?'':'Pay 40 pearls. '}When you pay her, her price starts at 15 pearls, not 40.`,when:()=>pk().mood>=0,if:()=>pk().mood>0||G.gold>=40,do:()=>{if(pk().mood<1)G.gold-=40;pk().word=1;return'"She owes me for a chandelier," he says. "I will put in a word. Do not mention the chandelier."'}},
+  {t:pk().mood<0?'Roll your sleeves up':'Rob him, for old times\' sake',s:'Fight Mr. Pockle. He carries 120 pearls and the best of his stock.',do:()=>{G.guard=counter()[0]||null;return ambush(['pockle'],G.guard)}},
+  {t:'Pay him to forget you',s:'Pay 110 pearls.',when:()=>pk().mood<0,if:()=>G.gold>=110,do:()=>{G.gold-=110;pk().mood=0;return'"Forget who?" says Mr. Pockle, and puts his waistcoat back on.'}},
+  {t:'Swim for it',s:'Lose 15 HP.',when:()=>pk().mood<0,do:()=>{loseOut(15);return'He is faster than he looks. He has always been faster than he looks.'}}]}});
+const SELL={basic:20,c:35,u:60,r:120,f:120};
+Object.assign(RELICS,{ // r:'p' is only ever found under Mr. Pockle's counter, r:'q' is earned
+ scales:{n:'Crooked Scales',r:'p',i:'scales',d:'Shops charge you a quarter less, and haggling always works.'},
+ gtooth:{n:'Somebody\'s Gold Tooth',r:'p',i:'tooth',d:'After each fight, heal 1 HP for every 25 pearls you hold, up to 9.',win:()=>heal(Math.min(9,Math.floor(G.gold/25)))},
+ watchb:{n:'Watch That Runs Backward',r:'p',i:'watch',d:'At the start of your 3rd turn, gain 2 energy and draw 2.',turn:()=>{if(C.turn===3){X.energy(2);X.draw(2)}}},
+ skkey:{n:'Skeleton Key',r:'p',i:'key',d:'Chests hold a second relic.'},
+ brick:{n:'An Excellent Brick',r:'q',i:'stone',d:'Start each combat with 2 Block. Mr. Pockle guarantees it.',start:()=>X.rawBlock(2)},
+ friend:{n:'Small Friend',r:'q',i:'fish',d:'At the start of each turn, it bites a random enemy for 4.',turn:()=>{if(alive().length)X.raw(one(alive()),4)}}});
+Object.assign(CARDS,{
+ q_egg:{n:'Warm Egg',y:'Q',cost:null,r:'quest',v:{},u:{},i:'shell',quest:{on:'win',n:4,done:()=>{gainRelic('friend');return'The Warm Egg hatches. It has decided that you are its mother. You gain Small Friend.'}},x:'Quest: win 4 fights with this in your deck. Then it hatches.'},
+ q_parcel:{n:'Pockle\'s Parcel',y:'Q',cost:null,r:'quest',v:{},u:{},i:'crate',quest:{on:'shop',n:1,done:()=>{const r=randRelic();gainRelic(r);G.gold+=70;mood(2);return`"You did not shake it," he says, moved. He gives you 70 pearls${r?` and ${RELICS[r].n}`:''}.`}},x:'Quest: bring this to any shop. Mr. Pockle pays 70 pearls and a relic.'}});
 /* ---------- the daily dive: a prebuilt deck, one act, one twist, one score ---------- */
 const DAILY=[
  {c:'diver',n:'Pressure Cooker',d:'d_kick*2 d_brace*3 d_bear*2 d_quick*2 d_blow*2 d_charge d_lungs d_depth d_implode'},

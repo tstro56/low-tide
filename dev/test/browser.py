@@ -115,6 +115,25 @@ async def fights(b, url):
     await g.fight('diver', ['d_kick'] * 5, ['ray', 'eyes'], extra="G.relics.push('shark');"); await g.js('()=>{C.en[0].i=3;C.p.block=99}'); await g.end(); check('the thief leaves', await g.js('[C.en[0].hp,C.over||0]'), [0, 0])
     check('no errors in fights', g.errs, []); await g.ctx.close()
 
+async def pockle(b, url):
+    for size in (SMALL, DESK):
+        g = await Game.open(b, url, size); S = f' at {size[0]}px'
+        shop = "newRun('diver',5);G.map=genMap();G.pos={r:0,c:+Object.keys(G.map[0]).find(c=>G.map[0][c])};G.gold=300;pk().mood=%s;%senterNode({type:'shop',r:0,c:G.pos.c})"
+        await g.screen(shop % (2, "G.relics.push('scales');")); was = await g.js('G.shop.relics[0].p'); await g.tap('[data-o=haggle]')
+        check('haggling brings prices down' + S, await g.js(f"[G.shop.relics[0].p<{was},!document.querySelector('[data-o=haggle]')]"), [True, True])
+        n = await g.js('G.relics.length'); await g.js('()=>{window.stealOdds=()=>100}'); await g.screen(shop % (0, '')); await g.js('()=>{Math.random=()=>.01}')
+        for _ in range(12): # steal until he notices
+            if await g.js('G.shop.shut'): break
+            k = await g.js("G.shop.relics.length?'r0':'c'+G.shop.cards.findIndex(x=>x.c)"); await g.tap(f'[data-o={k}]'); await g.tap('[data-o=swipe]', 300)
+        check('he catches a thief in the end' + S, await g.js("[G.shop.shut,pk().mood<0,!!document.querySelector('.epic img').naturalWidth]"), [1, True, True]); await g.tap('[data-o=go]'); check('then the map' + S, await g.js('G.screen'), 'map')
+        for i in await g.js('Object.keys(EVENTS)'):
+            await g.screen(f"newRun('salt',5);G.act={2 if i == 'pock3' else 1};G.map=genMap();G.gold=300;G.ev={{id:'{i}',res:null,n:0,pick:['skkey','scales']}};G.screen='event'", 250)
+            if not await g.js("[...document.querySelectorAll('.opt')].length>1&&document.querySelector('.epic img').naturalWidth>0&&document.documentElement.scrollWidth<=innerWidth"): check(f'the {i} room{S}', False, True)
+        await g.screen("newRun('diver',5);G.map=genMap();G.pos={r:0,c:+Object.keys(G.map[0]).find(c=>G.map[0][c])};G.hunt={id:'octo',relic:'watchb',gold:0,at:null};G.screen='map'", 500)
+        check('the thief is on the map' + S, await g.js("document.querySelectorAll('.nd.hunt').length"), 1)
+        await g.js("()=>{const[r,c]=G.hunt.at;G.pos={r,c};enterNode(G.map[r][c]);show()}"); await g.p.wait_for_timeout(1700); check('it is cornered' + S, await g.js('[C.en[0].id,!!G.cornered]'), ['octo', True])
+        check('no errors with Mr. Pockle' + S, g.errs, []); await g.ctx.close()
+
 async def menus(b, url):
     for size in (SMALL, DESK):
         g = await Game.open(b, url, size, init=ALL_OPEN)
@@ -134,7 +153,7 @@ async def main(only):
     async with async_playwright() as pw:
         with Server() as s:
             b = await pw.chromium.launch(); U = s.url
-            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'offline': lambda: offline(b, U)}
+            parts = {'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'offline': lambda: offline(b, U)}
             async def run(k):
                 try: await parts[k]()
                 except Exception as e: print(f'FAIL {k} stopped: {str(e).splitlines()[0]} at {traceback.extract_tb(e.__traceback__)[1].lineno}', flush=True)

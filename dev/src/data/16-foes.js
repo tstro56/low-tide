@@ -50,7 +50,9 @@ const FOES={
  cutp:{n:'Cutpurse Eel',hp:[33,37],s:.9,m:[{n:'Dip',d:5,filch:12},{n:'Dip Again',d:7,filch:15},{n:'Count It',b:8},{n:'Slip Away',flee:1}]},
  porter:{n:'The Porter',hp:[60,66],s:1.1,leaks:15,st:{purse:75,leaky:1},m:[{n:'Mind Your Backs',d:12},{n:'Put It Down a Minute',b:10,self:{str:1}},{n:'Trunk',d:16}]},
  ray:{n:'Magpie Ray',hp:[80,86],s:1.15,m:[{n:'Ooh, Shiny',d:9,snatch:1},{n:'Admire It',d:11,b:10},{n:'Swipe',d:18},{n:'Fly Away',flee:1}]},
+ pup:{n:'Magpie Pup',pic:'ray',hp:[46,52],s:.85,m:[{n:'Ooh, Shiny',d:5,snatch:1},{n:'Admire It',d:6,b:6},{n:'Swipe',d:11},{n:'Fly Away',flee:1}]},
  // They work as a team. mend: heals all of them. guard: Block for all of them.
+ pockle:{n:'Mr. Pockle',hp:[165,175],s:1.25,elite:1,st:{purse:120},m:[{n:'Opening Offer',d:10,x:2},{n:'Hidden Fee',d:8,filch:25,st:{weak:2}},{n:'Returns Policy',b:20,self:{str:2}},{n:'Everything Must Go',d:6,x:5},{n:'Final Price',d:27}]},
  nurse:{n:'Nurse Fish',hp:[23,27],s:.78,m:[{n:'Bandage',mend:7},{n:'Needle',d:5},{n:'Bandage',mend:7}]},
  lob:{n:'Old Lobster',hp:[27,31],s:.95,st:{guardf:1},m:[{n:'Behind Me',guard:6},{n:'Crush',d:9}]},
  drum:{n:'Drummer Boy',hp:[28,32],s:.98,m:[{n:'Faster',all:{str:1}},{n:'Sticks',d:4,x:2},{n:'Faster',all:{str:1}}]},

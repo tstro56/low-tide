@@ -88,6 +88,17 @@ function startCombat() {
     over: null,
   };
   for (const e of C.en) if (e.st.bone) e.block = e.st.bone * 4;
+  if (G.cornered && G.hunt) {
+    const e = C.en[0];
+    e.hp = Math.ceil(e.max * 0.8);
+    e.i = 1;
+    if (G.hunt.gold) e.st.purse = G.hunt.gold;
+    if (G.hunt.relic) {
+      if (!G.relics.includes(G.hunt.relic)) G.relics.push(G.hunt.relic);
+      C.gone = G.hunt.relic;
+      e.st.swag = 1;
+    }
+  }
   if (G.rule && G.kind === 'fight') C.p.st[G.rule] = G.rule === 'bones' ? 3 : 1;
   if (deep(1)) C.p.st.air = 10;
   if (deep(4))
@@ -344,11 +355,9 @@ async function foeAct(e) {
   }
   if (m.filch) filch(e, m.filch);
   if (m.flee) {
-    if (e.st.swag) {
-      UI.note(`It got away with your ${RELICS[C.gone].n}`);
-      G.relics.splice(G.relics.indexOf(C.gone), 1);
-      C.gone = null;
-    } else if (e.st.purse) UI.note(`It got away with ${e.st.purse} pearls`);
+    if (e.st.swag) UI.note(`It got away with your ${RELICS[C.gone].n}`);
+    else if (e.st.purse) UI.note(`It got away with ${e.st.purse} pearls`);
+    getAway(e);
     e.hp = 0;
     e.st = {};
     UI.fx('flee', e);

@@ -104,3 +104,22 @@ div.opt:active{transform:none}
 @keyframes lastin{from{opacity:0;transform:translateY(14px)}}
 #last .lead{background:rgba(5,4,8,.86);padding:6px 14px;border-radius:8px}
 #last h1{text-align:center;text-shadow:0 0 16px #050408,0 3px 0 #050408}
+.epic{display:block;flex:none;width:min(430px,86vw);aspect-ratio:774/612;max-height:21dvh;border:3px solid var(--bone);border-radius:10px;overflow:hidden;background:var(--ink);box-shadow:0 0 0 3px var(--ink)}
+.epic img{width:100%;height:100%;object-fit:cover;object-position:50% 42%;display:block}
+.page.ev{padding-top:12px}
+.page.ev .mid{gap:10px}
+.page.ev .lead{max-width:56ch;font-size:17px;line-height:1.35}
+.page.ev h2{margin:2px 0 0}
+.page.ev .opt{min-height:54px;padding:7px 14px}
+.page.ev .opt i{width:40px;height:40px}
+.epic img{object-position:50% 24%}
+@media(min-width:820px){.page.ev .mid{display:grid;grid-template-columns:minmax(300px,440px) minmax(340px,520px);column-gap:36px;justify-content:center;align-content:center;align-items:start;text-align:left}.page.ev .epic{grid-row:1/span 9;width:100%;max-height:min(360px,70dvh)}.page.ev .mid>:not(.epic){grid-column:2;justify-self:start;text-align:left}.page.ev .btn{margin-top:8px}}
+.keeper{display:flex;align-items:center;gap:12px;width:min(640px,100%);text-align:left}
+.keeper>i{flex:none;width:86px;height:86px;border-radius:50%;overflow:hidden;border:3px solid var(--bone);background:#1d3a3c;display:block}
+.keeper>i img{width:190%;max-width:none;margin:-2% 0 0 -45%;display:block}
+.keeper h2{margin:0;font-size:26px;line-height:1}
+.keeper p{margin:3px 0 2px;font-size:16px;line-height:1.25}
+.keeper small{font-size:14px;color:var(--ochre);font-weight:700}
+.lt.under{border-color:var(--ochre);box-shadow:0 0 0 2px var(--ochre)}
+.nd.hunt{border-color:var(--coral);border-width:3px}
+@media(max-height:640px){.epic{max-height:17dvh}.keeper>i{width:62px;height:62px}.keeper p{font-size:15px}}

@@ -353,6 +353,7 @@ async function takeGift(i) {
 const bossOf = a => (a === 1 && G.char === 'cap' && !G.place?.[1] ? ['coat'] : placeOf(a).boss),
   deep = n => (G.depth || 0) >= n;
 function enterNode(n) {
+  if (n.type === 'hunt' && !G.hunt) n.type = 'fight';
   for (const r of G.relics) RELICS[r].enter?.(n.type);
   G.free = 0;
   G.guard = n.relic || null;
@@ -362,10 +363,15 @@ function enterNode(n) {
   const a = placeOf();
   G.kind = n.type;
   G.rule = n.rule || null;
+  G.cornered = n.type === 'hunt' ? 1 : 0;
   if (n.type === 'fight') {
     const l = (G.fights++ < 2 ? a.easy : a.hard).filter(e => e.join() !== G.last);
     G.enc = one(l);
     G.last = G.enc.join();
+    G.screen = 'combat';
+  } else if (n.type === 'hunt') {
+    G.kind = 'fight';
+    G.enc = [G.hunt.id];
     G.screen = 'combat';
   } else if (n.type === 'elite') {
     G.enc = n.enc || one(a.elite);
@@ -374,15 +380,16 @@ function enterNode(n) {
     G.enc = bossOf(G.act);
     G.screen = 'combat';
   } else if (n.type === 'event') {
-    const ev = Object.keys(EVENTS).filter(e => avail(EVENTS[e]));
+    const ev = Object.keys(EVENTS).filter(e => !EVENTS[e].solo && avail(EVENTS[e]));
     let l = ev.filter(e => !G.seen.includes(e));
     if (!l.length) {
       G.seen = [];
       l = ev;
     }
-    const id = one(l);
-    G.seen.push(id);
-    G.ev = { id, res: null };
+    const him = pockleHere(),
+      id = him || one(l);
+    if (!him) G.seen.push(id);
+    G.ev = { id, res: null, n: 0, pick: counter().slice(0, 2) };
     G.screen = 'event';
   } else if (n.type === 'chest') {
     G.chest = { id: randRelic(), open: false };
@@ -397,18 +404,26 @@ function enterNode(n) {
       sale.p = Math.floor(sale.p / 2);
       sale.sale = 1;
     }
+    const rate = shopRate(),
+      fair = p => Math.round(p * rate);
+    pk().half = 0;
+    for (const x of cards) x.p = fair(x.p);
     const s = {
       cards,
       relics: [],
-      pots: [randPotion(), randPotion()].map(id => ({ id, p: ri(42, 56) })),
+      pots: [randPotion(), randPotion()].map(id => ({ id, p: fair(ri(42, 56)) })),
       removed: 0,
       fused: 0,
     };
     G.shop = s;
     for (let i = 0; i < 2; i++) {
       const id = randRelic();
-      if (id) s.relics.push({ id, p: rp[RELICS[id].r] + ri(-10, 10) });
+      if (id) s.relics.push({ id, p: fair(rp[RELICS[id].r] + ri(-10, 10)) });
     }
+    // he shows his favorites what is under the counter
+    const under = pk().mood >= 2 && !pk().dead && counter()[0];
+    if (under) s.relics[1] = { id: under, p: fair(170), under: 1 };
+    s.say = quests(['shop'])[0] || null;
     G.screen = 'shop';
   } else if (n.type === 'hold') {
     G.hold = { step: 0, got: [], bust: 0 };
@@ -452,9 +467,128 @@ function holdLeave() {
   G.hold = null;
   G.screen = 'map';
 }
+/* ---------- Mr. Pockle, who keeps the Bargain Barge and remembers everything ---------- */
+// G.pk: mood (below 0 he is cross, above 0 he likes you), stole, met (acts he has turned up in), half, word, dead, last
+const pk = () => G.pk || (G.pk = { mood: 0, stole: 0, met: [] });
+const mood = n => {
+  const p = pk();
+  p.mood = Math.max(-5, Math.min(5, p.mood + n));
+  UI.note(n > 0 ? 'Mr. Pockle will remember that kindly' : 'Mr. Pockle will remember that');
+};
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+// What he charges: 7% less for each step he likes you, 10% more for each step he does not
+const shopRate = () => {
+  const p = pk();
+  let r = p.dead ? 0.5 : p.mood > 0 ? 1 - 0.07 * p.mood : 1 - 0.1 * p.mood;
+  if (p.half) r *= 0.5;
+  if (has('scales')) r *= 0.75;
+  return r;
+};
+const haggleOdds = () => (has('scales') ? 100 : clamp(50 + 10 * pk().mood, 20, 80));
+const stealOdds = k => clamp(65 - 12 * pk().stole - (k === 'r' ? 20 : 0), 15, 65);
+const wares = s => [...s.cards.filter(x => x.c), ...s.relics, ...s.pots];
+function haggle() {
+  const s = G.shop,
+    won = rnd() * 100 < haggleOdds();
+  s.hag = won ? 1 : -1;
+  for (const x of wares(s)) x.p = Math.round(x.p * (won ? 0.75 : 1.15));
+  if (!won) mood(-1);
+  return won;
+}
+// Take something without paying. Get caught and he bites, and the hatch closes.
+function swipe(k) {
+  const s = G.shop,
+    won = rnd() * 100 < stealOdds(k);
+  if (won) {
+    pk().stole++;
+    mood(-1);
+  } else {
+    s.shut = 1;
+    loseOut(10);
+    mood(-2);
+  }
+  return won;
+}
+const counter = () => shuffle(Object.keys(RELICS).filter(r => RELICS[r].r === 'p' && !G.relics.includes(r)));
+// A ? room that turns into a fight
+function ambush(enc, guard = null) {
+  G.kind = 'elite';
+  G.guard = guard;
+  G.enc = enc;
+  G.rule = null;
+  G.screen = 'combat';
+}
+// He turns up in the first or second ? room of each act
+function pockleHere() {
+  const p = pk();
+  if (G.daily || p.dead || p.met.includes(G.act)) return null;
+  p.odd = (p.odd || 0) + 1;
+  if (p.odd < 2 && rnd() < 0.5) return null;
+  p.odd = 0;
+  p.met.push(G.act);
+  return 'pock' + (G.act + 1);
+}
+/* ---------- a thief that got away goes to ground further down the map, and this time it is cornered ---------- */
+// G.hunt: id, relic or gold, at (its room)
+function getAway(e) {
+  const relic = e.st.swag ? C.gone : null,
+    gold = e.st.purse || 0;
+  if (relic) {
+    G.relics.splice(G.relics.indexOf(relic), 1);
+    C.gone = null;
+  }
+  if (!relic && (gold < 15 || FOES[e.id].leaks || G.hunt?.relic)) return;
+  const old = G.hunt; // one den at a time: the newer thief moves in on the older one's pearls
+  if (old?.at && G.map[old.at[0]]?.[old.at[1]]?.type === 'hunt') G.map[old.at[0]][old.at[1]].type = 'fight';
+  if (old?.relic) {
+    G.relics.push(old.relic);
+    UI.note(`The thieves fight over it. You get ${RELICS[old.relic].n} back`);
+  }
+  G.hunt = { id: e.id, relic, gold: gold + (old?.gold || 0), at: null };
+}
+function trackHunt() {
+  const h = G.hunt;
+  if (!h) return;
+  const row = G.pos ? G.pos.r : -1,
+    here = h.at && G.map[h.at[0]][h.at[1]];
+  if (here?.type === 'hunt' && h.at[0] > row && below().has(here)) return;
+  if (here?.type === 'hunt') here.type = 'fight'; // you swam past it
+  h.at = null;
+  const l = [...below()].filter(n => n.r > row + 1 && n.r < ROWS - 1 && ['fight', 'event'].includes(n.type)),
+    near = l.filter(n => n.r === Math.min(...l.map(n => n.r)));
+  if (near.length) {
+    const n = one(near);
+    n.type = 'hunt';
+    n.rule = null;
+    h.at = [n.r, n.c];
+    UI.note('The thief has gone to ground. It is marked on your map');
+  } else if (G.act === ACTS.length - 1 && row === ROWS - 1) {
+    if (h.relic) G.relics.push(h.relic);
+    G.gold += h.gold;
+    UI.note(
+      `You find ${h.relic ? RELICS[h.relic].n : h.gold + ' pearls'} dropped outside the last air pocket. It is sticky`,
+    );
+    G.hunt = null;
+  }
+}
+// Every room you can still reach from here
+function below() {
+  const seen = new Set();
+  let l = G.pos?.r === ROWS ? [] : nextNodes().filter(n => n.type !== 'boss');
+  while (l.length) {
+    const nx = [];
+    for (const n of l)
+      if (!seen.has(n)) {
+        seen.add(n);
+        if (n.r < ROWS - 1) for (const c of n.to) nx.push(G.map[n.r + 1][c]);
+      }
+    l = nx;
+  }
+  return seen;
+}
 /* ---------- combat ---------- */
 // The Duchess: every relic is a grudge, and pearls make her skip her worst attack. The price doubles each time.
-const payPrice = () => 40 * 2 ** (C.pays || 0),
+const payPrice = () => (G.pk?.word ? 15 : 40) * 2 ** (C.pays || 0),
   wantsPay = () => alive().find(e => foeMove(e).worst && !e.paid) || null;
 function payFoe() {
   const e = C && C.phase === 'you' && !C.over && wantsPay(),
@@ -519,7 +653,8 @@ const calcBlock = (n, card) => {
 const foeMove = e => {
   const d = FOES[e.id];
   if (e.paid) return d.pay;
-  return (e.ph ? d.m2 : d.m)[e.i];
+  const m = (e.ph ? d.m2 : d.m)[e.i];
+  return m.flee && G.cornered ? d.m.reduce((a, b) => ((b.d || 0) > (a.d || 0) ? b : a)) : m; // nowhere left to run
 };
 const loose = e => {
   // what a beaten foe lets go of
@@ -969,6 +1104,17 @@ function startCombat() {
     over: null,
   };
   for (const e of C.en) if (e.st.bone) e.block = e.st.bone * 4;
+  if (G.cornered && G.hunt) {
+    const e = C.en[0];
+    e.hp = Math.ceil(e.max * 0.8);
+    e.i = 1;
+    if (G.hunt.gold) e.st.purse = G.hunt.gold;
+    if (G.hunt.relic) {
+      if (!G.relics.includes(G.hunt.relic)) G.relics.push(G.hunt.relic);
+      C.gone = G.hunt.relic;
+      e.st.swag = 1;
+    }
+  }
   if (G.rule && G.kind === 'fight') C.p.st[G.rule] = G.rule === 'bones' ? 3 : 1;
   if (deep(1)) C.p.st.air = 10;
   if (deep(4))
@@ -1225,11 +1371,9 @@ async function foeAct(e) {
   }
   if (m.filch) filch(e, m.filch);
   if (m.flee) {
-    if (e.st.swag) {
-      UI.note(`It got away with your ${RELICS[C.gone].n}`);
-      G.relics.splice(G.relics.indexOf(C.gone), 1);
-      C.gone = null;
-    } else if (e.st.purse) UI.note(`It got away with ${e.st.purse} pearls`);
+    if (e.st.swag) UI.note(`It got away with your ${RELICS[C.gone].n}`);
+    else if (e.st.purse) UI.note(`It got away with ${e.st.purse} pearls`);
+    getAway(e);
     e.hp = 0;
     e.st = {};
     UI.fx('flee', e);
@@ -1283,6 +1427,19 @@ async function foeAct(e) {
     UI.fx('aff', 'p', m.aff);
   }
 }
+// Quest cards count something, then open. Returns what to say.
+function quests(on) {
+  const say = [];
+  for (const c of [...G.deck]) {
+    const q = CARDS[c.id].quest;
+    if (!q || !on.includes(q.on)) continue;
+    c.q = (c.q || 0) + 1;
+    if (c.q < q.n) continue;
+    G.deck.splice(G.deck.indexOf(c), 1);
+    say.push(q.done());
+  }
+  return say;
+}
 function finishCombat() {
   // call after C.over==='win'
   fire('win');
@@ -1311,23 +1468,17 @@ function finishCombat() {
   if (G.enc[0] === 'thirst' && G.relics.length <= 8) UI.feat('light');
   if (rnd() < 0.4) rw.potion = randPotion();
   if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
-  for (const c of [...G.deck]) {
-    const q = CARDS[c.id].quest;
-    if (!q || (q.on === 'elite' && k !== 'elite')) continue;
-    c.q = (c.q || 0) + 1;
-    if (c.q < q.n) continue;
-    G.deck.splice(G.deck.indexOf(c), 1);
-    if (c.id === 'q_bottle') {
-      const r = randRelic();
-      gainRelic(r);
-      G.gold += 60;
-      rw.notes.push(`The Sealed Bottle opens: ${r ? RELICS[r].n + ' and ' : ''}60 pearls.`);
-    } else {
-      const id = one(pool('r'));
-      addCard(id);
-      gainMax(10);
-      rw.notes.push(`The Widow's Locket opens: ${CARDS[id].n} and 10 max HP.`);
-    }
+  rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win']));
+  if (G.hunt && G.cornered) {
+    rw.gold += 25;
+    rw.notes.push('It gives everything back, and looks at you as if you were the thief.');
+    G.hunt = null;
+  }
+  if (G.enc[0] === 'pockle') {
+    pk().dead = 1;
+    rw.notes.push(
+      '"Good," says Mr. Pockle, from the floor. "Good. I would have charged you more." He means it. He is almost proud.',
+    );
   }
   if (G.enc[0] === 'forest')
     rw.notes.push('The stalks lean apart, all at once, and there is the bottom. It was a door. It was always a door.');

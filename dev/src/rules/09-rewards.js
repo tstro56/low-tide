@@ -1,3 +1,16 @@
+// Quest cards count something, then open. Returns what to say.
+function quests(on) {
+  const say = [];
+  for (const c of [...G.deck]) {
+    const q = CARDS[c.id].quest;
+    if (!q || !on.includes(q.on)) continue;
+    c.q = (c.q || 0) + 1;
+    if (c.q < q.n) continue;
+    G.deck.splice(G.deck.indexOf(c), 1);
+    say.push(q.done());
+  }
+  return say;
+}
 function finishCombat() {
   // call after C.over==='win'
   fire('win');
@@ -26,23 +39,17 @@ function finishCombat() {
   if (G.enc[0] === 'thirst' && G.relics.length <= 8) UI.feat('light');
   if (rnd() < 0.4) rw.potion = randPotion();
   if (k === 'elite') rw.relic = G.guard && !has(G.guard) ? G.guard : randRelic();
-  for (const c of [...G.deck]) {
-    const q = CARDS[c.id].quest;
-    if (!q || (q.on === 'elite' && k !== 'elite')) continue;
-    c.q = (c.q || 0) + 1;
-    if (c.q < q.n) continue;
-    G.deck.splice(G.deck.indexOf(c), 1);
-    if (c.id === 'q_bottle') {
-      const r = randRelic();
-      gainRelic(r);
-      G.gold += 60;
-      rw.notes.push(`The Sealed Bottle opens: ${r ? RELICS[r].n + ' and ' : ''}60 pearls.`);
-    } else {
-      const id = one(pool('r'));
-      addCard(id);
-      gainMax(10);
-      rw.notes.push(`The Widow's Locket opens: ${CARDS[id].n} and 10 max HP.`);
-    }
+  rw.notes.push(...quests(k === 'elite' ? ['win', 'elite'] : ['win']));
+  if (G.hunt && G.cornered) {
+    rw.gold += 25;
+    rw.notes.push('It gives everything back, and looks at you as if you were the thief.');
+    G.hunt = null;
+  }
+  if (G.enc[0] === 'pockle') {
+    pk().dead = 1;
+    rw.notes.push(
+      '"Good," says Mr. Pockle, from the floor. "Good. I would have charged you more." He means it. He is almost proud.',
+    );
   }
   if (G.enc[0] === 'forest')
     rw.notes.push('The stalks lean apart, all at once, and there is the bottom. It was a door. It was always a door.');

@@ -1169,6 +1169,31 @@ const dayCard = () => {
     show();
   });
 };
+// Mr. Pockle behind his counter: how he feels about you, and what he has to say
+const MOODS = [
+  [-3, 'Wants a word with you outside'],
+  [-1, 'Is watching your hands'],
+  [0, 'Has not decided about you'],
+  [2, 'Likes you'],
+  [5, 'Calls you his oldest friend'],
+];
+const keeper = s => {
+  const p = pk(),
+    l = p.last,
+    off = Math.round((1 - shopRate()) * 100);
+  if (p.dead)
+    return '<div class="keeper"><div><h2>The Bargain Barge</h2><p>Nobody behind the counter. You leave half the money, out of habit.</p></div></div>';
+  const say =
+    s.say ||
+    (l?.how === 'stole'
+      ? `"Funny thing," he says. "I used to have a ${l.n}."`
+      : l && p.shops
+        ? `"How is the ${l.n} treating you?" he says. "No refunds."`
+        : p.mood < 0
+          ? '"Hands where I can see them," he says. "Both. The other both."'
+          : '"It sank with all its stock," says Mr. Pockle. "Everything is only slightly wet."');
+  return `<div class="keeper"><i>${img('f_pockle')}</i><div><h2>The Bargain Barge</h2><p>${say}</p><small>${MOODS.find(m => p.mood <= m[0])[1]}${off ? `. Prices ${Math.abs(off)}% ${off > 0 ? 'lower' : 'higher'}` : ''}</small></div></div>`;
+};
 const SCREENS = {
   title() {
     if (ts === 'pick') return pickWho();
@@ -1204,6 +1229,8 @@ const SCREENS = {
     });
   },
   map() {
+    trackHunt();
+    save();
     drawMap(main, true);
   },
   reward() {
@@ -1294,13 +1321,16 @@ const SCREENS = {
     });
   },
   event() {
-    const e = EVENTS[G.ev.id];
+    const e = EVENTS[G.ev.id],
+      fn = v => (typeof v === 'function' ? v() : v),
+      l = fn(e.o).filter(o => !o.when || o.when());
     page(
-      `<span class="portrait">${motif(e.i)}</span><h2>${e.n}</h2><p class="lead">${G.ev.res || e.x}</p>${G.ev.res ? '<button class="btn" data-o="go">Swim on</button>' : e.o.map((o, i) => optBtn(i, o.t, o.s, null, o.if && !o.if())).join('')}`,
+      `<span class="epic">${img('e_' + (e.pic || G.ev.id))}</span><h2>${e.n}</h2><p class="lead">${G.ev.res || fn(e.x)}</p>${G.ev.res ? '<button class="btn" data-o="go">Swim on</button>' : l.map((o, i) => optBtn(i, o.t, o.s, o.ic, o.if && !o.if())).join('')}`,
+      'ev',
     );
     on(async o => {
       if (o === 'go') G.screen = 'map';
-      else G.ev.res = await e.o[+o].do();
+      else G.ev.res = (await l[+o].do()) || null;
       show();
     });
   },
@@ -1343,18 +1373,29 @@ const SCREENS = {
       } else if (o === 'open') {
         c.open = true;
         if (c.id) gainRelic(c.id);
+        if (has('skkey')) gainRelic(randRelic());
       } else G.screen = 'map';
       show();
     });
   },
   shop() {
+    if (G.shop.shut) {
+      page(
+        `<span class="epic">${img('e_pock')}</span><h2>Caught</h2><p class="lead">He has your wrist before you have the thing. He bites it, once, in a businesslike way, and the hatch comes down. You lose 10 HP.</p><button class="btn" data-o="go">Swim on</button>`,
+        'ev',
+      );
+      return on(() => {
+        G.screen = 'map';
+        show();
+      });
+    }
     const s = G.shop,
       pr = p => `<span class="price ${p > G.gold ? 'no' : ''}"><i>${motif('coin')}</i>${p}</span>`;
     let cur = UI.shopAt || null;
     UI.shopAt = null;
     page(
-      `<h2>The Bargain Barge</h2><div class="row cards shop">${s.cards.map((x, i) => (x.c ? `<div class="ware">${card(x.c, { attr: `data-o="c${i}" ${flagOf(x.c)}` })}${x.sale ? `<span class="half">Half price</span>` : ''}${pr(x.p)}</div>` : '')).join('')}</div>
- <div class="loot five">${s.relics.map((x, i) => `<button class="lt" data-o="r${i}"><i>${motif(RELICS[x.id].i)}</i>${pr(x.p)}</button>`).join('')}${s.pots.map((x, i) => `<button class="lt" data-o="p${i}"><i>${vial(x.id)}</i>${pr(x.p)}</button>`).join('')}<button class="lt" data-o="fz" ${s.fused || !canFuse() ? 'disabled' : ''}><i>${motif('hammer')}</i>${s.fused ? '<span>Done</span>' : canFuse() ? pr(60) : '<span>Fuse</span>'}</button><button class="lt" data-o="rm" ${s.removed ? 'disabled' : ''}><i>${motif('rope')}</i>${s.removed ? '<span>Done</span>' : pr(G.removeCost)}</button></div><div class="panel" id="pan"></div>`,
+      `${keeper(s)}<div class="row cards shop">${s.cards.map((x, i) => (x.c ? `<div class="ware">${card(x.c, { attr: `data-o="c${i}" ${flagOf(x.c)}` })}${x.sale ? `<span class="half">Half price</span>` : ''}${pr(x.p)}</div>` : '')).join('')}</div>
+ <div class="loot five">${s.relics.map((x, i) => `<button class="lt ${x.under ? 'under' : ''}" data-o="r${i}"><i>${motif(RELICS[x.id].i)}</i>${pr(x.p)}</button>`).join('')}${s.pots.map((x, i) => `<button class="lt" data-o="p${i}"><i>${vial(x.id)}</i>${pr(x.p)}</button>`).join('')}<button class="lt" data-o="fz" ${s.fused || !canFuse() ? 'disabled' : ''}><i>${motif('hammer')}</i>${s.fused ? '<span>Done</span>' : canFuse() ? pr(60) : '<span>Fuse</span>'}</button><button class="lt" data-o="rm" ${s.removed ? 'disabled' : ''}><i>${motif('rope')}</i>${s.removed ? '<span>Done</span>' : pr(G.removeCost)}</button></div><div class="panel" id="pan"></div>`,
       'one',
     );
     const at = k => {
@@ -1388,14 +1429,41 @@ const SCREENS = {
       main.querySelectorAll('.lt,.cards .card').forEach(x => x.classList.toggle('on', x.dataset.o === cur));
       $('#pan').innerHTML =
         (w
-          ? `${w.d ? `<p><b>${w.n}</b> ${w.d}</p>${defList(defs(w.d))}` : defList(explain(w.c))}<div class="row"><button class="btn" data-o="buy" ${G.gold < w.p ? 'disabled' : ''}>${G.gold < w.p ? `${w.p - G.gold} pearls short` : cur === 'rm' ? `Remove for ${w.p}` : cur === 'fz' ? `Fuse for ${w.p}` : `Buy for ${w.p}`}</button>`
-          : '<p class="soft">It sank with all its stock. Tap anything to read about it.</p><div class="row">') +
+          ? `${w.d ? `<p><b>${w.n}</b> ${w.d}</p>${defList(defs(w.d))}` : defList(explain(w.c))}<div class="row"><button class="btn" data-o="buy" ${G.gold < w.p ? 'disabled' : ''}>${G.gold < w.p ? `${w.p - G.gold} pearls short` : cur === 'rm' ? `Remove for ${w.p}` : cur === 'fz' ? `Fuse for ${w.p}` : `Buy for ${w.p}`}</button>${'crp'.includes(cur[0]) && cur !== 'rm' && !pk().dead && !G.daily ? `<button class="btn low" data-o="swipe">Pocket it, ${stealOdds(cur[0])}%</button>` : ''}`
+          : `<p class="soft">Tap anything to read about it.</p><div class="row">${!s.hag && !pk().dead && !G.daily && wares(s).length ? `<button class="btn low" data-o="haggle">Haggle, ${haggleOdds()}%</button>` : ''}`) +
         '<button class="btn low" data-o="go">Leave</button></div>';
     };
     pan();
     on(async o => {
       if (o === 'go') {
         G.screen = 'map';
+        pk().shops = (pk().shops || 0) + 1;
+        return show();
+      }
+      if (o === 'haggle') {
+        const won = haggle();
+        s.say = won
+          ? '"You are robbing me," he says, and knocks a quarter off everything.'
+          : '"How dare you," he says warmly, and puts everything up.';
+        AU.sfx(won ? 'coin' : 'debuff');
+        return show();
+      }
+      if (o === 'swipe') {
+        if (cur[0] === 'p' && !G.potions.includes(null))
+          return UI.note('Your vial belt is full. Tap a vial at the top to make room.');
+        const won = swipe(cur[0]),
+          i = +cur.slice(1),
+          w = at(cur);
+        AU.sfx(won ? 'pick' : 'hurt');
+        if (won) {
+          if (cur[0] === 'c') {
+            G.deck.push(s.cards[i].c);
+            s.cards[i].c = null;
+          } else if (cur[0] === 'r') gainRelic(s.relics.splice(i, 1)[0].id);
+          else gainPotion(s.pots.splice(i, 1)[0].id);
+          pk().last = { n: w.n, how: 'stole' };
+          s.say = `He counts the shelf. He counts it again. He looks at you, and smiles, and writes something down.`;
+        }
         return show();
       }
       if (o === 'buy') {
@@ -1404,6 +1472,11 @@ const SCREENS = {
           paid = () => {
             G.gold -= w.p;
             AU.sfx('coin');
+            pk().last = { n: w.n, how: 'bought' };
+            if (!s.nice && !pk().dead) {
+              s.nice = 1;
+              pk().mood = Math.min(5, pk().mood + 1);
+            }
           };
         if (!w || G.gold < w.p) return;
         if (cur === 'fz') {
@@ -1592,7 +1665,7 @@ function show() {
   tune();
 }
 /* ---------- map ---------- */
-const nIcon = t => motif({ hold: 'crate', current: 'wave' }[t] || 'n_' + t),
+const nIcon = t => motif({ hold: 'crate', current: 'wave', hunt: 'hook' }[t] || 'n_' + t),
   names = l =>
     l
       .map(e => FOES[e].n)
@@ -1609,6 +1682,9 @@ const about = n =>
             ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
             : ''),
         event: 'Could be anything.',
+        hunt: G.hunt
+          ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
+          : '',
         shop: 'Cards, relics and vials for pearls. Remove a card.',
         rest: 'Sleep to heal, or upgrade a card.',
         chest: 'A free relic.',
@@ -1624,6 +1700,7 @@ const NODE = {
   chest: 'Chest',
   hold: 'Cargo hold',
   current: 'Strong current',
+  hunt: 'The thief',
   boss: 'Boss',
 };
 const SEA = [
@@ -1676,14 +1753,14 @@ function drawMap(root, live) {
     .filter(Boolean)
     .map(
       n =>
-        `<button class="nd ${isGo(n) ? 'go' : ''} ${was(n) ? 'was' : ''}" style="left:${X0(n)}%;top:${Y0(n)}px" ${isGo(n) ? `data-n="${n.r},${n.c}"` : 'tabindex="-1"'} data-i="${n.r},${n.c}" ${touch ? '' : tipAttr(NODE[n.type], about(n))} aria-label="${NODE[n.type]}">${nIcon(n.type)}${n.rule ? `<em class="rl">${motif(STATUS[n.rule].i)}</em>` : ''}</button>`,
+        `<button class="nd ${isGo(n) ? 'go' : ''} ${was(n) ? 'was' : ''} ${n.type === 'hunt' ? 'hunt' : ''}" style="left:${X0(n)}%;top:${Y0(n)}px" ${isGo(n) ? `data-n="${n.r},${n.c}"` : 'tabindex="-1"'} data-i="${n.r},${n.c}" ${touch ? '' : tipAttr(NODE[n.type], about(n))} aria-label="${NODE[n.type]}">${nIcon(n.type)}${n.rule ? `<em class="rl">${motif(STATUS[n.rule].i)}</em>` : ''}</button>`,
     )
     .join(
       '',
     )}<button class="nd boss ${isGo(b) ? 'go' : ''}" style="left:50%;top:${top + ROWS * H + 45}px" ${isGo(b) ? 'data-n="boss"' : ''} ${tipAttr(boss.n, 'Waits at the bottom of ' + a.n + '.' + (boss.greed ? ` She counts every relic you carry as stolen, and she can be bought off with pearls. You carry ${G.relics.length} relics and ${G.gold} pearls.` : ''))} aria-label="Boss: ${boss.n}">${foePic(bossOf(G.act)[0])}</button></div></div><div class="leg">${Object.keys(
     NODE,
   )
-    .filter(k => k !== 'boss')
+    .filter(k => k !== 'boss' && (k !== 'hunt' || G.hunt))
     .map(k => `<span><i>${nIcon(k)}</i>${NODE[k]}</span>`)
     .join('')}</div></div><div id="ninfo" hidden></div>`;
   const m = root.querySelector('#map');
@@ -1704,7 +1781,7 @@ function drawMap(root, live) {
     } else {
       const n = G.map.flat().find(n => n && n.r + ',' + n.c === q.dataset.i),
         g = live && isGo(n),
-        slow = n.rule || ['elite', 'hold', 'current'].includes(n.type);
+        slow = n.rule || ['elite', 'hold', 'current', 'hunt'].includes(n.type);
       if (g && (!slow || (info.dataset.at === q.dataset.i && !info.hidden))) return dive(n);
       root.querySelectorAll('.nd.pick').forEach(x => x.classList.remove('pick'));
       q.classList.add('pick');
@@ -1893,6 +1970,8 @@ const FOEFX = {
   cutp: 'bite',
   porter: 'smash',
   ray: 'slash',
+  pup: 'slash',
+  pockle: 'smash',
   nurse: 'spikes',
   lob: 'claw',
   drum: 'smash',
@@ -2413,7 +2492,7 @@ function foeTip(e) {
   if (m.filch) say.push(`Takes ${m.filch} of your pearls`);
   if (m.snatch) say.push('Takes one of your relics. Beat it to get the relic back');
   if (m.flee) say.push('Gets away with everything it took');
-  else if (d.m.some(x => x.flee)) {
+  else if (!G.cornered && d.m.some(x => x.flee)) {
     const n = d.m.findIndex(x => x.flee) - e.i;
     more.push(['Thief', `Runs off in ${n} turn${n > 1 ? 's' : ''}. Beat it first and you get everything back.`]);
   }
@@ -2462,7 +2541,7 @@ const wasHp = new Map(),
     return `<div class="hw" style="--hpx:${(hp / max) * 100}%">${bl ? `<span class="blk">${motif('plate')}<b>${bl}</b></span>` : ''}<div class="hp ${bl ? 'bk' : ''} ${br ? 'br' : ''}" style="--br:${br ? (Math.min(br, hp) / max) * 100 : 0}%">${was > hp ? `<s style="--f:${was / max};--g:${hp / max}"></s>` : ''}<u style="transform:scaleX(${hp / max})"></u><span>${hp}/${max}</span></div></div>`;
   };
 // Which picture: a shape changer has a second one
-const foeId = e => e.id + (e.ph && FOES[e.id].shed ? '2' : '');
+const foeId = e => (FOES[e.id].pic || e.id) + (e.ph && FOES[e.id].shed ? '2' : '');
 const foeHtml = e =>
   `<button class="unit foe" data-f="${e.uid}" data-p="${foeId(e)}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut', 'nurse', 'cutp', 'ray'].includes(e.id) ? 'drift' : ''}">${foePic(foeId(e))}</div><div class="inf"></div></button>`;
 // Keep the creatures on screen in step with the fight: some climb out of a coat, some turn into something else

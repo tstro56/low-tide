@@ -168,6 +168,8 @@ const FOEFX = {
   cutp: 'bite',
   porter: 'smash',
   ray: 'slash',
+  pup: 'slash',
+  pockle: 'smash',
   nurse: 'spikes',
   lob: 'claw',
   drum: 'smash',

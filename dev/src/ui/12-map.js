@@ -1,5 +1,5 @@
 /* ---------- map ---------- */
-const nIcon = t => motif({ hold: 'crate', current: 'wave' }[t] || 'n_' + t),
+const nIcon = t => motif({ hold: 'crate', current: 'wave', hunt: 'hook' }[t] || 'n_' + t),
   names = l =>
     l
       .map(e => FOES[e].n)
@@ -16,6 +16,9 @@ const about = n =>
             ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
             : ''),
         event: 'Could be anything.',
+        hunt: G.hunt
+          ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
+          : '',
         shop: 'Cards, relics and vials for pearls. Remove a card.',
         rest: 'Sleep to heal, or upgrade a card.',
         chest: 'A free relic.',
@@ -31,6 +34,7 @@ const NODE = {
   chest: 'Chest',
   hold: 'Cargo hold',
   current: 'Strong current',
+  hunt: 'The thief',
   boss: 'Boss',
 };
 const SEA = [
@@ -83,14 +87,14 @@ function drawMap(root, live) {
     .filter(Boolean)
     .map(
       n =>
-        `<button class="nd ${isGo(n) ? 'go' : ''} ${was(n) ? 'was' : ''}" style="left:${X0(n)}%;top:${Y0(n)}px" ${isGo(n) ? `data-n="${n.r},${n.c}"` : 'tabindex="-1"'} data-i="${n.r},${n.c}" ${touch ? '' : tipAttr(NODE[n.type], about(n))} aria-label="${NODE[n.type]}">${nIcon(n.type)}${n.rule ? `<em class="rl">${motif(STATUS[n.rule].i)}</em>` : ''}</button>`,
+        `<button class="nd ${isGo(n) ? 'go' : ''} ${was(n) ? 'was' : ''} ${n.type === 'hunt' ? 'hunt' : ''}" style="left:${X0(n)}%;top:${Y0(n)}px" ${isGo(n) ? `data-n="${n.r},${n.c}"` : 'tabindex="-1"'} data-i="${n.r},${n.c}" ${touch ? '' : tipAttr(NODE[n.type], about(n))} aria-label="${NODE[n.type]}">${nIcon(n.type)}${n.rule ? `<em class="rl">${motif(STATUS[n.rule].i)}</em>` : ''}</button>`,
     )
     .join(
       '',
     )}<button class="nd boss ${isGo(b) ? 'go' : ''}" style="left:50%;top:${top + ROWS * H + 45}px" ${isGo(b) ? 'data-n="boss"' : ''} ${tipAttr(boss.n, 'Waits at the bottom of ' + a.n + '.' + (boss.greed ? ` She counts every relic you carry as stolen, and she can be bought off with pearls. You carry ${G.relics.length} relics and ${G.gold} pearls.` : ''))} aria-label="Boss: ${boss.n}">${foePic(bossOf(G.act)[0])}</button></div></div><div class="leg">${Object.keys(
     NODE,
   )
-    .filter(k => k !== 'boss')
+    .filter(k => k !== 'boss' && (k !== 'hunt' || G.hunt))
     .map(k => `<span><i>${nIcon(k)}</i>${NODE[k]}</span>`)
     .join('')}</div></div><div id="ninfo" hidden></div>`;
   const m = root.querySelector('#map');
@@ -111,7 +115,7 @@ function drawMap(root, live) {
     } else {
       const n = G.map.flat().find(n => n && n.r + ',' + n.c === q.dataset.i),
         g = live && isGo(n),
-        slow = n.rule || ['elite', 'hold', 'current'].includes(n.type);
+        slow = n.rule || ['elite', 'hold', 'current', 'hunt'].includes(n.type);
       if (g && (!slow || (info.dataset.at === q.dataset.i && !info.hidden))) return dive(n);
       root.querySelectorAll('.nd.pick').forEach(x => x.classList.remove('pick'));
       q.classList.add('pick');

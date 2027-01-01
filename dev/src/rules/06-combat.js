@@ -1,6 +1,6 @@
 /* ---------- combat ---------- */
 // The Duchess: every relic is a grudge, and pearls make her skip her worst attack. The price doubles each time.
-const payPrice = () => 40 * 2 ** (C.pays || 0),
+const payPrice = () => (G.pk?.word ? 15 : 40) * 2 ** (C.pays || 0),
   wantsPay = () => alive().find(e => foeMove(e).worst && !e.paid) || null;
 function payFoe() {
   const e = C && C.phase === 'you' && !C.over && wantsPay(),
@@ -65,7 +65,8 @@ const calcBlock = (n, card) => {
 const foeMove = e => {
   const d = FOES[e.id];
   if (e.paid) return d.pay;
-  return (e.ph ? d.m2 : d.m)[e.i];
+  const m = (e.ph ? d.m2 : d.m)[e.i];
+  return m.flee && G.cornered ? d.m.reduce((a, b) => ((b.d || 0) > (a.d || 0) ? b : a)) : m; // nowhere left to run
 };
 const loose = e => {
   // what a beaten foe lets go of

@@ -86,6 +86,9 @@ const ICONS = [
   'ribbon',
   'boat',
   'door',
+  'scales',
+  'key',
+  'watch',
 ];
 const motif = k => {
   let i = ICONS.indexOf(k);

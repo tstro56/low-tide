@@ -12,7 +12,7 @@ Look here first, then open only the one or two files you need. `grep -rn "k_shif
 | `npm i` | once, on a new machine (browser tests also need Python with Playwright and Pillow) |
 | `npm run quick` | build and check everything except the browser, a few seconds |
 | `npm run check` | the same plus a real browser playing the game, under a minute |
-| `python3 test/browser.py fits` | one browser part: rooms fits saving moving fights menus offline |
+| `python3 test/browser.py fits` | one browser part: rooms fits pockle saving moving fights menus offline |
 | `python3 test/look.py pick:debt` | pictures of a screen, phone beside desktop, in `shots/look.png`. Run it bare for the options |
 | `CH=debt KIT=1 N=100 OPEN=1 npm run -s sim` | a bot plays whole runs and reports how often it wins |
 | `npm run format` | tidy the code (rules, ui, tests; the data files keep one item per line on purpose) |
@@ -36,13 +36,15 @@ The check says what is missing, so add the data first and let it tell you.
 - **Card:** one line in its data file. `v` values, `u` upgraded values, `x` text with `{d}`, `t:1` needs a target, `r` rarity, `do(x,v,t)`. Then a picture, `CARDFX` if it attacks, and a test in `test/rules.mjs`.
 - **New word in card text:** KEYWORDS and SHORT in 01, status in 02 if it is one.
 - **Foe:** 16-foes, its place in 17-acts, `FOEFX`, picture `f_id`.
+- **? room:** `19-` or `19a-events`. Options: `when` hides one, `if` greys it out, `ic` an icon; `x` and `o` may be functions; a `do` that returns no text stays in the room. Keep one option that costs nothing. Picture `e_<id>` (or `pic`), listed in ROOMS in `art/produce.py`. `solo` rooms only come up when called.
+- **Mr. Pockle:** `rules/05a-pockle.js`, all in `G.pk` (`mood`, `stole`, `met`). The thief hunt is beside him: `G.hunt`, a `hunt` node on the map. Relics `r:'p'` only come from him.
 - **Foe tricks already there:** `shed` (new shape at half HP, picture `f_<id>2`), `spill` (who climbs out), `hatch` with status `egg`, `filch`, `snatch`, `flee`, `leaks`, `mend`, `guard`, status `guardf`.
 - **Kit:** ten cards, at most two of any build, never both halves of a fusion, or it starts too strong.
 - **Diver:** CHARS, KITS, a scene `s_<id>`, cards, a starting relic, SETS and FUSE (three each), OUTFITS and a sleeve, daily decks, `GAUGE`, pictures, tests, and the bot in `test/sim.mjs` if there is a new resource. Unlocking comes from `lk` and `lock` in CHARS.
 
 ## Pictures (`dev/art/`)
 A shape in `render.html` (scene number `S`) is rendered in four passes to `raw/`, engraved by `etch` in `cards.py`, and saved to `../img/`.
-Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. 65–68 the divers' scenes · 350–413 second batch of cards · 420–433 shape changers, thieves, teams · 440 Lookout. New ones start at 450.
+Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. 65–68 the divers' scenes · 350–413 second batch of cards · 420–433 shape changers, thieves, teams · 440 Lookout. New ones start at 450 · 450 Mr. Pockle, 451–468 ? rooms, 470–472 his relic icons
 1. Write `if(S==350){…}`, and add its size to `render.py` if it is not a card picture.
 2. `python3 render.py 0.4 350 0,1` for a quick look, then `python3 render.py 1 350`.
 3. Add it to a list in `produce.py` or `debt.py`, then `python3 produce.py card:d_kick`. Scenes missing from `raw/` render themselves.

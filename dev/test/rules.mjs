@@ -146,13 +146,33 @@ P('diver',[],['nurse','crab']);C.en[1].hp=C.en[1].max-20;C.en[0].i=0;{const h=C.
 P('diver',[],['crab','lob']);C.en[1].st={guardf:1};C.en[1].i=0;C.en[0].i=1;await use('d_torp');t('bodyguard',H()[0],5);C.p.block=99;await endTurn();t('block for friends',[C.en[0].block,C.en[1].block],[6,6]);hurtFoe(C.en[1],999);C.en[0].block=0;await use('d_torp');t('guard gone',H()[0],15);
 for(const id in FOES)for(const s of[1,2]){P('debt',[],[id]);for(let k=0;k<9&&!C.over;k++){C.p.block=999;G.hp=G.max;await endTurn();n++}}`;
 
+const pockle = String.raw`
+UI.open=()=>true;const run=(a=0)=>{C=null;newRun('diver',5);for(let i=0;i<a;i++)startAct(i+1);G.screen='map'};
+const room=(id,i)=>{G.ev={id,res:null,n:0,pick:counter().slice(0,2)};G.screen='event';const e=EVENTS[id],l=(typeof e.o==='function'?e.o():e.o).filter(o=>!o.when||o.when());return l[i].do()};
+run();t('neutral prices',shopRate(),1);pk().mood=3;t('liked',+shopRate().toFixed(2),.79);pk().mood=-2;t('disliked',+shopRate().toFixed(2),1.2);
+run();room('pock1',1);t('robbed him',[G.gold,pk().mood,pk().stole],[165,-2,1]);run(1);pk().mood=-2;G.gold=100;room('pock2',0);t('squared up',[G.gold,pk().mood],[20,1]);
+run(1);room('pock2',0);t('parcel',G.deck.some(c=>c.id==='q_parcel'),true);{const r=G.relics.length;enterNode({r:0,c:0,type:'shop'});t('parcel delivered',[G.deck.some(c=>c.id==='q_parcel'),G.relics.length-r,!!G.shop.say,pk().mood],[false,1,true,2])}
+run();pk().mood=3;enterNode({r:0,c:0,type:'shop'});t('under the counter',G.shop.relics.filter(x=>RELICS[x.id].r==='p').length,1);
+run();G.relics.push('scales');enterNode({r:0,c:0,type:'shop'});{const p=G.shop.pots[0].p;t('scales always haggle',[haggle(),G.shop.pots[0].p],[true,Math.round(p*.75)])}
+run(2);pk().mood=-3;room('pock3',0);t('fight him',[G.screen,G.enc,G.kind],['combat',['pockle'],'elite']);startCombat();for(const e of C.en)hurtFoe(e,9999);check();{const g=G.gold;t('his purse',g>=210,true)}finishCombat();t('he is done',[pk().dead,RELICS[G.reward.relic].r],[1,'p']);G.gold=0;
+run(2);pk().mood=2;room('pock3',2);startCombat&&(G.enc=['thirst'],G.kind='boss',startCombat());t('a word with her',payPrice(),15);
+run();for(let i=0;i<5;i++)room('bell',0),G.ev.n=i+1;run();G.ev={id:'bell',n:0};EVENTS.bell.o()[0].do();t('bell stays',[G.ev.n,G.gold,G.hp],[1,125,G.max-3]);
+{let met=0;for(let s=1;s<60;s++){C=null;newRun('salt',s);for(let k=0;k<2;k++){enterNode({r:0,c:0,type:'event'});if(G.ev.id==='pock1')met++}}t('meets you by the second ? room',met,59)}
+run();addCard('q_egg');for(let i=0;i<4;i++){G.kind='fight';G.enc=['crab'];startCombat();finishCombat()}t('egg hatches',has('friend'),true);
+run(2);G.relics.push('shark');G.kind='fight';G.enc=['ray'];startCombat();C.en[0].i=0;C.gone='shark';C.en[0].st.swag=1;C.en[0].i=3;C.p.block=99;await endTurn();t('it got away',[G.hunt.relic,G.relics.includes('shark')],['shark',false]);finishCombat();leaveReward();
+G.pos={...G.map[0].find(Boolean)};trackHunt();const at=[...G.hunt.at];t('goes to ground',[G.map[at[0]][at[1]].type,below().has(G.map[at[0]][at[1]])],['hunt',true]);trackHunt();t('stays put',G.hunt.at,at);
+enterNode(G.map[at[0]][at[1]]);startCombat();t('cornered',[C.en[0].st.swag,C.gone,has('shark')],[1,'shark',false]);C.en[0].i=3;t('cannot run',foeMove(C.en[0]).n,'Swipe');hurtFoe(C.en[0],9999);check();finishCombat();t('relic back',[has('shark'),G.hunt],[true,null]);
+run(2);G.hunt={id:'ray',relic:'shark',gold:0,at:null};G.pos={r:8,c:0};trackHunt();t('last chance',[G.relics.includes('shark'),G.hunt],[true,null]);
+run(2);G.pos={...G.map[0].find(Boolean)};G.hunt={id:'octo',relic:'shark',gold:0,at:null};trackHunt();const den=[...G.hunt.at];C={gone:'duck'};G.relics.push('duck');getAway({id:'ray',st:{swag:1}});t('a second thief',[G.map[den[0]][den[1]].type,has('shark'),has('duck'),G.hunt.relic],['fight',true,false,'duck']);C=null;G.hunt=null;G.map[den[0]][den[1]].type='hunt';enterNode(G.map[den[0]][den[1]]);t('an empty den is a fight',G.enc.length>0,true);
+for(const id in EVENTS)for(const m of[-2,0,2])for(const g of[0,300]){for(let i=0;i<8;i++){run(id==='pock3'?2:1);G.gold=g;pk().mood=m;G.deck.push(make('omen'));G.ev={id,res:null,n:0,pick:counter().slice(0,2)};G.screen='event';const e=EVENTS[id],l=(typeof e.o==='function'?e.o():e.o).filter(o=>(!o.when||o.when())&&(!o.if||o.if()));if(!l.length)bad.push(id+' has no way out at mood '+m+' with '+g+' pearls');if(i>=l.length)break;await l[i].do();if(!(G.hp>0&&G.gold>=0))bad.push(id+' option '+i+' breaks HP or pearls');n++}}`;
+
 // Every card can be played, both upgrades too, without an error or a number that is not a number
 const everyCard = String.raw`
 for(const id in CARDS){const d=CARDS[id];if(!CHARS[d.c])continue;for(const up of[0,1,2]){try{P(d.c);C.owe=9;C.due=5;C.press=6;C.crew=[{uid:'g1',j:'gun'}];await use(id,up);n++;if(![C.p.block,C.energy,C.press,C.owe,...C.en.map(e=>e.hp)].every(Number.isFinite))bad.push(id+up+': made something that is not a number')}catch(e){bad.push(id+up+': '+e.message)}}}`;
 
 export async function rules() {
   const out = [[], 0];
-  for (const [name, code] of Object.entries({ builds, places, debtor, more, creatures, everyCard })) {
+  for (const [name, code] of Object.entries({ builds, places, debtor, more, creatures, pockle, everyCard })) {
     const r = await inGame(`${setup}${code}\nreturn {bad,n}`);
     out[0].push(...r.bad.map(b => `${name}: ${b}`));
     out[1] += r.n;

@@ -115,7 +115,7 @@ function foeTip(e) {
   if (m.filch) say.push(`Takes ${m.filch} of your pearls`);
   if (m.snatch) say.push('Takes one of your relics. Beat it to get the relic back');
   if (m.flee) say.push('Gets away with everything it took');
-  else if (d.m.some(x => x.flee)) {
+  else if (!G.cornered && d.m.some(x => x.flee)) {
     const n = d.m.findIndex(x => x.flee) - e.i;
     more.push(['Thief', `Runs off in ${n} turn${n > 1 ? 's' : ''}. Beat it first and you get everything back.`]);
   }
@@ -164,7 +164,7 @@ const wasHp = new Map(),
     return `<div class="hw" style="--hpx:${(hp / max) * 100}%">${bl ? `<span class="blk">${motif('plate')}<b>${bl}</b></span>` : ''}<div class="hp ${bl ? 'bk' : ''} ${br ? 'br' : ''}" style="--br:${br ? (Math.min(br, hp) / max) * 100 : 0}%">${was > hp ? `<s style="--f:${was / max};--g:${hp / max}"></s>` : ''}<u style="transform:scaleX(${hp / max})"></u><span>${hp}/${max}</span></div></div>`;
   };
 // Which picture: a shape changer has a second one
-const foeId = e => e.id + (e.ph && FOES[e.id].shed ? '2' : '');
+const foeId = e => (FOES[e.id].pic || e.id) + (e.ph && FOES[e.id].shed ? '2' : '');
 const foeHtml = e =>
   `<button class="unit foe" data-f="${e.uid}" data-p="${foeId(e)}" style="--sc:${FOES[e.id].s || 1}" aria-label="${FOES[e.id].n}"><div class="it"></div><div class="pic ${['gull', 'jelly', 'angler', 'squid', 'moray', 'thirst', 'octo', 'port', 'star', 'naut', 'nurse', 'cutp', 'ray'].includes(e.id) ? 'drift' : ''}">${foePic(foeId(e))}</div><div class="inf"></div></button>`;
 // Keep the creatures on screen in step with the fight: some climb out of a coat, some turn into something else
