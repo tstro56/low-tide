@@ -377,6 +377,16 @@ const band = b => {
   };
 
   /* ---- one note ---- */
+  // one place on the stage per instrument, shared by all its notes
+  const seat = (out, i) => {
+    const l = (out.seats ??= {});
+    if (!l[i]) {
+      l[i] = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
+      if (l[i].pan) l[i].pan.value = HOW[i].pan;
+      l[i].connect(out);
+    }
+    return l[i];
+  };
   const jig = k => (Math.random() * 2 - 1) * k;
   function note(out, t, sec, e) {
     const f = bufs[e.i],
@@ -388,7 +398,6 @@ const band = b => {
     if (!N) return;
     const s = c.createBufferSource(),
       g = c.createGain(),
-      p = c.createStereoPanner ? c.createStereoPanner() : null,
       rate = e.h ? 1 + jig(0.015) : 2 ** ((e.m - N[0] + jig(H.cents) / 100) / 12),
       v = e.v * H.v * (1 + jig(0.09)),
       from = f.z + N[1];
@@ -414,10 +423,7 @@ const band = b => {
       g.gain.linearRampToValueAtTime(0, t + end);
     }
     s.connect(g);
-    if (p) {
-      p.pan.value = H.pan;
-      g.connect(p).connect(out);
-    } else g.connect(out);
+    g.connect(seat(out, e.i));
     s.start(t, from);
     s.stop(t + end + 0.02);
   }

@@ -203,7 +203,11 @@ async def offline(b, _):
         for _ in range(150):
             if await g.js("caches.keys().then(async k=>k[0]?(await(await caches.open(k[0])).keys()).length:0)") >= (ROOT / 'sw.js').read_text().count('","') + 1: break
             await g.p.wait_for_timeout(300)
-        s.stop(); g.errs.clear(); await g.p.reload(); await g.p.wait_for_timeout(700); await g.tap('[data-o=new]'); await g.tap('[data-o=dive]', 500); check('plays with no connection', [await g.js('G.screen'), await g.js('[...document.images].every(i=>i.naturalWidth)'), g.errs], ['bless', True, []]); await g.ctx.close()
+        s.stop(); g.errs.clear(); await g.p.reload(); await g.p.wait_for_timeout(700); await g.tap('[data-o=new]'); await g.tap('[data-o=dive]', 500)
+        for _ in range(50):
+            if await g.js('[...document.images].every(i=>i.naturalWidth)'): break
+            await g.p.wait_for_timeout(100)
+        check('plays with no connection', [await g.js('G.screen'), await g.js('[...document.images].every(i=>i.naturalWidth)'), g.errs], ['bless', True, []]); await g.ctx.close()
 
 async def main(only):
     async with async_playwright() as pw:
