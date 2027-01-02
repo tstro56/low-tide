@@ -247,7 +247,8 @@ P('diver');C.press=10;await use('d_blow');const a2=H()[1];await use('d_after');t
 P('salt');await use('s_twist');const se=C.energy;await use('s_crest');t('crest',C.energy-se,0);
 P('salt');await use('s_lick');const sb=C.en[0].st.brine;await use('s_rime');t('rime',C.en[0].st.brine,(sb+6)*2);
 P('salt');C.tide='ebb';await use('s_twist');await use('s_seventh');t('seventh',C.en[1].st.brine,5);
-P('cap');await use('k_look');await use('k_ho');t('all hands',B(),17);
+P('cap');await use('k_look');await use('k_ho');t('all hands',B(),18);
+P('cap',[],['crab']);{const h=H()[0];await use('k_muster');t('muster comes aboard shooting',[H()[0]-h,C.crew.length,B()],[4,1,5]);X.aboard('bos');X.aboard('cook');const k=H()[0];await use('k_muster');t('no room: he fires once and leaves',[H()[0]-k,C.crew.length],[4,3])}
 P('cap');X.aboard('gun');await use('k_mutiny');const ks=H()[1];await use('k_splash');t('splash',H()[1]-ks,14);
 P('cap');X.aboard('gun');await use('k_mutiny');await use('k_rise');t('rise',C.crew.map(g=>g.j),['gun']);
 P('debt');await use('b_ante');const ba=H()[0];await use('b_flash');t('flash',H()[0]-ba,14);

@@ -24,9 +24,10 @@ const GAUGE = {
       `<span ${tipAttr('Tide', KEYWORDS.Tide)}><b>${C.slack ? 'Slack' : C.tide === 'ebb' ? 'Ebb' : 'Flow'}</b>${C.slack ? 'Both count' : C.tide === 'ebb' ? 'Pulling out' : 'Rushing in'}</span>`;
   },
   cap(g) {
+    g.classList.toggle('hot', canOrder());
     g.innerHTML =
       motif('skull') +
-      `<span ${tipAttr('Crew', 'Up to three ghosts work for you at the end of your turn, from left to right. A fourth has no room, so he does his job once and leaves. Orders: once a turn, tap a ghost and he does his job right away as well.')}><b>${C.crew.length}/3</b>${canOrder() ? 'Tap one to order' : C.crew.length ? (C.ordered === C.turn ? 'Order given' : 'Ghosts aboard') : 'Nobody aboard'}</span>`;
+      `<span ${tipAttr('Crew', 'Up to three ghosts work for you at the end of your turn, from left to right. A fourth has no room, so he does his job once and leaves. Orders: once a turn, tap a ghost and he does his job right now, for free, and again at the end of your turn.')}><b>${C.crew.length}/3</b>${canOrder() ? 'Tap a ghost: free' : C.crew.length ? (C.ordered === C.turn ? 'Order given' : 'Ghosts aboard') : 'Nobody aboard'}</span>`;
   },
   debt(g) {
     const o = C.owe,

@@ -1,6 +1,11 @@
 const ghostTip = g =>
   tips([
-    ['Orders', 'Once a turn, tap a ghost and he does his job right away as well.'],
+    [
+      'Orders',
+      C.ordered === C.turn
+        ? 'You have given your order this turn. You get another next turn.'
+        : 'Once a turn, tap a ghost and he does his job right now, for free. He still does it again at the end of your turn.',
+    ],
     [
       `${JOBS[g.j].n}`,
       g.j === 'gun'

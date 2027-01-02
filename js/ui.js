@@ -1045,7 +1045,9 @@ const showTip = el => {
     }, 1000);
   placeTip(el);
 };
-let tipH, tipX;
+let tipH,
+  tipX,
+  held = null; // the ghost whose box a long press opened: letting go is not an order
 const hideTip = () => {
     clearTimeout(tipH);
     tipEl = null;
@@ -1069,7 +1071,7 @@ document.addEventListener(
       if (tip.contains(m) && tipEl) placeTip(tipEl);
       return;
     }
-    if (e.target.closest?.('#tip')) return hideTip();
+    if (e.target.closest?.('#tip')) return held ? undefined : hideTip(); // the press that opened it does not shut it
     if (e.target.closest?.('#teach')) $('#teach').hidden = true;
     if (e.target.closest?.('#hint span')) {
       e.stopPropagation();
@@ -1091,6 +1093,7 @@ document.addEventListener('pointerover', e => {
 document.addEventListener(
   'pointerdown',
   e => {
+    held = null;
     if (e.target.closest?.('#tip')) return clearTimeout(tipT);
     const el = e.target.closest?.('[data-tip]');
     clearTimeout(tipT);
@@ -1101,7 +1104,14 @@ document.addEventListener(
       ((sel || pot != null) && el.matches('.foe,#me'))
     )
       return hideTip();
-    if (e.pointerType === 'touch') {
+    if (e.pointerType === 'touch' && el.matches('.gh') && canOrder()) {
+      // A box opening under the finger would catch the tap and the order is lost, so he only explains himself when held
+      hideTip();
+      tipT = setTimeout(() => {
+        held = el;
+        showTip(el);
+      }, 450);
+    } else if (e.pointerType === 'touch') {
       showTip(el);
       tipT = setTimeout(hideTip, 6000);
     } else if (el.matches('.unit,.gh')) showTip(el);
@@ -1109,6 +1119,14 @@ document.addEventListener(
   },
   true,
 );
+for (const t of ['pointerup', 'pointercancel'])
+  document.addEventListener(
+    t,
+    e => {
+      if (!held && e.target.closest?.('.gh') && canOrder()) clearTimeout(tipT);
+    },
+    true,
+  );
 /* ---------- screens ---------- */
 const page = (h, cls = '') => {
   main.innerHTML =
@@ -2737,7 +2755,12 @@ const shout = t => {
 };
 const ghostTip = g =>
   tips([
-    ['Orders', 'Once a turn, tap a ghost and he does his job right away as well.'],
+    [
+      'Orders',
+      C.ordered === C.turn
+        ? 'You have given your order this turn. You get another next turn.'
+        : 'Once a turn, tap a ghost and he does his job right now, for free. He still does it again at the end of your turn.',
+    ],
     [
       `${JOBS[g.j].n}`,
       g.j === 'gun'
@@ -3484,9 +3507,10 @@ const GAUGE = {
       `<span ${tipAttr('Tide', KEYWORDS.Tide)}><b>${C.slack ? 'Slack' : C.tide === 'ebb' ? 'Ebb' : 'Flow'}</b>${C.slack ? 'Both count' : C.tide === 'ebb' ? 'Pulling out' : 'Rushing in'}</span>`;
   },
   cap(g) {
+    g.classList.toggle('hot', canOrder());
     g.innerHTML =
       motif('skull') +
-      `<span ${tipAttr('Crew', 'Up to three ghosts work for you at the end of your turn, from left to right. A fourth has no room, so he does his job once and leaves. Orders: once a turn, tap a ghost and he does his job right away as well.')}><b>${C.crew.length}/3</b>${canOrder() ? 'Tap one to order' : C.crew.length ? (C.ordered === C.turn ? 'Order given' : 'Ghosts aboard') : 'Nobody aboard'}</span>`;
+      `<span ${tipAttr('Crew', 'Up to three ghosts work for you at the end of your turn, from left to right. A fourth has no room, so he does his job once and leaves. Orders: once a turn, tap a ghost and he does his job right now, for free, and again at the end of your turn.')}><b>${C.crew.length}/3</b>${canOrder() ? 'Tap a ghost: free' : C.crew.length ? (C.ordered === C.turn ? 'Order given' : 'Ghosts aboard') : 'Nobody aboard'}</span>`;
   },
   debt(g) {
     const o = C.owe,
@@ -3963,6 +3987,7 @@ main.addEventListener('click', e => {
   if (e.target.closest('#pay')) return doPay();
   if (e.target.closest('#repay')) return doRepay();
   const gh = !gres && e.target.closest('.gh');
+  if (gh && held === gh) return;
   if (gh && canOrder()) return doOrder(C.crew.find(g => g.uid === gh.dataset.g));
   const pl = e.target.closest('.pile')?.dataset.a;
   if (pl)

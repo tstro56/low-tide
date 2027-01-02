@@ -33,7 +33,7 @@ s_flood:{c:'salt',n:'Let It In',y:'P',cost:2,r:'r',v:{n:8},u:{n:11},i:'door',x:'
 s_boil:{c:'salt',n:'Boil Dry',y:'S',cost:1,r:'r',k:'exhaust',v:{},u:{cost:0},i:'spoon',x:'Brine hurts ALL enemies right now, without going down.',do:x=>{for(const e of alive())if(e.st.brine)hurtFoe(e,e.st.brine,true)}},
 s_pull:{c:'salt',n:'Pull Them Under',y:'A',cost:2,r:'r',t:1,v:{d:12},u:{d:18},i:'fist',x:'Deal {d} damage. If its Brine is at least half of its HP, it drowns.',do:(x,v,t)=>{x.hit(t,v.d);if(t.hp>0&&(t.st.brine||0)*2>=t.hp){UI.note('Down it goes');hurtFoe(t,t.hp,true)}}},
 /* ---------- The Captain: a lookout, a crew that takes orders, and the ones already lost ---------- */
-k_look:{c:'cap',n:'Crow\'s Nest',y:'S',cost:1,r:'c',v:{b:5},u:{b:9},i:'spyglass',x:'A Lookout comes aboard. Gain {b} Block.',do:(x,v)=>{x.aboard('look');x.block(v.b)}},
+k_look:{c:'cap',n:'Crow\'s Nest',y:'S',cost:1,r:'c',v:{b:6},u:{b:10},i:'spyglass',x:'A Lookout comes aboard. Gain {b} Block.',do:(x,v)=>{x.aboard('look');x.block(v.b)}},
 k_point:{c:'cap',n:'Point and Shout',y:'A',cost:1,r:'c',t:1,v:{d:6},u:{d:10},i:'fist',x:'Deal {d} damage. Your Gunners act now.',do:(x,v,t)=>{x.hit(t,v.d);for(const g of[...C.crew])if(g.j==='gun')x.work(g)}},
 k_chain:{c:'cap',n:'Rattle the Chains',y:'A',cost:1,r:'c',t:1,v:{d:6,m:3},u:{d:8,m:4},i:'anchor',x:'Deal {d} damage, plus {m} for each ghost lost this fight.',do:(x,v,t)=>x.hit(t,v.d+v.m*C.lost)},
 k_swab:{c:'cap',n:'Swab the Deck',y:'S',cost:1,r:'c',v:{b:6,n:1},u:{b:9,n:1},i:'ribbon',x:'Gain {b} Block. Draw {n}, or 1 more with 3 ghosts aboard.',do:(x,v)=>{x.block(v.b);x.draw(v.n+(C.crew.length>=3?1:0))}},

@@ -12,7 +12,7 @@ Look here first, then open only the one or two files you need. `grep -rn "k_shif
 | `npm i` | once, on a new machine (browser tests also need Python with Playwright and Pillow) |
 | `npm run quick` | build and check everything except the browser, a few seconds |
 | `npm run check` | the same plus a real browser playing the game, under a minute |
-| `python3 test/browser.py fits` | one browser part: rooms fits pockle hands bosses saving moving fights trouble menus music offline |
+| `python3 test/browser.py fits` | one browser part: rooms fits pockle hands orders bosses saving moving fights trouble menus music offline |
 | `python3 test/look.py pick:debt` | pictures of a screen, phone beside desktop, in `shots/look.png`. Run it bare for the options |
 | `CH=debt KIT=1 N=100 OPEN=1 npm run -s sim` | a bot plays whole runs and reports how often it wins |
 | `N=300 npm run -s fuzz` | a reckless player in every room and fight: crashes, lost or doubled cards and relics, a wrong warning above your health. Run it after any rules change |
@@ -44,7 +44,7 @@ The check says what is missing, so add the data first and let it tell you.
 - **Second bosses:** `G.foil` on the run (one flag per act), FOIL in `05-map`. Acts 1 and 2 swap theirs in; in Act 3 the Ferryman is a `ferry` room before the Duchess. `side` marks the half of a pair that needs no name card.
 - **Stakes:** `G.dare` is what was asked for on the map, `G.stake` what this fight is, STAKES holds the numbers. Never in daily dives.
 - **Marked monsters:** MARKS and `markMap` in `05-map`, one per map, always avoidable. Tricks: `keeps`, `asleep`, `eats`.
-- **The Captain's orders:** `canOrder` and `giveOrder` in `08-turns`, once a turn, free.
+- **The Captain's orders:** `canOrder` and `giveOrder` in `08-turns`, once a turn, free. On touch a tap must never open a text box first: it opens under the finger and catches the tap. Holding a ghost reads him.
 - **Strange relics:** `14b`. `r:'b'` are bargains, two offered after a boss and optional. Growing ones use `grown(id)` and `growR(id)`.
 - **Balance knobs:** ODDS (card rarity) in 03-run, TOUGH (enemy HP by act) in 01-state, KITS in 14a.
 - **Phones:** upright sizes in `11-screen-sizes.css`, on its side in `12-phone-sideways.css` (`sideways()` in code). More than 6 cards upright become two rows. On its side, cards in the hand are cut short to cost, name and words, and `fitText` in `17-hand` picks the letter size. `LAND=1 python3 test/look.py ...` shows two phones on their side.

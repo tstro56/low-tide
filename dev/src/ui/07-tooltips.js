@@ -54,7 +54,9 @@ const showTip = el => {
     }, 1000);
   placeTip(el);
 };
-let tipH, tipX;
+let tipH,
+  tipX,
+  held = null; // the ghost whose box a long press opened: letting go is not an order
 const hideTip = () => {
     clearTimeout(tipH);
     tipEl = null;
@@ -78,7 +80,7 @@ document.addEventListener(
       if (tip.contains(m) && tipEl) placeTip(tipEl);
       return;
     }
-    if (e.target.closest?.('#tip')) return hideTip();
+    if (e.target.closest?.('#tip')) return held ? undefined : hideTip(); // the press that opened it does not shut it
     if (e.target.closest?.('#teach')) $('#teach').hidden = true;
     if (e.target.closest?.('#hint span')) {
       e.stopPropagation();
@@ -100,6 +102,7 @@ document.addEventListener('pointerover', e => {
 document.addEventListener(
   'pointerdown',
   e => {
+    held = null;
     if (e.target.closest?.('#tip')) return clearTimeout(tipT);
     const el = e.target.closest?.('[data-tip]');
     clearTimeout(tipT);
@@ -110,7 +113,14 @@ document.addEventListener(
       ((sel || pot != null) && el.matches('.foe,#me'))
     )
       return hideTip();
-    if (e.pointerType === 'touch') {
+    if (e.pointerType === 'touch' && el.matches('.gh') && canOrder()) {
+      // A box opening under the finger would catch the tap and the order is lost, so he only explains himself when held
+      hideTip();
+      tipT = setTimeout(() => {
+        held = el;
+        showTip(el);
+      }, 450);
+    } else if (e.pointerType === 'touch') {
       showTip(el);
       tipT = setTimeout(hideTip, 6000);
     } else if (el.matches('.unit,.gh')) showTip(el);
@@ -118,3 +128,11 @@ document.addEventListener(
   },
   true,
 );
+for (const t of ['pointerup', 'pointercancel'])
+  document.addEventListener(
+    t,
+    e => {
+      if (!held && e.target.closest?.('.gh') && canOrder()) clearTimeout(tipT);
+    },
+    true,
+  );
