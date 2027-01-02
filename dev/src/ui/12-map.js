@@ -15,26 +15,26 @@ const about = n =>
   n.type === 'cut'
     ? `${wayOf(n)} You come out further down and miss the rooms on the way.`
     : n.type === 'mark'
-    ? `${names(n.enc)}. Meaner than an elite, and you can always swim around it. Guards ${RELICS[n.relic]?.n || 'a relic'}${n.relic ? ': ' + RELICS[n.relic].d : '.'}`
-    : n.type === 'elite'
-      ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
-        (n.relic ? ` Guards ${RELICS[n.relic].n}: ${RELICS[n.relic].d}` : ' Guards a relic.')
-      : {
-          fight:
-            'Pearls and a card.' +
-            (n.rule
-              ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
-              : ''),
-          event: 'Could be anything.',
-          hunt: G.hunt
-            ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
-            : '',
-          shop: 'Cards, relics and vials for pearls. Remove a card.',
-          rest: 'Sleep to heal, or upgrade a card.',
-          chest: 'A free relic.',
-          hold: 'Push your luck. Better loot the further in you go.',
-          current: 'Swim to any room in the next row, or grab 45 pearls.',
-        }[n.type] || '';
+      ? `${names(n.enc)}. Meaner than an elite, and you can always swim around it. Guards ${RELICS[n.relic]?.n || 'a relic'}${n.relic ? ': ' + RELICS[n.relic].d : '.'}`
+      : n.type === 'elite'
+        ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
+          (n.relic ? ` Guards ${RELICS[n.relic].n}: ${RELICS[n.relic].d}` : ' Guards a relic.')
+        : {
+            fight:
+              'Pearls and a card.' +
+              (n.rule
+                ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
+                : ''),
+            event: 'Could be anything.',
+            hunt: G.hunt
+              ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
+              : '',
+            shop: 'Cards, relics and vials for pearls. Remove a card.',
+            rest: 'Sleep to heal, or upgrade a card.',
+            chest: 'A free relic.',
+            hold: 'Push your luck. Better loot the further in you go.',
+            current: 'Swim to any room in the next row, or grab 45 pearls.',
+          }[n.type] || '';
 const NODE = {
   fight: 'Fight',
   elite: 'Elite',
@@ -117,7 +117,12 @@ function drawMap(root, live) {
     )}${two ? `<button class="nd boss gate ${isGo(fy) ? 'go' : ''} ${was(fy) ? 'was' : ''}" style="left:50%;top:${yB - step}px" ${isGo(fy) ? 'data-n="ferry"' : ''} ${tipAttr('The Ferryman', 'Stands between you and the Duchess. Each turn he asks for something, and uses what you give him. Beat him and he rows you across, and you wake with some HP back.')} aria-label="Boss: The Ferryman">${foePic('ferry')}</button>` : ''}<button class="nd boss ${isGo(b) ? 'go' : ''}" style="left:50%;top:${yB}px" ${isGo(b) ? 'data-n="boss"' : ''} ${tipAttr(bn, 'Waits at the bottom of ' + a.n + '.' + (boss.greed ? ` She counts every relic you carry as stolen, and she can be bought off with pearls. You carry ${G.relics.length} relics and ${G.gold} pearls.` : ''))} aria-label="Boss: ${bn}">${foePic(bossOf(G.act)[0])}</button></div></div><div class="leg">${Object.keys(
     NODE,
   )
-    .filter(k => !['boss', 'ferry', 'mark'].includes(k) && (k !== 'cut' || G.map.flat().some(n => n?.type === 'cut')) && (k !== 'hunt' || G.hunt))
+    .filter(
+      k =>
+        !['boss', 'ferry', 'mark'].includes(k) &&
+        (k !== 'cut' || G.map.flat().some(n => n?.type === 'cut')) &&
+        (k !== 'hunt' || G.hunt),
+    )
     .map(k => `<span><i>${nIcon(k)}</i>${NODE[k]}</span>`)
     .join('')}</div></div><div id="ninfo" hidden></div>`;
   const m = root.querySelector('#map');

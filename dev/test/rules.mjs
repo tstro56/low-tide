@@ -85,7 +85,7 @@ P('debt');await use('b_dead');t('dead',[H()[0],C.owe],[24,12]);await use('b_coat
 P('debt',['b_split','b_high','b_round']);C.owe=20;C.due=5;await use('b_card');t('all in set',H()[0],10);
 P('debt',['b_notme','b_run','b_dice']);C.owe=20;C.due=5;await use('b_notme');t('blame set',H()[0],22);
 P('debt',['b_pawn','b_call','b_ace']);C.owe=5;C.due=5;payDebt();t('clean set',C.p.block,8);
-P('debt');G.relics=['iou'];G.hp=40;await use('b_ante');C.en.forEach(e=>e.hp=0);C.over='win';finishCombat();t('iou',G.hp,50);
+P('debt');G.relics=['iou'];G.hp=40;await use('b_ante');C.en.forEach(e=>e.hp=0);C.over='win';finishCombat();t('iou',G.hp,52);
 const g0=G.gold;P('debt');const g1=G.gold;await use('b_teeth');t('tooth',[G.gold-g1,C.owe],[14,10]);`;
 
 const more = String.raw`

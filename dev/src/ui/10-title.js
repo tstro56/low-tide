@@ -23,10 +23,10 @@ const pickWho = () => {
   const ids = Object.keys(CHARS),
     who = () => (CHARS[opt.who] ? opt.who : 'diver'),
     kitOf = k => opt.kits?.[k] || 0;
-  main.innerHTML = `<div class="sb"><img class="hull" src="img/hull.webp" alt="" draggable="false"><button class="btn low back" data-o="back">Back</button><div class="wins">${ids
+  main.innerHTML = `<div class="subm"><img class="hull" src="img/hull.webp" alt="" draggable="false"><button class="btn low back" data-o="back">Back</button><div class="wins">${ids
     .map(
       k =>
-        `<button class="pw ${avail(CHARS[k]) ? '' : 'shut'}" data-o="w_${k}" aria-label="${avail(CHARS[k]) ? CHARS[k].n : 'Someone else'}"><span class="gl">${img('s_' + k, 'sc')}${heroPic(k)}</span><img class="ring" src="img/porthole.webp" alt="" draggable="false"></button>`,
+        `<button class="pw ${avail(CHARS[k]) ? '' : 'shut'}" data-o="w_${k}" aria-label="${avail(CHARS[k]) ? CHARS[k].n : 'Someone else'}"><span class="pane">${img('s_' + k, 'sc')}${heroPic(k)}</span><img class="ring" src="img/porthole.webp" alt="" draggable="false"></button>`,
     )
     .join('')}</div><div class="say"></div><div class="ft"></div></div>`;
   const wins = main.querySelector('.wins'),
@@ -54,7 +54,10 @@ const pickWho = () => {
     },
     to = (k, smooth) => {
       const b = win(k);
-      wins.scrollTo({ left: b.offsetLeft - (wins.clientWidth - b.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'instant' });
+      wins.scrollTo({
+        left: b.offsetLeft - (wins.clientWidth - b.offsetWidth) / 2,
+        behavior: smooth ? 'smooth' : 'instant',
+      });
     },
     pick = k => {
       if (k === who()) return;

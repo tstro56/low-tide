@@ -17,6 +17,23 @@ async def answer(g):
     if k: await k.click()
     await p.wait_for_timeout(60)
 
+async def trouble(b, url):
+    """v0.18: the relic screen, the second box, shortcuts, bets, what follows you, and the windows of the submarine."""
+    for size in (SMALL, DESK, LAND):
+        g = await Game.open(b, url, size); S = f' at {size[0]}px'; p = g.p
+        fits = "document.documentElement.scrollWidth<=innerWidth"
+        await g.screen("newRun('diver',5);G.map=genMap();G.chest={id:'lamp',open:false};G.screen='chest'"); await g.tap('[data-o=open]', 300)
+        check('a new relic gets its own screen' + S, await g.js("[!!document.querySelector('.gt'),document.querySelector('#pan').textContent.includes(RELICS.lamp.d)," + fits + "]"), [True, True, True])
+        await g.tap('[data-o=take]', 300); await g.js("()=>{G.chest.foul='xring';show()}"); await g.tap('[data-o=foul]', 300)
+        check('a cursed one says what it costs' + S, await g.js("document.querySelector('#pan .price2').textContent.includes('Leech')"), True); await g.tap('[data-o=take]', 300); check('back to the chest' + S, await g.js("[G.relics.includes('xring'),!!document.querySelector('.box2')]"), [True, False])
+        await g.screen("newRun('diver',5);G.map=genMap();G.screen='squeeze'"); await g.tap('.opt >> nth=0', 300); check('through the squeeze' + S, await g.js("[G.screen,G.hp<G.max]"), ['map', True])
+        await g.screen("newRun('diver',5);G.map=genMap();G.screen='map'"); await g.tap('#bet'); check('a bet says what it costs' + S, await g.js("[G.bet,document.querySelector('.dd').textContent.includes('30 pearls')]"), [1, True])
+        await g.fight('diver', ['d_brace'] * 6, ['crab'], extra="G.relics.push('xcup');G.follow={v:0,n:3};G.map=genMap();G.deck.forEach(c=>c.up=1);"); await p.wait_for_timeout(600); await g.end(); await p.wait_for_timeout(1500)
+        check('it finds you' + S, await g.js("[C.en.map(e=>e.id).join(),document.querySelectorAll('#foes .foe').length]"), ['crab,stalk1', 2])
+        check('no errors with trouble' + S, g.errs, []); await g.ctx.close()
+    g = await Game.open(b, url, PHONE, init=ALL_OPEN); await g.tap('[data-o=new]', 400)
+    await g.js("()=>{const w=document.querySelector('.wins');w.scrollTo({left:w.scrollWidth})}"); await g.p.wait_for_timeout(700)
+    check('a swipe picks whoever is at the window', await g.js("[opt_who(),document.querySelector('.say h1').textContent]".replace('opt_who()', "JSON.parse(localStorage['lowtide.opt']).who")), ['debt', 'The Debtor']); await g.ctx.close()
 async def rooms(b, url, who, size, count=3):
     """Every kind of screen on the way through a few rooms, by tapping what a player would tap."""
     g = await Game.open(b, url, size, init=ALL_OPEN); p = g.p; n = 0
@@ -26,6 +43,7 @@ async def rooms(b, url, who, size, count=3):
         if await g.js("document.documentElement.scrollWidth>innerWidth"): g.errs.append(f'sideways scroll on {s}'); break
         if await g.js("document.querySelector('#ov').classList.contains('on')"):
             await answer(g); continue
+        if await p.query_selector('.gt'): await p.click('[data-o=take]'); await p.wait_for_timeout(120); continue
         if s == 'map':
             n += 1
             if n > count: break
@@ -41,7 +59,7 @@ async def rooms(b, url, who, size, count=3):
             else: await p.click('#et'); await p.wait_for_timeout(250)
         elif s in ('dead', 'won'): break
         else:
-            q = {'reward': ['[data-o=take]', '.cards [data-o^=c]', '[data-o=go]'], 'hold': ['[data-o=push]' if n % 2 else '[data-o=leave]', '[data-o=leave]'], 'event': ['[data-o=go]'], 'shop': ['[data-o=go]'], 'current': ['[data-o=ride]'], 'rest': ['[data-o=up]:not([disabled])', '[data-o=heal]:not([disabled])', '[data-o=go]']}.get(s, []) + ['[data-o]:not([disabled])']
+            q = {'reward': ['[data-o=take]', '.cards [data-o^=c]', '[data-o=go]'], 'squeeze': ['.opt:not([disabled])'], 'hold': ['[data-o=push]' if n % 2 else '[data-o=leave]', '[data-o=leave]'], 'event': ['[data-o=go]'], 'shop': ['[data-o=go]'], 'current': ['[data-o=ride]'], 'rest': ['[data-o=up]:not([disabled])', '[data-o=heal]:not([disabled])', '[data-o=go]']}.get(s, []) + ['[data-o]:not([disabled])']
             for x in q:
                 e = await p.query_selector(x)
                 if e: await e.click(); break
@@ -90,7 +108,7 @@ async def saving(b, url):
     g = await page(acct={'prog': {'v': '{"sal":5,"lvl":6,"feats":["b"],"losses":1}', 't': 1}, 'own': {'v': '["x"]', 't': 1}}, local={'lowtide.prog': prog, 'lowtide.own': ['y']}, ms=2200); a = await g.js(acct); v = json.loads(a['prog']['v']); check('two copies join', [v['lvl'], sorted(v['feats']), sorted(json.loads(a['own']['v']))], [6, ['a', 'b'], ['x', 'y']])
     g = await page('cachefirst', acct={'unlock': {'v': '["captain"]', 't': 5}}, local={'lowtide.unlock': ['z']}, ms=600); w = await g.js('__writes'); await g.p.wait_for_timeout(2600); a = await g.js(acct); check('nothing is written before the real answer', [w, sorted(json.loads(a['unlock']['v']))], [0, ['captain', 'z']])
     g = await page('none'); check('works with no account', [await g.js(first), g.errs], ['Dive', []])
-    g = await page('none', local={'lowtide.log': [{'t': 9, 'c': 'debt', 'act': 0, 'floor': 3, 'won': False, 'k': 1, 'rel': [], 'deck': []}]}); await g.tap('[data-o=new]'); check('having dived as someone keeps them open', await g.js("[...document.querySelectorAll('.wh')].map(x=>x.classList.contains('shut'))"), [False, False, True, False])
+    g = await page('none', local={'lowtide.log': [{'t': 9, 'c': 'debt', 'act': 0, 'floor': 3, 'won': False, 'k': 1, 'rel': [], 'deck': []}]}); await g.tap('[data-o=new]'); check('having dived as someone keeps them open', await g.js("[...document.querySelectorAll('.pw')].map(x=>x.classList.contains('shut'))"), [False, False, True, False])
 
 async def moving(b, url):
     a = await Game.open(b, url); await a.js("""()=>{newRun('cap',5);G.map=genMap();G.screen='map';G.deck.push(make('k_ship'));localStorage.setItem('lowtide.run',JSON.stringify(G));localStorage.setItem('lowtide.unlock','["captain"]')}"""); await a.p.reload(); await a.p.wait_for_timeout(300)
@@ -128,6 +146,7 @@ async def pockle(b, url):
         n = await g.js('G.relics.length'); await g.js('()=>{window.stealOdds=()=>100}'); await g.screen(shop % (0, '')); await g.js('()=>{Math.random=()=>.01}')
         for _ in range(12): # steal until he notices
             if await g.js('G.shop.shut'): break
+            if await g.js('!!G.fresh?.length'): await g.tap('[data-o=take]', 300); continue
             k = await g.js("G.shop.relics.length?'r0':'c'+G.shop.cards.findIndex(x=>x.c)"); await g.tap(f'[data-o={k}]'); await g.tap('[data-o=swipe]', 300)
         await seen(g); check('he catches a thief in the end' + S, await g.js("[G.shop.shut,pk().mood<0,!!document.querySelector('.epic img').naturalWidth]"), [1, True, True]); await g.tap('[data-o=go]'); check('then the map' + S, await g.js('G.screen'), 'map')
         for i in await g.js('Object.keys(EVENTS)'):
@@ -232,7 +251,7 @@ async def main(only):
     async with async_playwright() as pw:
         with Server() as s:
             b = await pw.chromium.launch(); U = s.url
-            parts = {'fixed': lambda: fixed(b, U), 'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'hands': lambda: hands(b, U), 'bosses': lambda: bosses(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'music': lambda: music(b, U), 'offline': lambda: offline(b, U)}
+            parts = {'fixed': lambda: fixed(b, U), 'rooms': lambda: asyncio.gather(rooms(b, U, 'diver', DESK), rooms(b, U, 'salt', PHONE), rooms(b, U, 'cap', PHONE), rooms(b, U, 'debt', SMALL)), 'fits': lambda: fits(b, U), 'pockle': lambda: pockle(b, U), 'hands': lambda: hands(b, U), 'trouble': lambda: trouble(b, U), 'bosses': lambda: bosses(b, U), 'saving': lambda: saving(b, U), 'moving': lambda: moving(b, U), 'fights': lambda: fights(b, U), 'menus': lambda: menus(b, U), 'music': lambda: music(b, U), 'offline': lambda: offline(b, U)}
             async def run(k):
                 try: await parts[k]()
                 except Exception as e: print(f'FAIL {k} stopped: {str(e).splitlines()[0]} at {traceback.extract_tb(e.__traceback__)[1].lineno}', flush=True)

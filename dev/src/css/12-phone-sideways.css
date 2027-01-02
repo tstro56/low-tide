@@ -153,20 +153,26 @@
 }
 /* the submarine on its side: four windows in a row, everything else below them */
 @media(orientation:landscape) and (max-height:500px){
-  .sb{--pw:min(19vw,42dvh);grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;gap:4px 18px;padding:8px calc(18px + var(--sr)) 8px calc(18px + var(--sl));align-items:center}
-  .sb .back{left:calc(12px + var(--sl));top:10px;min-height:40px;font-size:16px}
-  .sb .wins{grid-column:1/3;justify-content:flex-end;gap:10px;padding:0;overflow:visible}
-  .sb .say{grid-column:1;padding:0;max-width:none;width:100%;max-height:100%;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:3px 16px;text-align:left;font-size:15px;line-height:1.22;justify-items:start;align-content:center}
-  .sb .say h1{font-size:30px;grid-column:1}
-  .sb .say .rec{grid-column:2;align-self:center;justify-content:flex-start}
-  .sb .say .kits{grid-column:2;grid-row:2/5;width:100%}
-  .sb .say .bio{display:none}
-  .sb .say>p:not(.rec){grid-column:1;font-size:15px}
-  .sb .say .depth{grid-column:1/3;padding:4px 10px}
-  .sb .ft{grid-column:2;padding:0;width:auto}
-  .got{gap:8px}
+  .subm{--pw:min(17vw,42dvh);grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;gap:4px 18px;padding:8px calc(18px + var(--sr)) 8px calc(18px + var(--sl));align-items:center}
+  .subm .back{left:calc(12px + var(--sl));top:10px;min-height:40px;font-size:16px}
+  .subm .wins{grid-column:1/3;justify-content:flex-end;gap:10px;padding:0;overflow:visible}
+  .subm .say{grid-area:2/1;padding:0;max-width:none;width:100%;max-height:100%;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:3px 16px;text-align:left;font-size:15px;line-height:1.22;justify-items:start;align-content:center}
+  .subm .say h1{font-size:30px;grid-column:1}
+  .subm .say .rec{grid-column:2;align-self:center;justify-content:flex-start}
+  .subm .say .kits{grid-column:2;grid-row:2/5;width:100%}
+  .subm .say .bio{display:none}
+  .subm .say>p:not(.rec){grid-column:1;font-size:15px}
+  .subm .say .depth{grid-column:1/3;padding:4px 10px}
+  .subm .ft{grid-area:2/2;padding:0;width:auto}
+  .found{gap:8px}
   .gt{width:104px;font-size:16px}
   .gt i{width:54px;height:54px}
-  .got.n1 .gt{width:150px;font-size:20px}
-  .got.n1 .gt i{width:84px;height:84px}
+  .found.n1 .gt{width:150px;font-size:20px}
+  .found.n1 .gt i{width:84px;height:84px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .mh .asks{flex-wrap:nowrap;flex:none}
+  .mh>p.fol:not(.nx):not(.dd){display:flex;font-size:14px;white-space:normal;flex:0 1 auto;min-width:0;line-height:1.15;margin:0;max-width:250px}
+  .mh:has(.fol) .nx,.mh:has(.fol):has(.dd) h2{display:none}
+  .mh #dare,.mh #bet{font-size:16px;padding:3px 10px 3px 7px}
 }

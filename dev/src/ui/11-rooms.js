@@ -158,7 +158,7 @@ const SCREENS = {
     const l = [...new Set(G.fresh)].filter(r => RELICS[r]);
     let cur = l.length === 1 ? l[0] : null;
     page(
-      `<h2>${l.length > 1 ? 'You found these' : 'You found this'}</h2><div class="got n${Math.min(l.length, 4)}">${l.map(r => `<button class="gt ${isFoul(r) ? 'foul' : ''}" data-o="g_${r}"><i>${motif(RELICS[r].i)}</i><span>${RELICS[r].n}</span></button>`).join('')}</div><div class="panel" id="pan"></div><button class="btn go" data-o="take">Collect</button>`,
+      `<h2>${l.length > 1 ? 'You found these' : 'You found this'}</h2><div class="found n${Math.min(l.length, 4)}">${l.map(r => `<button class="gt ${isFoul(r) ? 'foul' : ''}" data-o="g_${r}"><i>${motif(RELICS[r].i)}</i><span>${RELICS[r].n}</span></button>`).join('')}</div><div class="panel" id="pan"></div><button class="btn go" data-o="take">Collect</button>`,
       'one',
     );
     const pan = () => {
@@ -166,7 +166,7 @@ const SCREENS = {
       const r = RELICS[cur];
       $('#pan').innerHTML = r
         ? r.bad
-          ? `<p>${r.d.split(' Cursed: ')[0]}</p><p class="bad"><b>Cursed</b> ${r.bad}</p>`
+          ? `<p>${r.d.split(' Cursed: ')[0]}</p><p class="price2"><b>Cursed</b> ${r.bad}</p>`
           : `<p>${r.d}</p>${defList(defs(r.d))}`
         : '<p class="soft">Tap one to read what it does.</p>';
     };
@@ -242,8 +242,15 @@ const SCREENS = {
     const x = c.open && c.foul,
       xr = x && RELICS[x],
       xc = x && !xr && { uid: -5, id: x, up: 0 };
+    const more =
+        c.open && !c.more
+          ? `<button class="opt" data-o="more"><i>${motif('doub')}</i><span><b>Reach deeper</b>${gloss('Gain 75 pearls and a Bad Omen.')}</span></button>`
+          : '',
+      box = `${x ? `<div class="box2"><h3>And a second box, chained shut</h3><p>Somebody did not want this one opened. ${xr ? `Inside: <b>${xr.n}</b>.` : 'Inside, a card:'}</p>${xr ? `<div class="xr"><i>${motif(xr.i)}</i><div><p>${xr.d.split(' Cursed: ')[0]}</p><p class="price2"><b>Cursed</b> ${xr.bad}</p></div></div>` : `<div class="row cards n1">${card(xc, { tag: 'div' })}</div>`}<p class="price2">${G.follow ? 'The more you carry, the more there is to follow.' : 'Take it, and something will come looking for it.'}</p><button class="btn low" data-o="foul">Take it anyway</button></div>` : ''}`;
     page(
-      `<span class="portrait" style="width:170px;height:170px">${motif(c.open && r ? r.i : 'n_chest')}</span><h2>${c.open ? (r ? r.n : 'Empty') : 'A sea chest'}</h2><p class="lead">${c.open ? (r ? gloss(r.d) : 'You already own everything worth owning.') : 'Still locked, but the hinges gave up years ago.'}</p><button class="btn" data-o="${c.open ? 'go' : 'open'}">${c.open ? 'Swim on' : 'Open it'}</button>${c.open && !c.more ? `<button class="opt" data-o="more"><i>${motif('doub')}</i><span><b>Reach deeper</b>${gloss('Gain 75 pearls and a Bad Omen.')}</span></button>` : ''}${x ? `<div class="box2"><h3>And a second box, chained shut</h3><p>Somebody did not want this one opened. ${xr ? `Inside: <b>${xr.n}</b>.` : 'Inside, a card:'}</p>${xr ? `<div class="xr"><i>${motif(xr.i)}</i><div><p>${xr.d.split(' Cursed: ')[0]}</p><p class="bad"><b>Cursed</b> ${xr.bad}</p></div></div>` : `<div class="row cards n1">${card(xc, { tag: 'div' })}</div>`}<p class="bad">${G.follow ? 'The more you carry, the more there is to follow.' : 'Take it, and something will come looking for it.'}</p><button class="btn low" data-o="foul">Take it anyway</button></div>` : ''}`,
+      c.open
+        ? `<span class="portrait" style="width:96px;height:96px">${motif('n_chest')}</span><h2>${r ? 'The chest is empty now' : 'Empty'}</h2>${r ? '' : '<p class="lead">You already own everything worth owning.</p>'}${box}${more}<button class="btn" data-o="go">Swim on</button>`
+        : `<span class="portrait" style="width:170px;height:170px">${motif('n_chest')}</span><h2>A sea chest</h2><p class="lead">Still locked, but the hinges gave up years ago.</p><button class="btn" data-o="open">Open it</button>`,
     );
     on(o => {
       if (o === 'foul') {
@@ -555,7 +562,13 @@ function show() {
   busy = false;
   C = null;
   if (G) save();
-  SCREENS[!G ? 'title' : G.fresh?.length && G.screen !== 'combat' && G.screen !== 'dead' && G.screen !== 'won' ? 'relics' : G.screen]();
+  SCREENS[
+    !G
+      ? 'title'
+      : G.fresh?.length && G.screen !== 'combat' && G.screen !== 'dead' && G.screen !== 'won'
+        ? 'relics'
+        : G.screen
+  ]();
   bar();
   tune();
 }

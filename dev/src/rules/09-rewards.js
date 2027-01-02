@@ -182,7 +182,7 @@ function incoming() {
     const over = C.press - limit();
     if (over > 0) hit(over, true);
     const due = C.owe && C.due === 1,
-      hold = ps('house') && due ? foes.filter(e => e.hp > C.owe) : foes; // who is left after the house wins
+      hold = ps('house') && due ? foes.filter(e => e.hp + (e.st.getup || 0) > C.owe) : foes; // who is left after the house wins
     if (!hold.length) return { raw, fall, stop, self, net };
     if (due) {
       hit(C.owe, true);

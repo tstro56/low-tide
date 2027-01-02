@@ -12,7 +12,7 @@ Look here first, then open only the one or two files you need. `grep -rn "k_shif
 | `npm i` | once, on a new machine (browser tests also need Python with Playwright and Pillow) |
 | `npm run quick` | build and check everything except the browser, a few seconds |
 | `npm run check` | the same plus a real browser playing the game, under a minute |
-| `python3 test/browser.py fits` | one browser part: rooms fits pockle hands bosses saving moving fights menus music offline |
+| `python3 test/browser.py fits` | one browser part: rooms fits pockle hands bosses saving moving fights trouble menus music offline |
 | `python3 test/look.py pick:debt` | pictures of a screen, phone beside desktop, in `shots/look.png`. Run it bare for the options |
 | `CH=debt KIT=1 N=100 OPEN=1 npm run -s sim` | a bot plays whole runs and reports how often it wins |
 | `N=300 npm run -s fuzz` | a reckless player in every room and fight: crashes, lost or doubled cards and relics, a wrong warning above your health. Run it after any rules change |
@@ -23,7 +23,7 @@ Look here first, then open only the one or two files you need. `grep -rn "k_shif
 Files join in name order, so the number in front is the order. Names are shared across files, except that everything in `src/ui` is private to it.
 
 **`src/data/`: words and numbers, one card, relic or foe per line**
-01 KEYWORDS (full meaning) and SHORT (one line) of every word · 02 statuses, ghost jobs · 03 Diver `d_` · 04 Saltwife `s_` · 05 Captain `k_` · 06 found while climbing the salvage bar · 07 build cards · 08 fused `f_` · 09 Debtor `b_` · 10 clogs, curses, quests · 10a the second batch for all four divers · 11 second upgrades · 12 CHARS · 13 enchantments, afflictions · 14 relics · 14a KITS (three ways to start) and their relics · 15 vials · 16 FOES · 17 ACTS, ALT (other places) · 18 elder gifts · 19 ? events · 20 daily dives · 21 sleeves, outfits · 22 SETS (builds), FUSE (pairs) · 23 joining two saves · 24 LEVELS, FEATS, DEPTHS
+01 KEYWORDS (full meaning) and SHORT (one line) of every word · 02 statuses, ghost jobs · 03 Diver `d_` · 04 Saltwife `s_` · 05 Captain `k_` · 06 found while climbing the salvage bar · 07 build cards · 08 fused `f_` · 09 Debtor `b_` · 10 clogs, curses, quests · 10a the second batch for all four divers · 10b cards that care what came before, and cursed cards · 11 second upgrades · 12 CHARS · 13 enchantments, afflictions · 14 relics · 14a KITS (three ways to start) and their relics · 15 vials · 16 FOES · 17 ACTS, ALT (other places) · 18 elder gifts · 19 ? events · 20 daily dives · 21 sleeves, outfits · 22 SETS (builds), FUSE (pairs) · 23 joining two saves · 24 LEVELS, FEATS, DEPTHS
 
 **`src/rules/`: what happens, no drawing**
 01 state: `G` the run, `C` the fight, `UI` the hooks the screen fills in · 02 make, vals, cost, pool · 03 gold, HP, gaining and removing · 04 builds and fusing · 05 map, newRun, startAct, rooms · 06 damage and block sums, BURST, DUE, fire · 07 `X`, everything a card can do (`x.hit`, `x.block`, `x.borrow`) · 08 turns: startCombat, playCard, endTurn, foeAct, debt · 09 rewards, salvage, incoming damage · 10 daily
@@ -50,6 +50,10 @@ The check says what is missing, so add the data first and let it tell you.
 - **Phones:** upright sizes in `11-screen-sizes.css`, on its side in `12-phone-sideways.css` (`sideways()` in code). More than 6 cards upright become two rows. On its side, cards in the hand are cut short to cost, name and words, and `fitText` in `17-hand` picks the letter size. `LAND=1 python3 test/look.py ...` shows two phones on their side.
 - **Mr. Pockle:** `rules/05a-pockle.js`, all in `G.pk` (`mood`, `stole`, `met`). The thief hunt is beside him: `G.hunt`, a `hunt` node on the map. Relics `r:'p'` only come from him.
 - **Foe tricks already there:** `shed` (new shape at half HP, picture `f_<id>2`), `spill` (who climbs out), `hatch` with status `egg`, `filch`, `snatch`, `flee`, `leaks`, `mend`, `guard`, status `guardf`.
+- **How you beat it (v0.18):** statuses `mortar` `knit` (with `again`) `keg` (with `blast`, `boom`) `soak` `even` `stitch` `tight` `slip` `pop` `lurk` `lit` `dazed` `getup` `split` `hose` `plated` `arms`. Counted per turn: `e.took`, `e.hits`, reset in `startTurn`. Give a new foe a way to be beaten, not bigger numbers.
+- **Trouble:** `rules/05b-trouble.js`. Cursed loot is rarity `h` (`isFoul`), relics say their price in `bad`, cards get worse through `rot`/`every` (`c.w` on the deck card). `G.follow` is What Follows (`part` foes stalk1 to 3). Shortcuts are `cut` rooms: `hop(n)` gives the row they lead to, never assume the next one. Bets: `G.bet` asked for, `G.wager` on this fight.
+- **Play-order cards:** `after` on the card, `lately('vent')` in its effect, `did()` in `07-actions` records what a card did. `cued` lights it up in the hand.
+- **New relics** go into `G.fresh` and get their own screen (`relics` in `11-rooms`) before anything else shows.
 - **Kit:** ten cards, at most two of any build, never both halves of a fusion, or it starts too strong.
 - **Diver:** CHARS, KITS, a scene `s_<id>`, cards, a starting relic, SETS and FUSE (three each), OUTFITS and a sleeve, daily decks, `GAUGE`, pictures, tests, and the bot in `test/sim.mjs` if there is a new resource. Unlocking comes from `lk` and `lock` in CHARS.
 
@@ -64,7 +68,7 @@ The check says what is missing, so add the data first and let it tell you.
 
 ## Pictures (`dev/art/`)
 A shape in `render.html` (scene number `S`) is rendered in four passes to `raw/`, engraved by `etch` in `cards.py`, and saved to `../img/`.
-Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. 65–68 the divers' scenes · 350–413 second batch of cards · 420–433 shape changers, thieves, teams · 440 Lookout. New ones start at 505 · 450 Mr. Pockle, 451–468 ? rooms, 470–472 his relic icons, 473–482 strange relics, 483–494 the redrawn Act 2 and 3 enemies, 495 Forest Seed, 500–504 the second bosses (503 is the inside of 502), 69 the stomach backdrop `bg5`
+Scenes: 0–64 Diver, first foes and backdrops · 70 Captain Fathom · 100–138 Captain · 150–153 ghosts · 160–171 icons · 180–183 outfits · 190–196 card-stealing and puzzle foes · 200–226 Saltwife · 230–265 builds and fused · 270–282 kelp forest and whale graveyard · 290–292 title, submarine, helmet · 300–343 Debtor. 65–68 the divers' scenes · 350–413 second batch of cards · 420–433 shape changers, thieves, teams · 440 Lookout. 505–523 play-order and cursed cards, 530–551 v0.18 foes, icons, squeeze, porthole, hull. New ones start at 560 · 450 Mr. Pockle, 451–468 ? rooms, 470–472 his relic icons, 473–482 strange relics, 483–494 the redrawn Act 2 and 3 enemies, 495 Forest Seed, 500–504 the second bosses (503 is the inside of 502), 69 the stomach backdrop `bg5`
 1. Write `if(S==350){…}`, and add its size to `render.py` if it is not a card picture.
 2. `python3 render.py 0.4 350 0,1` for a quick look, then `python3 render.py 1 350`.
 3. Add it to a list in `produce.py` or `debt.py`, then `python3 produce.py card:d_kick`. Scenes missing from `raw/` render themselves.

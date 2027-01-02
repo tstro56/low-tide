@@ -111,7 +111,10 @@ function foeTip(e) {
     say.push(
       `Hits ${alive().find(o => o.id === d.ex) ? FOES[d.ex].n : 'nobody'} for ${m.row + (e.st.str || 0)}. Not you, this time`,
     );
-  if (m.wall) say.push(m.d ? 'Uses up all its Block. Break the Block and the wall does nothing' : 'The wall is down, so nothing happens');
+  if (m.wall)
+    say.push(
+      m.d ? 'Uses up all its Block. Break the Block and the wall does nothing' : 'The wall is down, so nothing happens',
+    );
   if (m.boom) say.push('Then there is nothing left of it');
   if (e.st.dazed) say.push('Does nothing this turn');
   if (m.swallow) say.push('Then swallows you. You fight from inside until you cut your way out');
@@ -249,7 +252,12 @@ function fight() {
   const boss = G.kind === 'boss' && BOSS[G.enc[0]];
   if (boss) entrance(G.enc[0]);
   else
-    banner((G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) + (G.stake ? `<small>${STAKES[G.stake].n}</small>` : '') + (G.wager ? `<small>${BETS.find(b => b.k === G.wager.k).n}</small>` : '') + (G.chase ? `<small>Last ${G.chase} turns, or beat it</small>` : ''));
+    banner(
+      (G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) +
+        (G.stake ? `<small>${STAKES[G.stake].n}</small>` : '') +
+        (G.wager ? `<small>${BETS.find(b => b.k === G.wager.k).n}</small>` : '') +
+        (G.chase ? `<small>Last ${G.chase} turns, or beat it</small>` : ''),
+    );
 }
 const banner = t => {
   const b = $('#ban');

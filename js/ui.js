@@ -1201,10 +1201,10 @@ const pickWho = () => {
   const ids = Object.keys(CHARS),
     who = () => (CHARS[opt.who] ? opt.who : 'diver'),
     kitOf = k => opt.kits?.[k] || 0;
-  main.innerHTML = `<div class="sb"><img class="hull" src="img/hull.webp" alt="" draggable="false"><button class="btn low back" data-o="back">Back</button><div class="wins">${ids
+  main.innerHTML = `<div class="subm"><img class="hull" src="img/hull.webp" alt="" draggable="false"><button class="btn low back" data-o="back">Back</button><div class="wins">${ids
     .map(
       k =>
-        `<button class="pw ${avail(CHARS[k]) ? '' : 'shut'}" data-o="w_${k}" aria-label="${avail(CHARS[k]) ? CHARS[k].n : 'Someone else'}"><span class="gl">${img('s_' + k, 'sc')}${heroPic(k)}</span><img class="ring" src="img/porthole.webp" alt="" draggable="false"></button>`,
+        `<button class="pw ${avail(CHARS[k]) ? '' : 'shut'}" data-o="w_${k}" aria-label="${avail(CHARS[k]) ? CHARS[k].n : 'Someone else'}"><span class="pane">${img('s_' + k, 'sc')}${heroPic(k)}</span><img class="ring" src="img/porthole.webp" alt="" draggable="false"></button>`,
     )
     .join('')}</div><div class="say"></div><div class="ft"></div></div>`;
   const wins = main.querySelector('.wins'),
@@ -1232,7 +1232,10 @@ const pickWho = () => {
     },
     to = (k, smooth) => {
       const b = win(k);
-      wins.scrollTo({ left: b.offsetLeft - (wins.clientWidth - b.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'instant' });
+      wins.scrollTo({
+        left: b.offsetLeft - (wins.clientWidth - b.offsetWidth) / 2,
+        behavior: smooth ? 'smooth' : 'instant',
+      });
     },
     pick = k => {
       if (k === who()) return;
@@ -1477,7 +1480,7 @@ const SCREENS = {
     const l = [...new Set(G.fresh)].filter(r => RELICS[r]);
     let cur = l.length === 1 ? l[0] : null;
     page(
-      `<h2>${l.length > 1 ? 'You found these' : 'You found this'}</h2><div class="got n${Math.min(l.length, 4)}">${l.map(r => `<button class="gt ${isFoul(r) ? 'foul' : ''}" data-o="g_${r}"><i>${motif(RELICS[r].i)}</i><span>${RELICS[r].n}</span></button>`).join('')}</div><div class="panel" id="pan"></div><button class="btn go" data-o="take">Collect</button>`,
+      `<h2>${l.length > 1 ? 'You found these' : 'You found this'}</h2><div class="found n${Math.min(l.length, 4)}">${l.map(r => `<button class="gt ${isFoul(r) ? 'foul' : ''}" data-o="g_${r}"><i>${motif(RELICS[r].i)}</i><span>${RELICS[r].n}</span></button>`).join('')}</div><div class="panel" id="pan"></div><button class="btn go" data-o="take">Collect</button>`,
       'one',
     );
     const pan = () => {
@@ -1485,7 +1488,7 @@ const SCREENS = {
       const r = RELICS[cur];
       $('#pan').innerHTML = r
         ? r.bad
-          ? `<p>${r.d.split(' Cursed: ')[0]}</p><p class="bad"><b>Cursed</b> ${r.bad}</p>`
+          ? `<p>${r.d.split(' Cursed: ')[0]}</p><p class="price2"><b>Cursed</b> ${r.bad}</p>`
           : `<p>${r.d}</p>${defList(defs(r.d))}`
         : '<p class="soft">Tap one to read what it does.</p>';
     };
@@ -1561,8 +1564,15 @@ const SCREENS = {
     const x = c.open && c.foul,
       xr = x && RELICS[x],
       xc = x && !xr && { uid: -5, id: x, up: 0 };
+    const more =
+        c.open && !c.more
+          ? `<button class="opt" data-o="more"><i>${motif('doub')}</i><span><b>Reach deeper</b>${gloss('Gain 75 pearls and a Bad Omen.')}</span></button>`
+          : '',
+      box = `${x ? `<div class="box2"><h3>And a second box, chained shut</h3><p>Somebody did not want this one opened. ${xr ? `Inside: <b>${xr.n}</b>.` : 'Inside, a card:'}</p>${xr ? `<div class="xr"><i>${motif(xr.i)}</i><div><p>${xr.d.split(' Cursed: ')[0]}</p><p class="price2"><b>Cursed</b> ${xr.bad}</p></div></div>` : `<div class="row cards n1">${card(xc, { tag: 'div' })}</div>`}<p class="price2">${G.follow ? 'The more you carry, the more there is to follow.' : 'Take it, and something will come looking for it.'}</p><button class="btn low" data-o="foul">Take it anyway</button></div>` : ''}`;
     page(
-      `<span class="portrait" style="width:170px;height:170px">${motif(c.open && r ? r.i : 'n_chest')}</span><h2>${c.open ? (r ? r.n : 'Empty') : 'A sea chest'}</h2><p class="lead">${c.open ? (r ? gloss(r.d) : 'You already own everything worth owning.') : 'Still locked, but the hinges gave up years ago.'}</p><button class="btn" data-o="${c.open ? 'go' : 'open'}">${c.open ? 'Swim on' : 'Open it'}</button>${c.open && !c.more ? `<button class="opt" data-o="more"><i>${motif('doub')}</i><span><b>Reach deeper</b>${gloss('Gain 75 pearls and a Bad Omen.')}</span></button>` : ''}${x ? `<div class="box2"><h3>And a second box, chained shut</h3><p>Somebody did not want this one opened. ${xr ? `Inside: <b>${xr.n}</b>.` : 'Inside, a card:'}</p>${xr ? `<div class="xr"><i>${motif(xr.i)}</i><div><p>${xr.d.split(' Cursed: ')[0]}</p><p class="bad"><b>Cursed</b> ${xr.bad}</p></div></div>` : `<div class="row cards n1">${card(xc, { tag: 'div' })}</div>`}<p class="bad">${G.follow ? 'The more you carry, the more there is to follow.' : 'Take it, and something will come looking for it.'}</p><button class="btn low" data-o="foul">Take it anyway</button></div>` : ''}`,
+      c.open
+        ? `<span class="portrait" style="width:96px;height:96px">${motif('n_chest')}</span><h2>${r ? 'The chest is empty now' : 'Empty'}</h2>${r ? '' : '<p class="lead">You already own everything worth owning.</p>'}${box}${more}<button class="btn" data-o="go">Swim on</button>`
+        : `<span class="portrait" style="width:170px;height:170px">${motif('n_chest')}</span><h2>A sea chest</h2><p class="lead">Still locked, but the hinges gave up years ago.</p><button class="btn" data-o="open">Open it</button>`,
     );
     on(o => {
       if (o === 'foul') {
@@ -1874,7 +1884,13 @@ function show() {
   busy = false;
   C = null;
   if (G) save();
-  SCREENS[!G ? 'title' : G.fresh?.length && G.screen !== 'combat' && G.screen !== 'dead' && G.screen !== 'won' ? 'relics' : G.screen]();
+  SCREENS[
+    !G
+      ? 'title'
+      : G.fresh?.length && G.screen !== 'combat' && G.screen !== 'dead' && G.screen !== 'won'
+        ? 'relics'
+        : G.screen
+  ]();
   bar();
   tune();
 }
@@ -1895,26 +1911,26 @@ const about = n =>
   n.type === 'cut'
     ? `${wayOf(n)} You come out further down and miss the rooms on the way.`
     : n.type === 'mark'
-    ? `${names(n.enc)}. Meaner than an elite, and you can always swim around it. Guards ${RELICS[n.relic]?.n || 'a relic'}${n.relic ? ': ' + RELICS[n.relic].d : '.'}`
-    : n.type === 'elite'
-      ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
-        (n.relic ? ` Guards ${RELICS[n.relic].n}: ${RELICS[n.relic].d}` : ' Guards a relic.')
-      : {
-          fight:
-            'Pearls and a card.' +
-            (n.rule
-              ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
-              : ''),
-          event: 'Could be anything.',
-          hunt: G.hunt
-            ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
-            : '',
-          shop: 'Cards, relics and vials for pearls. Remove a card.',
-          rest: 'Sleep to heal, or upgrade a card.',
-          chest: 'A free relic.',
-          hold: 'Push your luck. Better loot the further in you go.',
-          current: 'Swim to any room in the next row, or grab 45 pearls.',
-        }[n.type] || '';
+      ? `${names(n.enc)}. Meaner than an elite, and you can always swim around it. Guards ${RELICS[n.relic]?.n || 'a relic'}${n.relic ? ': ' + RELICS[n.relic].d : '.'}`
+      : n.type === 'elite'
+        ? (n.enc ? `${names(n.enc)}. Hard to beat.` : 'Hard to beat.') +
+          (n.relic ? ` Guards ${RELICS[n.relic].n}: ${RELICS[n.relic].d}` : ' Guards a relic.')
+        : {
+            fight:
+              'Pearls and a card.' +
+              (n.rule
+                ? ` ${STATUS[n.rule].n}: ${n.rule === 'bones' ? 'every 3 turns, bones hit everyone for 12.' : STATUS[n.rule].d()}`
+                : ''),
+            event: 'Could be anything.',
+            hunt: G.hunt
+              ? `${FOES[G.hunt.id].n} is hiding here with your ${G.hunt.relic ? RELICS[G.hunt.relic].n : G.hunt.gold + ' pearls'}. It is cornered, so it cannot run this time.`
+              : '',
+            shop: 'Cards, relics and vials for pearls. Remove a card.',
+            rest: 'Sleep to heal, or upgrade a card.',
+            chest: 'A free relic.',
+            hold: 'Push your luck. Better loot the further in you go.',
+            current: 'Swim to any room in the next row, or grab 45 pearls.',
+          }[n.type] || '';
 const NODE = {
   fight: 'Fight',
   elite: 'Elite',
@@ -1997,7 +2013,12 @@ function drawMap(root, live) {
     )}${two ? `<button class="nd boss gate ${isGo(fy) ? 'go' : ''} ${was(fy) ? 'was' : ''}" style="left:50%;top:${yB - step}px" ${isGo(fy) ? 'data-n="ferry"' : ''} ${tipAttr('The Ferryman', 'Stands between you and the Duchess. Each turn he asks for something, and uses what you give him. Beat him and he rows you across, and you wake with some HP back.')} aria-label="Boss: The Ferryman">${foePic('ferry')}</button>` : ''}<button class="nd boss ${isGo(b) ? 'go' : ''}" style="left:50%;top:${yB}px" ${isGo(b) ? 'data-n="boss"' : ''} ${tipAttr(bn, 'Waits at the bottom of ' + a.n + '.' + (boss.greed ? ` She counts every relic you carry as stolen, and she can be bought off with pearls. You carry ${G.relics.length} relics and ${G.gold} pearls.` : ''))} aria-label="Boss: ${bn}">${foePic(bossOf(G.act)[0])}</button></div></div><div class="leg">${Object.keys(
     NODE,
   )
-    .filter(k => !['boss', 'ferry', 'mark'].includes(k) && (k !== 'cut' || G.map.flat().some(n => n?.type === 'cut')) && (k !== 'hunt' || G.hunt))
+    .filter(
+      k =>
+        !['boss', 'ferry', 'mark'].includes(k) &&
+        (k !== 'cut' || G.map.flat().some(n => n?.type === 'cut')) &&
+        (k !== 'hunt' || G.hunt),
+    )
     .map(k => `<span><i>${nIcon(k)}</i>${NODE[k]}</span>`)
     .join('')}</div></div><div id="ninfo" hidden></div>`;
   const m = root.querySelector('#map');
@@ -2827,7 +2848,10 @@ function foeTip(e) {
     say.push(
       `Hits ${alive().find(o => o.id === d.ex) ? FOES[d.ex].n : 'nobody'} for ${m.row + (e.st.str || 0)}. Not you, this time`,
     );
-  if (m.wall) say.push(m.d ? 'Uses up all its Block. Break the Block and the wall does nothing' : 'The wall is down, so nothing happens');
+  if (m.wall)
+    say.push(
+      m.d ? 'Uses up all its Block. Break the Block and the wall does nothing' : 'The wall is down, so nothing happens',
+    );
   if (m.boom) say.push('Then there is nothing left of it');
   if (e.st.dazed) say.push('Does nothing this turn');
   if (m.swallow) say.push('Then swallows you. You fight from inside until you cut your way out');
@@ -2965,7 +2989,12 @@ function fight() {
   const boss = G.kind === 'boss' && BOSS[G.enc[0]];
   if (boss) entrance(G.enc[0]);
   else
-    banner((G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) + (G.stake ? `<small>${STAKES[G.stake].n}</small>` : '') + (G.wager ? `<small>${BETS.find(b => b.k === G.wager.k).n}</small>` : '') + (G.chase ? `<small>Last ${G.chase} turns, or beat it</small>` : ''));
+    banner(
+      (G.kind === 'fight' ? 'Fight' : FOES[G.enc[0]].n) +
+        (G.stake ? `<small>${STAKES[G.stake].n}</small>` : '') +
+        (G.wager ? `<small>${BETS.find(b => b.k === G.wager.k).n}</small>` : '') +
+        (G.chase ? `<small>Last ${G.chase} turns, or beat it</small>` : ''),
+    );
 }
 const banner = t => {
   const b = $('#ban');
@@ -3694,7 +3723,13 @@ async function after() {
 async function doPlay(c, t) {
   if (busy) return;
   if (!canPlay(c)) {
-    UI.note(cost(c) == null ? "That card can't be played" : noPow(c) ? 'You bet you could do without Powers' : 'Not enough energy');
+    UI.note(
+      cost(c) == null
+        ? "That card can't be played"
+        : noPow(c)
+          ? 'You bet you could do without Powers'
+          : 'Not enough energy',
+    );
     sel = null;
     return sync();
   }

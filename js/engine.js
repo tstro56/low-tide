@@ -30,7 +30,7 @@ const shuffle = a => {
   }
   return a;
 };
-const TOUGH = [1.06, 1.23, 1.37]; // enemy HP by act, outside daily dives
+const TOUGH = [1.05, 1.2, 1.33]; // enemy HP by act, outside daily dives
 const mine = () => (C?.gone ? G.relics.filter(r => r !== C.gone) : G.relics); // a stolen relic does nothing until you get it back
 const has = r => mine().includes(r);
 const taken = r => G.relics.includes(r) || G.hunt?.relic === r; // yours, even if a thief has it right now
@@ -710,7 +710,10 @@ function arrive() {
 const WAYS = {
   brute: { n: 'Something big', d: 'A fight harder than any elite. Beat it for a rare relic and a rare card.' },
   chase: { n: 'Something fast', d: 'Stay alive for 4 turns and you are through. Beat it instead and you get a relic.' },
-  squeeze: { n: 'A tight squeeze', d: 'No fight. You will not fit through with everything you have, so choose what to lose.' },
+  squeeze: {
+    n: 'A tight squeeze',
+    d: 'No fight. You will not fit through with everything you have, so choose what to lose.',
+  },
 };
 const WAYROWS = 3; // from the shortcut, this many rows down
 function cutMap(g) {
@@ -769,10 +772,21 @@ const SQUEEZE = () => {
       s: up.length > 1 ? 'Two random upgrades rub off.' : 'You need two upgraded cards for this.',
       ic: 'book',
       if: () => up.length > 1,
-      do: () => shuffle(up).slice(0, 2).forEach(c => (c.up = 0)),
+      do: () =>
+        shuffle(up)
+          .slice(0, 2)
+          .forEach(c => (c.up = 0)),
     },
     // never a dead end
-    { t: 'Breath', s: 'Lose 6 max HP.', ic: 'lungs', do: () => { G.max = Math.max(10, G.max - 6); G.hp = Math.min(G.hp, G.max); } },
+    {
+      t: 'Breath',
+      s: 'Lose 6 max HP.',
+      ic: 'lungs',
+      do: () => {
+        G.max = Math.max(10, G.max - 6);
+        G.hp = Math.min(G.hp, G.max);
+      },
+    },
   ];
 };
 /* ---------- betting on yourself. G.bet: what you asked for on the map. G.wager: the bet on this fight ---------- */
@@ -785,7 +799,8 @@ const BETS = [
 const betSize = () => [30, 50, 70][G.act],
   betPay = i => BETS[i].pay || 2, // times your stake, if you win
   // no easy money: the Powers bet needs a deck that would miss them
-  betOk = i => !i || (G.gold >= betSize() && (BETS[i].k !== 'nopow' || G.deck.filter(c => CARDS[c.id].y === 'P').length >= 3)),
+  betOk = i =>
+    !i || (G.gold >= betSize() && (BETS[i].k !== 'nopow' || G.deck.filter(c => CARDS[c.id].y === 'P').length >= 3)),
   nextBet = () => {
     let i = G.bet || 0;
     do i = (i + 1) % BETS.length;
@@ -2158,7 +2173,7 @@ function incoming() {
     const over = C.press - limit();
     if (over > 0) hit(over, true);
     const due = C.owe && C.due === 1,
-      hold = ps('house') && due ? foes.filter(e => e.hp > C.owe) : foes; // who is left after the house wins
+      hold = ps('house') && due ? foes.filter(e => e.hp + (e.st.getup || 0) > C.owe) : foes; // who is left after the house wins
     if (!hold.length) return { raw, fall, stop, self, net };
     if (due) {
       hit(C.owe, true);

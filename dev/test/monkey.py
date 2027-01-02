@@ -58,7 +58,7 @@ async def one(b, url, size, seed, until, bad):
         root = '#ov' if v['on'] else '#main'
         l = await p.query_selector_all(f'{root} button:not([disabled]), {root} [data-pk], {root} [data-fz]' + ('' if v['on'] or r > .08 else ', #bar button'))
         l = [e for e in l if await e.is_visible()]
-        if s == 'map' and not v['on'] and r < .8: l = await p.query_selector_all('.nd.go, #ndive, #dare') or l
+        if s == 'map' and not v['on'] and r < .8: l = await p.query_selector_all('.nd.go, #ndive, #dare, #bet') or l
         if v['on'] and r < .3: l = await p.query_selector_all('#ov [data-x=ok]:not([disabled]),#ov [data-x=close],#ov [data-x=skip],#ov [data-x=done],#ov [data-x=no]') or l
         if not l: await p.wait_for_timeout(120); continue
         e = R.choice(l)

@@ -420,11 +420,11 @@ k_rise:{c:'cap',n:'Not Done With You',y:'S',cost:1,r:'r',k:'exhaust',after:'over
 b_flash:{c:'debt',n:'Flash the Cash',y:'A',cost:1,r:'c',after:'borrow',t:1,v:{d:8,m:6},u:{d:10,m:9},i:'coin',x:'Deal {d} damage. Right after you Borrow: {m} more.',do:(x,v,t)=>x.hit(t,v.d+(lately('borrow')?v.m:0))},
 b_sober:{c:'debt',n:'Sober Second Thought',y:'S',cost:1,r:'c',after:'borrow',v:{b:7,p:6},u:{b:10,p:8},i:'bottle',x:'Gain {b} Block. Right after you Borrow: Repay {p}.',do:(x,v)=>{const a=lately('borrow');x.block(v.b);if(a)x.repay(v.p)}},
 b_receipt:{c:'debt',n:'Keep the Receipt',y:'S',cost:0,r:'u',after:'repay',v:{n:1,e:1},u:{n:2,e:1},i:'book',x:'Draw {n}. Right after you Repay: gain {e} energy.',do:(x,v)=>{const a=lately('repay');x.draw(v.n);if(a)x.energy(v.e)}},
-b_bolt:{c:'debt',n:'Take the Money and Run',y:'A',cost:1,r:'r',after:'borrow',t:1,v:{d:14,b:12,w:1},u:{d:19,b:15,w:1},i:'boot',x:'Deal {d} damage. Right after you Borrow: gain {b} Block, and the debt is due {w} turn later.',do:(x,v,t)=>{const a=lately('borrow');x.hit(t,v.d);if(a){x.block(v.b);x.stall(v.w)}}},
+b_bolt:{c:'debt',n:'Take It and Run',y:'A',cost:1,r:'r',after:'borrow',t:1,v:{d:14,b:12,w:1},u:{d:19,b:15,w:1},i:'boot',x:'Deal {d} damage. Right after you Borrow: gain {b} Block, and the debt is due {w} turn later.',do:(x,v,t)=>{const a=lately('borrow');x.hit(t,v.d);if(a){x.block(v.b);x.stall(v.w)}}},
 /* ---------- Cursed: for any diver, always optional. rot: which number gets worse for the rest of the run, every: after how many plays ---------- */
 x_letter:{n:'Her Last Letter',y:'S',cost:0,r:'h',k:'exhaust',rot:'h',v:{e:2,n:2,h:1},u:{n:3},i:'book',x:'Gain {e} energy. Draw {n}. Lose {h} HP, and 1 more each time you play this, for the rest of the run.',do:(x,v)=>{x.rot();x.lose(v.h);if(!C.over){x.energy(v.e);x.draw(v.n)}}},
-x_knife:{n:'The Knife That Hums',y:'A',cost:1,r:'h',rot:'l',every:3,t:1,v:{d:24,l:1},u:{d:32},i:'tooth',x:'Deal {d} damage. Put {l} Leech in your discard pile, and 1 more after every 3rd time you play this.',do:(x,v,t)=>{x.rot();x.hit(t,v.d);for(let i=0;i<v.l;i++)C.disc.push(make('leech'))}},
-x_bell:{n:'Bell with No Tongue',y:'S',cost:1,r:'h',k:'exhaust',rot:'s',every:3,v:{w:3,s:1},u:{w:4},i:'bell',x:'Apply {w} Weak and {w} Vulnerable to ALL enemies. They gain {s} Strength, and 1 more after every 3rd time you play this.',do:(x,v)=>{x.rot();x.all('weak',v.w);x.all('vuln',v.w);x.all('str',v.s)}},
+x_knife:{n:'The Knife That Hums',y:'A',cost:1,r:'h',rot:'l',every:3,t:1,v:{d:24,l:1},u:{d:32},i:'tooth',x:'Deal {d} damage. Put {l} Leech in your discard pile, and 1 more after every 3rd play.',do:(x,v,t)=>{x.rot();x.hit(t,v.d);for(let i=0;i<v.l;i++)C.disc.push(make('leech'))}},
+x_bell:{n:'Bell with No Tongue',y:'S',cost:1,r:'h',k:'exhaust',rot:'s',every:3,v:{w:3,s:1},u:{w:4},i:'bell',x:'Apply {w} Weak and {w} Vulnerable to ALL enemies. They gain {s} Strength, 1 more after every 3rd play.',do:(x,v)=>{x.rot();x.all('weak',v.w);x.all('vuln',v.w);x.all('str',v.s)}},
 });
 // Every card has two upgrades. The first is its u values; the second is one of these.
 const PATHS={light:'Costs 1 less.',quick:'Also draws 1.',ready:'Retain: stays in your hand at end of turn.',eager:'Eager: always in your opening hand.',lasting:'No longer Exhausts.'};
@@ -454,10 +454,10 @@ const AFFLICT={ // enemies put these on your cards for one combat
  tang:{n:'Tangled',i:'kelp',d:'Costs 1 more. Beat any Stalk or Tangleweed and all your cards come free.'},
  stung:{n:'Stung',i:'drop',d:'Lose 2 HP when you play it.'}};
 const RELICS={
- gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 8 Pressure.',start:()=>X.press(8)},
+ gauge0:{n:'Cracked Gauge',r:'s',i:'gauge',d:'Start each combat with 9 Pressure.',start:()=>X.press(9)},
  penny:{n:'Moon Penny',r:'s',i:'moon',d:'Start each combat by applying 3 Brine to ALL enemies.',start:()=>X.all('brine',3)},
  call:{n:'Dead Man\'s Whistle',r:'s',i:'harpoon',d:'Whenever a ghost goes overboard, gain 4 Block.',over:()=>X.rawBlock(4)},
- iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Win a fight to heal 3 HP, or 10 HP if you still owe money.',win:()=>heal(C.owe?10:3)},
+ iou:{n:'Unsigned IOU',r:'s',i:'book',d:'Win a fight to heal 5 HP, or 12 HP if you still owe money.',win:()=>heal(C.owe?12:5)},
  flask:{n:'Warm Flask',r:'c',i:'bottle',d:'Heal 4 HP after each combat.',win:()=>heal(4)},
  plate:{n:'Barnacle Plate',r:'c',i:'plate',d:'Start each combat with 8 Block.',start:()=>X.rawBlock(8)},
  hookear:{n:'Fishhook Earring',r:'c',i:'hook',d:'Start each combat with 1 Strength.',start:()=>X.me('str',1)},
@@ -516,9 +516,9 @@ const KITS={
   {n:'The Con Man',d:'Run up a debt and make them pay it.',relic:'badge',deck:'b_card*4 b_bluff*3 b_bill*2 b_ante'},
   {n:'The Honest Man',d:'Borrow, pay it back, feel wonderful.',relic:'piggy',deck:'b_card*3 b_bluff*3 b_coat b_change b_double b_tab'}]};
 Object.assign(RELICS,{
- hose:{n:'Leaky Hose',r:'s',i:'valve',d:'Gain 1 Pressure at the start of each turn. The first time you Vent each turn, draw 1 and gain 2 Block.',turn:()=>X.press(1),vent:()=>{if(C.hoseT!==C.turn){C.hoseT=C.turn;X.rawBlock(2);X.draw(1)}}},
+ hose:{n:'Leaky Hose',r:'s',i:'valve',d:'Gain 1 Pressure at the start of each turn. The first time you Vent each turn, draw 1 and gain 1 Block.',turn:()=>X.press(1),vent:()=>{if(C.hoseT!==C.turn){C.hoseT=C.turn;X.rawBlock(1);X.draw(1)}}},
  bolts:{n:'Sealed Bolts',r:'s',i:'rivet',d:'Start each combat with 4 Pressure. Your Pressure limit is 5 higher. While you have 10 or more Pressure, your hits deal 2 more.',start:()=>X.press(4)},
- almanac:{n:'Tide Almanac',r:'s',i:'book',d:'Every 8th time the Tide turns in a fight, gain 1 energy.',tide:()=>{if(C.tideN%8===0)X.energy(1)}},
+ almanac:{n:'Tide Almanac',r:'s',i:'book',d:'Every 4th time the Tide turns in a fight, gain 1 energy.',tide:()=>{if(C.tideN%4===0)X.energy(1)}},
  lampw:{n:'Wrecker\'s Lamp',r:'s',i:'lamp',d:'Ebb: your first Attack each turn deals 2 more. Flow: start your turn with 2 Block.',turn:()=>{if(X.flow())X.rawBlock(2)}},
  rolls:{n:'Crew List',r:'s',i:'ribbon',d:'Start each combat with a Bosun aboard.',start:()=>X.aboard('bos')},
  chair:{n:'Empty Chair',r:'s',i:'door',d:'Start each combat with 2 Strength. With no ghosts aboard, your hits deal 3 more and you gain 6 Block at the start of each turn.',start:()=>X.me('str',2),turn:()=>{if(!C.crew.length)X.rawBlock(6)}},
