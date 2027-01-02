@@ -203,7 +203,7 @@ Object.assign(CARDS,{
 /* ---------- The Drowned Captain: a crew that works, and a side to throw them over ---------- */
 k_cut:{c:'cap',n:'Rusted Sabre',y:'A',cost:1,r:'basic',t:1,v:{d:6},u:{d:9},i:'hook',x:'Deal {d} damage.',do:(x,v,t)=>x.hit(t,v.d)},
 k_coat:{c:'cap',n:'Heavy Coat',y:'S',cost:1,r:'basic',v:{b:5},u:{b:8},i:'plate',x:'Gain {b} Block.',do:(x,v)=>x.block(v.b)},
-k_muster:{c:'cap',n:'Muster',y:'S',cost:1,r:'basic',v:{b:5},u:{b:8},i:'bomb',x:'A Gunner comes aboard and fires. Gain {b} Block.',do:(x,v)=>{const n=C.crew.length;x.aboard('gun');if(C.crew.length>n)x.work(C.crew[n]);x.block(v.b)}},
+k_muster:{c:'cap',n:'Muster',y:'S',cost:1,r:'basic',v:{b:5},u:{b:8},i:'bomb',x:'A Gunner boards and fires. Gain {b} Block.',do:(x,v)=>{const n=C.crew.length;x.aboard('gun');if(C.crew.length>n)x.work(C.crew[n]);x.block(v.b)}},
 k_plank:{c:'cap',n:'Walk the Plank',y:'A',cost:1,r:'basic',t:1,v:{d:8,m:12},u:{d:10,m:16},i:'crate',x:'Deal {d} damage. Overboard: {m} more.',do:async(x,v,t)=>{const g=await x.over();x.hit(t,v.d+(g?v.m:0))}},
 k_powder:{c:'cap',n:'Powder Monkey',y:'S',cost:1,r:'c',v:{n:1},u:{n:2},i:'bomb',x:'A Gunner comes aboard. Draw {n}.',do:(x,v)=>{x.aboard('gun');x.draw(v.n)}},
 k_pipe:{c:'cap',n:'Bosun\'s Pipe',y:'S',cost:1,r:'c',v:{b:5},u:{b:9},i:'harpoon',x:'A Bosun comes aboard. Gain {b} Block.',do:(x,v)=>{x.aboard('bos');x.block(v.b)}},
